@@ -29,7 +29,7 @@ const fmtDT = t => t ? new Date(t).toLocaleString('sv-SE', { weekday: 'short', d
 const fmtD = t => t ? new Date(t).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' }) : '–';
 const fmtT = t => new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
 const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr';
-const blob = id => id ? '/_blob/' + encodeURIComponent(id) : '';
+const blob = id => id ? (window.JOXAT_BLOB ? window.JOXAT_BLOB(id) : '/_blob/' + encodeURIComponent(id)) : '';
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3200); }
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const codeHash = (lid, code) => sha('joxat:' + lid + ':' + code);
@@ -1349,6 +1349,15 @@ const forms = {
   async code(fd, f) {
     const code = (fd.get('code') || '').trim(); const lid = f.dataset.id;
     if (!/^\d{4}$/.test(code)) return toast('Koden är fyra siffror.');
+    if (window.JOXAT_RPC) {
+      // webbversionen: koden kontrolleras på servern (hashen är aldrig synlig, max 5 försök)
+      return guard(async () => {
+        const x = L(lid); const r = await window.JOXAT_RPC.verifyCode(lid, code);
+        if (!r.ok) return toast(r.message || 'Fel kod.');
+        if (r.step === 1) { await notify(x && x.customerId, 'kund', 'Ryckaren har bekräftat din kod. Ange nu ryckarens kod.', lid); toast('Rätt kod ✓'); }
+        else { await notify(x && x.workerId, 'ryckare', 'Koderna är verifierade ✅ Kunden väljer nu bildregler.', lid); toast('Koderna är verifierade'); }
+      });
+    }
     await guard(async () => {
       const snap = await doc('listings/' + lid).get(); const x = { id: lid, ...snap.data() }; const role = myRole(x);
       if (x.status !== 'arrived') return toast('Koden kan bara anges när ryckaren är framme.');
@@ -1454,7 +1463,11 @@ async function init() {
   ['customers', 'workers', 'verifications', 'blocks', 'paid', 'payouts'].forEach(mapSub);
   pending++; S.db.collection(`payreports/${S.uid}/items`).onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.myReports = m; done('myReports'); }, onErr('myReports'));
   listSub(`payoutreq/${S.uid}/items`, 'myPayReq');
-  listSub('listings', 'listings'); listSub('interests', 'interests'); listSub('reviews', 'reviews');
+  // annonser; i webbversionen ligger adress och portinstruktioner i lsecret/<id> (bara kund, bokad ryckare och admin får läsa)
+  const mergeL = () => { S.listings = (S.listingsRaw || []).map(x => S.lsec && S.lsec[x.id] ? { ...x, ...S.lsec[x.id] } : x); };
+  pending++; S.db.collection('listings').onSnapshot(s => { S.listingsRaw = s.docs.map(d => ({ id: d.id, ...d.data() })); mergeL(); done('listings'); }, onErr('listings'));
+  if (HOSTED) { pending++; S.db.collection('lsecret').onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.lsec = m; mergeL(); done('lsec'); }, onErr('lsec')); }
+  listSub('interests', 'interests'); listSub('reviews', 'reviews');
   listSub('notifications', 'notifs', S.db.collection('notifications').where('to', '==', S.uid));
   listSub(`tickets/${S.uid}/items`, 'tickets');
   pending++; S.db.collection(`data/users/${S.uid}`).onSnapshot(s => { const p = {}; s.docs.forEach(d => p[d.id] = d.data()); S.priv = p; done('priv'); }, onErr('priv'));
