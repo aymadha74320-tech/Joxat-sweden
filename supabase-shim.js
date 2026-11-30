@@ -162,7 +162,8 @@
   function urlError() {
     const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ''));
     const m = q.get('error_description') || h.get('error_description');
-    if (q.has('error') || q.has('code') || h.has('error') || h.has('access_token')) history.replaceState(null, '', location.pathname);
+    // ?code= lämnas åt supabase-js (PKCE-växlingen) – den städar själv adressen efteråt
+    if (q.has('error') || h.has('error')) history.replaceState(null, '', location.pathname);
     if (!m) return '';
     if (/provider is not enabled/i.test(m)) return 'Google-inloggning är inte aktiverad för Joxat ännu.';
     return 'Inloggningen avbröts eller misslyckades. Försök igen.';
@@ -302,6 +303,8 @@
   }
 
   async function start() {
+    // Vänta tills supabase-js har tagit emot en ev. Google-retur (?code=) innan adressen rörs
+    try { await sb.auth.getSession(); } catch (e) {}
     const msg = urlError();
     await loadProviders();
     sb.auth.onAuthStateChange((event, session) => {
