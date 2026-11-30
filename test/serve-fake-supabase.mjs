@@ -36,7 +36,7 @@ http.createServer(async (req, res) => {
   const send = (code, obj, type = 'application/json') => { res.writeHead(code, { 'content-type': type }); res.end(type === 'application/json' ? JSON.stringify(obj) : obj); };
   if (!u.pathname.startsWith('/fake/')) {
     const f = path.join(ROOT, u.pathname === '/' ? 'index.html' : u.pathname);
-    if (!f.startsWith(ROOT) || !fs.existsSync(f)) return send(404, 'nope', 'text/plain');
+    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return send(404, fs.readFileSync(path.join(ROOT, '404.html')), 'text/html');   // som GitHub Pages
     return send(200, fs.readFileSync(f), MIME[path.extname(f)] || 'application/octet-stream');
   }
   const chunks = []; for await (const c of req) chunks.push(c); const raw = Buffer.concat(chunks);

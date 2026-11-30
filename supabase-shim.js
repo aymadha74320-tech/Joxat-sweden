@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const CFG = window.JOXAT_CONFIG || {};
-  const BASE = location.origin + location.pathname;
+  const BASE = location.origin + (window.JOXAT_BASE || '/');
   const VERSION = window.JOXAT_VERSION || '1';
   const POLL_MS = 20000;
 
@@ -162,7 +162,7 @@
   function urlError() {
     const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ''));
     const m = q.get('error_description') || h.get('error_description');
-    if (q.has('error') || q.has('code') || h.has('error') || h.has('access_token')) history.replaceState(null, '', BASE);
+    if (q.has('error') || q.has('code') || h.has('error') || h.has('access_token')) history.replaceState(null, '', location.pathname);
     if (!m) return '';
     if (/provider is not enabled/i.test(m)) return 'Google-inloggning är inte aktiverad för Joxat ännu.';
     return 'Inloggningen avbröts eller misslyckades. Försök igen.';
@@ -194,7 +194,7 @@
     const g = document.getElementById('jx-google');
     if (g) g.onclick = async () => {
       g.disabled = true;
-      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: BASE } });
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });   // tillbaka till samma sida
       if (error) { g.disabled = false; r.querySelector('[data-err]').textContent = toErr(error).message; }
     };
     const sw = document.getElementById('jx-switch'); if (sw) sw.onclick = () => screen(reg || forgot ? 'login' : 'register');

@@ -6,13 +6,32 @@ Marknadsplats i Växjö där kunder lägger upp vardagsjobb och studenter ("ryck
 
 | Fil | Vad |
 |---|---|
-| `index.html` | Startsidan. Laddar supabase-js, `config.js` och `supabase-shim.js`. |
+| `index.html` | Laddar supabase-js, `config.js` och `supabase-shim.js`. Sätter upp riktiga adresser (se nedan). |
+| `404.html` | Gör att djupa adresser som `/kund/schema` fungerar på statisk hosting. |
 | `config.js` | Publik klientkonfiguration: projektets adress och publishable key. Inga hemligheter. |
 | `supabase-shim.js` | Inloggning (Google och e-post), databas, realtid och fillagring mot Supabase. Ger appen samma `window.claude.use(...)` som i Claude-versionen och laddar sedan `app.js`. |
 | `app.js`, `app.css` | Själva appen: kund, ryckare och admin. |
 | `supabase/migrations/` | Databasschema, behörighetsregler (RLS), triggers och funktioner, i fyra steg (se nedan). |
 | `supabase/tests/` | Säkerhetstester i SQL. Varje test avslutas med ett avsiktligt fel som visar resultatet, så att inget sparas. |
 | `test/` | Webbläsartest av webbversionen mot en fejkad Supabase i minnet. |
+
+## Adresser
+
+Det finns ingen startsida där man väljer roll. Man hamnar automatiskt rätt: den som har en ryckarprofil kommer till ryckarsidan, alla andra till kundsidan. På inloggningssidorna finns länkar för att bli ryckare eller gå till kundsidan.
+
+| Adress | Sida |
+|---|---|
+| `joxat.se` | Skickar vidare efter roll |
+| `joxat.se/kund`, `/kund/schema`, `/kund/settings` … | Kundappen |
+| `joxat.se/ryckare`, `/ryckare/schema`, `/ryckare/wallet` … | Ryckarappen |
+| `admin.joxat.se` (eller `joxat.se/admin`) | Adminpanelen |
+| `joxat.se/faq`, `/villkor`, `/integritet` | Infosidor |
+
+Gamla länkar som `joxat.se/#kund-schema` skickas vidare till `joxat.se/kund/schema`.
+
+**Hosting:** GitHub Pages kan bara ha en egen domän per repo. För `admin.joxat.se` behövs en hosting som klarar flera domäner på samma sajt, till exempel Cloudflare Pages, eller en kopia av sajten på admin-domänen. Fram till dess fungerar `joxat.se/admin`. Logga in separat på admin-domänen, eftersom inloggningen sparas per domän.
+
+**Supabase:** under **Authentication → URL Configuration**, lägg till `https://joxat.se/**` och `https://admin.joxat.se/**` under Redirect URLs. Det behövs för att man efter Google-inloggningen ska komma tillbaka till samma sida.
 
 ## Säkerhet
 
