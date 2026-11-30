@@ -33,10 +33,10 @@ Allt skydd ligger i databasen, inte i webbläsaren:
 
 | Fil | Innehåll |
 |---|---|
-| `20261129220000_joxat_init.sql` | Dokumenttabell, behörighetsregler, annonsskydd, kodkontroll, realtid, publik bildlagring |
-| `20261130010000_joxat_server_price.sql` | Serverpris vid bokning, ombokning efter avbokning, skydd för omdömen, behörighetsfunktionen flyttad ur det publika API:t |
-| `20261130020000_joxat_private_files.sql` | Privat lagring för CV och jobbfoton |
-| `20261130030000_joxat_import.sql` | Import från Claude-versionen, med konton som kopplas via e-post |
+| `20261130004322_joxat_init.sql` | Dokumenttabell, behörighetsregler, annonsskydd, kodkontroll, realtid, publik bildlagring |
+| `20261130004735_joxat_server_price.sql` | Serverpris vid bokning, ombokning efter avbokning, skydd för omdömen, behörighetsfunktionen flyttad ur det publika API:t |
+| `20261130004940_joxat_private_files.sql` | Privat lagring för CV och jobbfoton |
+| `20261130005406_joxat_import.sql` | Import från Claude-versionen, med konton som kopplas via e-post |
 
 Alla fyra är körda i Supabase-projektet Joxat (`nkdbfssulryhhuiihfff`).
 
