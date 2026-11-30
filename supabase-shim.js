@@ -248,22 +248,45 @@
     me.admin = !adm.error && adm.data === true;
 
     const user = { id: async () => me.id, canEdit: async () => me.admin, isOwner: async () => me.admin, email: async () => me.email };
+    const bucket = CFG.bucket || 'uploads';
     const assets = {
-      async upload(blob) {
+      // scope: 'public' (profilbild, jobbild, chattbild), 'cv' (alla inloggade), 'private' (bara ägaren och admin)
+      async upload(blob, opts) {
         const type = blob.type || 'application/octet-stream';
         const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'application/pdf': 'pdf' }[type] || 'bin';
+        const scope = (opts && opts.scope) || 'public';
+        if (scope === 'cv' || scope === 'private') {
+          const name = me.id + '/' + (scope === 'cv' ? 'cv' : 'job') + '/' + rid() + '.' + ext;
+          must(await sb.storage.from('private').upload(name, blob, { contentType: type, upsert: false }));
+          return { id: 'private:' + name };
+        }
         const name = me.id + '/' + rid() + '.' + ext;
-        must(await sb.storage.from(CFG.bucket || 'uploads').upload(name, blob, { contentType: type, upsert: false }));
+        must(await sb.storage.from(bucket).upload(name, blob, { contentType: type, upsert: false }));
         return { id: name };
       }
     };
-    window.JOXAT_BLOB = id => sb.storage.from(CFG.bucket || 'uploads').getPublicUrl(id).data.publicUrl;
+    // privata filer visas via signerade länkar som gäller en timme; appen ritas om när länken finns
+    const signed = new Map(); const pendingSign = new Set();
+    const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    window.JOXAT_BLOB = id => {
+      if (!String(id).startsWith('private:')) return sb.storage.from(bucket).getPublicUrl(id).data.publicUrl;
+      const name = String(id).slice(8); const c = signed.get(name);
+      if (c && c.exp > Date.now()) return c.url;
+      if (!pendingSign.has(name)) {
+        pendingSign.add(name);
+        sb.storage.from('private').createSignedUrl(name, 3600).then(r => {
+          pendingSign.delete(name);
+          if (r.data && r.data.signedUrl) { signed.set(name, { url: r.data.signedUrl, exp: Date.now() + 50 * 60e3 }); dispatchEvent(new Event('joxat:rerender')); }
+        }, () => pendingSign.delete(name));
+      }
+      return BLANK;
+    };
     window.JOXAT_RPC = { async verifyCode(lid, code) { return must(await sb.rpc('joxat_verify_code', { lid, code })); } };
     window.JOXAT_HOSTED = {
       email: me.email, uid: me.id, admin: me.admin,
       async logout() { await sb.auth.signOut(); location.replace(BASE); },
       async changePassword(oldPw, newPw) { must(await sb.auth.updateUser({ password: newPw })); },
-      async importData() { throw { code: 'unsupported', message: 'Import av data från Claude-versionen är inte klar ännu i webbversionen.' }; }
+      async importData(data) { return must(await sb.rpc('joxat_import', { payload: data })); }
     };
     window.claude = { use: async n => ({ db, user, assets }[n] || null) };
 

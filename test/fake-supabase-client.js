@@ -37,7 +37,8 @@
         rpc: (name, args) => call('rpc/' + name, args),
         storage: { from: () => ({
           upload: (name, blob, o) => fetch('/fake/upload?name=' + encodeURIComponent(name), { method: 'POST', headers: { 'content-type': o.contentType }, body: blob }).then(r => r.ok ? { data: { path: name }, error: null } : { data: null, error: { message: 'upload' } }),
-          getPublicUrl: name => ({ data: { publicUrl: '/fake/file/' + encodeURIComponent(name) } })
+          getPublicUrl: name => ({ data: { publicUrl: '/fake/file/' + encodeURIComponent(name) } }),
+          createSignedUrl: async name => ({ data: { signedUrl: '/fake/file/' + encodeURIComponent(name) + '?signed=1' }, error: null })
         }) },
         auth: {
           getSession: async () => ({ data: { session: getSess() }, error: null }),

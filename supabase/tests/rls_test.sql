@@ -18,7 +18,7 @@ begin
   execute 'set local role authenticated';
 
   -- 1 kunden skapar annons med adress och portkod
-  insert into docs(path, data) values ('listings/L1', jsonb_build_object('customerId', u1, 'status', 'open', 'workerId', null, 'address', 'Storgatan 1', 'instr', 'Portkod 1234', 'desc', 'Klippa gräs'));
+  insert into docs(path, data) values ('listings/L1', jsonb_build_object('customerId', u1, 'status', 'open', 'workerId', null, 'address', 'Storgatan 1', 'instr', 'Portkod 1234', 'desc', 'Klippa gräs', 'dur', 2));
   select data into j from docs where path = 'listings/L1';
   if j ? 'address' or j ? 'instr' then bad := bad + 1; out := out || E'\n✗ 1 adress/instr ligger kvar i annonsen'; else ok := ok + 1; out := out || E'\n✓ 1 adress och portkod flyttade ur annonsen'; end if;
   select count(*) into n from docs where path = 'lsecret/L1';

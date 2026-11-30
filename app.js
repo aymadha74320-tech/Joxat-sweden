@@ -132,13 +132,14 @@ function unread(app) { return S.notifs.filter(n => !n.read && n.app === app).len
 const doc = p => S.db.doc(p);
 async function notify(to, app, text, lid) { if (!to) return; try { await S.db.collection('notifications').add({ to, app, text, lid: lid || null, at: now(), read: false }); } catch (e) { console.warn(e); } }
 async function privSet(name, patch) { const cur = S.priv[name] || {}; const next = { ...cur, ...patch }; for (const k in next) if (next[k] === undefined) delete next[k]; S.priv[name] = next; await doc(`data/users/${S.uid}/${name}`).set(next); }
-async function upload(file, kinds) {
+async function upload(file, kinds, scope) {
   if (!S.assets) throw { code: 'x', msg: 'Uppladdning är inte tillgänglig för din roll här.' };
   if (!file) throw { msg: 'Ingen fil vald.' };
   if (file.size > 10 * 1024 * 1024) throw { msg: 'Filen är större än 10 MB.' };
   const ok = kinds === 'image' ? /^image\/(png|jpe?g|webp|gif)$/.test(file.type) : file.type === 'application/pdf';
   if (!ok) throw { msg: kinds === 'image' ? 'Välj en bild (JPG, PNG eller WebP).' : 'CV måste vara en PDF.' };
-  const r = await S.assets.upload(file); return r.id;
+  // webbversionen: CV och jobbfoton sparas privat (scope), övriga bilder publikt
+  const r = await S.assets.upload(file, { scope: scope || (kinds === 'pdf' ? 'cv' : 'public') }); return r.id;
 }
 async function setListing(lid, patch, ev) {
   const x = L(lid); const body = { ...patch };
@@ -180,6 +181,7 @@ function keepForms() {
   return () => document.querySelectorAll('form[data-form]').forEach(f => { const v = snap[f.dataset.form + (f.dataset.id || '')]; if (!v) return; for (const el of f.elements) { const key = el.name + (el.type === 'radio' ? ':' + el.value : ''); if (!(key in v)) continue; if (el.type === 'checkbox' || el.type === 'radio') el.checked = v[key]; else el.value = v[key]; } });
 }
 function gateChanged() { const g = myGate(); return g ? (!S.ov || S.ov.key !== g.key) : !!S.ov?.gate; }
+addEventListener('joxat:rerender', () => render());
 function render(force) { if (!force && isBusy() && !gateChanged()) { pend = true; return; } pend = false; const restore = keepForms(); draw(); drawOv(); restore(); afterDraw(); }
 document.addEventListener('focusout', () => setTimeout(() => { if (pend && !isBusy()) render(); }, 30));
 const route = () => (location.hash || '').slice(1);
@@ -1192,7 +1194,7 @@ async function savePhoto(lid, kind, file) {
   if (S.busy) return; S.busy = true; const st = $('#camst'); if (st) st.textContent = 'Sparar bilden…'; const sb = $('#snap'); if (sb) sb.disabled = true;
   try {
     const x = L(lid); const role = myRole(x); if (!x || !needPhoto(x, role)) throw { msg: 'Ingen bild krävs av dig just nu.' };
-    const asset = await upload(file, 'image');
+    const asset = await upload(file, 'image', 'private');
     await S.db.collection(`photos/${S.uid}/items`).add({ listingId: lid, role, kind, asset, at: now() });
     await doc('listings/' + lid).update({ ph: { [phKey(kind, role)]: now() } });
     stopCam(); toast(kind === 'before' ? 'Före-bilden är sparad' : 'Efter-bilden är sparad');

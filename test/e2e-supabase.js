@@ -66,8 +66,11 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await B.setInputFiles('[name=photo]', '/tmp/p.png'); await B.setInputFiles('[name=cv]', '/tmp/cv.pdf'); await B.check('[name=terms]');
     await B.click('form[data-form=regRyckare] button.pri'); await B.waitForSelector('text=Hej Elias');
     const up = await B.evaluate(async () => { const w = await fetch('/fake/select', { method: 'POST', body: JSON.stringify({ parent: 'workers' }) }).then(r => r.json());
-      const ph = w[0] && w[0].data.photo; if (!ph) return 'inget foto-id'; const r = await fetch('/fake/file/' + encodeURIComponent(ph), { method: 'POST' }); return r.ok ? 'ok' : 'filen saknas ' + ph; });
+      const ph = w[0] && w[0].data.photo; if (!ph) return 'inget foto-id';
+      if (!/^private:[0-9a-f-]+\/cv\//.test(w[0].data.cv || '')) return 'CV ligger inte privat: ' + w[0].data.cv; const r = await fetch('/fake/file/' + encodeURIComponent(ph), { method: 'POST' }); return r.ok ? 'ok' : 'filen saknas ' + ph; });
     if (up !== 'ok') throw new Error('uppladdning: ' + up);
+    await B.goto(BASE + '#ryckare-profile'); await B.reload(); await B.waitForSelector('a.hint >> text=Visa nuvarande');
+    await B.waitForFunction(() => /signed=1/.test(document.querySelector('a.hint').getAttribute('href')), null, { timeout: 5000 });
   });
   await step('ryckaren ser jobbet i realtid men inte adressen', async () => {
     await B.goto(BASE + '#ryckare'); await B.waitForSelector('.online'); await B.click('.online .switch');

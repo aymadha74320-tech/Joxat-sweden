@@ -10,8 +10,8 @@ Marknadsplats i Växjö där kunder lägger upp vardagsjobb och studenter ("ryck
 | `config.js` | Publik klientkonfiguration: projektets adress och publishable key. Inga hemligheter. |
 | `supabase-shim.js` | Inloggning (Google och e-post), databas, realtid och fillagring mot Supabase. Ger appen samma `window.claude.use(...)` som i Claude-versionen och laddar sedan `app.js`. |
 | `app.js`, `app.css` | Själva appen: kund, ryckare och admin. |
-| `supabase/migrations/` | Databasschema, behörighetsregler (RLS), triggers och funktioner. |
-| `supabase/tests/rls_test.sql` | Säkerhetstest av reglerna. Körs i en transaktion som rullas tillbaka. |
+| `supabase/migrations/` | Databasschema, behörighetsregler (RLS), triggers och funktioner, i fyra steg (se nedan). |
+| `supabase/tests/` | Säkerhetstester i SQL. Varje test avslutas med ett avsiktligt fel som visar resultatet, så att inget sparas. |
 | `test/` | Webbläsartest av webbversionen mot en fejkad Supabase i minnet. |
 
 ## Säkerhet
@@ -25,11 +25,25 @@ Allt skydd ligger i databasen, inte i webbläsaren:
 - Säkerhetskodernas hashar ligger i `listing_codes`, som ingen klient kan läsa. Koden kontrolleras på servern med `joxat_verify_code`, max 5 försök.
 - Notiser kan bara läsas av mottagaren. Chattar kan bara läsas av parterna i jobbet.
 - Admin är den som har bekräftad e-post i tabellen `admins`.
+- Priset räknas fram av servern när kunden bokar: timpris × timmar, 15 % till Joxat. Det är låst så länge ryckaren är bokad.
+- Omdömen kan bara skrivas av parterna i ett klart jobb, om den andra parten, med 1–5 stjärnor.
+- CV och jobbfoton ligger i den privata bucketen `private`. CV kan bara öppnas av inloggade, via länkar som gäller en timme. Jobbfoton kan bara öppnas av den som tog dem och av admin.
+
+## Migrationer
+
+| Fil | Innehåll |
+|---|---|
+| `20261129220000_joxat_init.sql` | Dokumenttabell, behörighetsregler, annonsskydd, kodkontroll, realtid, publik bildlagring |
+| `20261130010000_joxat_server_price.sql` | Serverpris vid bokning, ombokning efter avbokning, skydd för omdömen, behörighetsfunktionen flyttad ur det publika API:t |
+| `20261130020000_joxat_private_files.sql` | Privat lagring för CV och jobbfoton |
+| `20261130030000_joxat_import.sql` | Import från Claude-versionen, med konton som kopplas via e-post |
+
+Alla fyra är körda i Supabase-projektet Joxat (`nkdbfssulryhhuiihfff`).
 
 ## Sätta upp Supabase
 
-1. Kör `supabase/migrations/20261129220000_joxat_init.sql`, via `supabase db push` eller i SQL-editorn i Supabase.
-2. Valfritt: kör `supabase/tests/rls_test.sql` i SQL-editorn. Svaret ska vara ett fel med texten `TESTRESULTAT: 24 ok, 0 fel`. Felet är avsiktligt, så att inget av testdatat sparas.
+1. Kör migrationerna i ordning, via `supabase db push` eller i SQL-editorn i Supabase. I projektet Joxat är de redan körda.
+2. Valfritt: kör filerna i `supabase/tests/` i SQL-editorn. Svaret ska vara ett fel med texten `TESTRESULTAT: … ok, 0 fel`. Felet är avsiktligt, så att inget av testdatat sparas.
 3. Under **Authentication → Providers**:
    - Aktivera **Google** med Client ID och Client secret från Google Cloud.
    - Låt **Email** vara på och **Confirm email** vara påslaget.
@@ -42,9 +56,15 @@ node test/serve-fake-supabase.mjs &           # serverar sajten + fejkad Supabas
 PW=$(npm root -g)/playwright node test/e2e-supabase.js
 ```
 
+## Importera data från Claude-versionen
+
+Logga in som admin och gå till **Admin → Inställningar → Importera data**. Välj `joxat-export.json`.
+- Konton med samma e-post kopplas direkt.
+- Övriga konton kopplas när användaren skapar konto och bekräftar sin e-post.
+- Bilder från Claude-versionen följer inte med, eftersom de ligger kvar i Claude.
+
 ## Kvar att göra
 
-- Statusflödet och prisberäkningen räknas fortfarande ut i webbläsaren. Servern låser priset när det har satts, men det första priset räknas fram av klienten. Det bör flyttas till en serverfunktion.
-- Uppladdade filer, som profilbild och CV, ligger i en publik bucket med slumpade, oförutsägbara namn. CV och ID bör flyttas till en privat bucket med signerade länkar.
-- Import av data från Claude-versionen finns inte ännu.
+- Aktivera Google och sätt Site URL i Supabase (se ovan). Det görs i Supabases panel.
+- Statusflödet (på väg, framme, klar) sätts fortfarande av klienten. Servern skyddar kund, ryckare, pris och koder, men inte varje statusövergång.
 - Testgenvägen för admin (`SKIP_EMAIL` i `app.js`) ska tas bort före lansering.
