@@ -37,8 +37,9 @@ Allt skydd ligger i databasen, inte i webbläsaren:
 | `20261130004735_joxat_server_price.sql` | Serverpris vid bokning, ombokning efter avbokning, skydd för omdömen, behörighetsfunktionen flyttad ur det publika API:t |
 | `20261130004940_joxat_private_files.sql` | Privat lagring för CV och jobbfoton |
 | `20261130005406_joxat_import.sql` | Import från Claude-versionen, med konton som kopplas via e-post |
+| `20261130010001_joxat_test_accounts.sql` | Testkonton som admin hanterar själv |
 
-Alla fyra är körda i Supabase-projektet Joxat (`nkdbfssulryhhuiihfff`).
+Alla fem är körda i Supabase-projektet Joxat (`nkdbfssulryhhuiihfff`).
 
 ## Sätta upp Supabase
 
@@ -56,6 +57,14 @@ node test/serve-fake-supabase.mjs &           # serverar sajten + fejkad Supabas
 PW=$(npm root -g)/playwright node test/e2e-supabase.js
 ```
 
+## Testkonton
+
+Under **Admin → Inställningar → Testkonton** lägger du till eller tar bort e-postadresser när du vill. Registrera dig sedan med adressen på inloggningssidan och bekräfta e-posten.
+- Listan visar om kontot är skapat.
+- Testkonton får knappen **Hoppa över steg** i jobb.
+- Servern godtar genvägen bara när både kunden och ryckaren i jobbet är testkonton, så riktiga användares jobb påverkas aldrig.
+- Din adress (aymad.ha74320@gmail.com) är testkonto från början.
+
 ## Importera data från Claude-versionen
 
 Logga in som admin och gå till **Admin → Inställningar → Importera data**. Välj `joxat-export.json`.
@@ -67,4 +76,4 @@ Logga in som admin och gå till **Admin → Inställningar → Importera data**.
 
 - Aktivera Google och sätt Site URL i Supabase (se ovan). Det görs i Supabases panel.
 - Statusflödet (på väg, framme, klar) sätts fortfarande av klienten. Servern skyddar kund, ryckare, pris och koder, men inte varje statusövergång.
-- Testgenvägen för admin (`SKIP_EMAIL` i `app.js`) ska tas bort före lansering.
+- `SKIP_EMAIL` i `app.js` används bara i Claude-versionen. I webbversionen styrs genvägen av testkontona.

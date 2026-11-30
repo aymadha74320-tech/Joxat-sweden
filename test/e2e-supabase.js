@@ -100,6 +100,17 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   await step('admin får adminpanelen', async () => {
     await signup(C, 'admin@joxat.test', 'admin1234'); await C.goto(BASE + '#admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
   });
+  await step('admin lägger till och tar bort testkonton', async () => {
+    await C.click('[data-act=atab][data-v=cfg]'); await C.waitForSelector('#tst-h');
+    await C.fill('form[data-form=testerAdd] [name=email]', 'tester@x.se'); await C.click('form[data-form=testerAdd] button.pri');
+    await C.waitForSelector('text=tester@x.se'); await C.waitForSelector('text=Inte registrerad än');
+    if (await C.inputValue('form[data-form=testerAdd] [name=email]')) throw new Error('fältet töms inte'); await C.fill('form[data-form=testerAdd] [name=email]', 'elias@x.se'); await C.click('form[data-form=testerAdd] button.pri'); await C.waitForSelector('li >> text=elias@x.se');
+    await C.waitForSelector('li:has-text("elias@x.se") >> text=Konto skapat');
+    C.once('dialog', d => d.accept()); await C.click('[data-act=testerdel][data-email="tester@x.se"]'); await C.waitForSelector('li:has-text("tester@x.se")', { state: 'detached' });
+    await C.screenshot({ path: '/tmp/s-testers.png', fullPage: true });
+    await B.reload(); await B.waitForFunction(() => window.JOXAT_HOSTED && window.JOXAT_HOSTED.tester === true, null, { timeout: 10000 });
+    await A.reload(); await A.waitForFunction(() => window.JOXAT_HOSTED && window.JOXAT_HOSTED.tester === false, null, { timeout: 10000 });
+  });
   await step('inloggningen finns kvar efter omladdning', async () => {
     await A.reload(); await A.waitForFunction(() => !document.getElementById('jx-auth') && /Joxat|Hej/.test(document.getElementById('app').textContent) && !document.querySelector('#app .boot'), null, { timeout: 10000 });
   });

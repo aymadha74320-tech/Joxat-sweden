@@ -244,8 +244,9 @@
     if (probe.error && /docs|relation|schema cache/i.test(probe.error.message || '')) {
       return fatal('Databasen för Joxat är inte uppsatt ännu. Administratören behöver köra databasmigrationen (se README).');
     }
-    const adm = await sb.rpc('is_admin');
+    const [adm, tst] = await Promise.all([sb.rpc('is_admin'), sb.rpc('joxat_am_tester')]);
     me.admin = !adm.error && adm.data === true;
+    me.tester = !tst.error && tst.data === true;
 
     const user = { id: async () => me.id, canEdit: async () => me.admin, isOwner: async () => me.admin, email: async () => me.email };
     const bucket = CFG.bucket || 'uploads';
@@ -283,7 +284,9 @@
     };
     window.JOXAT_RPC = { async verifyCode(lid, code) { return must(await sb.rpc('joxat_verify_code', { lid, code })); } };
     window.JOXAT_HOSTED = {
-      email: me.email, uid: me.id, admin: me.admin,
+      email: me.email, uid: me.id, admin: me.admin, tester: me.tester,
+      async listTesters() { return must(await sb.rpc('joxat_testers')); },
+      async setTester(email, on) { must(await sb.rpc('joxat_set_tester', { p_email: email, p_on: !!on })); },
       async logout() { await sb.auth.signOut(); location.replace(BASE); },
       async changePassword(oldPw, newPw) { must(await sb.auth.updateUser({ password: newPw })); },
       async importData(data) { return must(await sb.rpc('joxat_import', { payload: data })); }

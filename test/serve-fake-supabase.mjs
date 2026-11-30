@@ -11,6 +11,7 @@ const PORT = 8879;
 const ADMINS = ['admin@joxat.test'];
 const docs = new Map(); const codes = new Map(); const files = new Map();
 const users = new Map(); // email -> {id, pw}
+const testers = new Set();
 const changes = []; let seq = 0;
 const touch = p => { changes.push({ seq: ++seq, path: p }); if (changes.length > 5000) changes.shift(); };
 const parentOf = p => p.split('/').slice(0, -1).join('/');
@@ -52,6 +53,9 @@ http.createServer(async (req, res) => {
     if (op === 'upload') { files.set(u.searchParams.get('name'), { type: req.headers['content-type'], raw }); return send(200, { path: u.searchParams.get('name') }); }
     if (op.startsWith('file/')) { const f = files.get(decodeURIComponent(op.slice(5))); return f ? send(200, f.raw, f.type) : send(404, 'nope', 'text/plain'); }
     if (op === 'rpc/is_admin') return send(200, ADMINS.includes(email));
+    if (op === 'rpc/joxat_am_tester') return send(200, testers.has(email));
+    if (op === 'rpc/joxat_testers') { if (!ADMINS.includes(email)) return send(403, { message: 'Bara admin.', code: '42501' }); return send(200, [...testers].map(e => ({ email: e, at: new Date().toISOString(), registered: users.has(e) }))); }
+    if (op === 'rpc/joxat_set_tester') { if (!ADMINS.includes(email)) return send(403, { message: 'Bara admin.', code: '42501' }); const b = body(); const e = String(b.p_email || '').trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return send(400, { message: 'Ogiltig e-postadress.' }); b.p_on ? testers.add(e) : testers.delete(e); return send(200, null); }
     if (op === 'rpc/joxat_update') { const b = body(); if (!docs.has(b.p)) return send(404, { message: 'Dokumentet finns inte eller så saknas behörighet.' }); docs.set(b.p, guard(b.p, { ...docs.get(b.p), ...b.patch }, uid)); touch(b.p); return send(200, null); }
     if (op === 'rpc/joxat_verify_code') {
       const { lid, code } = body(); const p = 'listings/' + lid; const x = docs.get(p);

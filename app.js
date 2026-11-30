@@ -107,7 +107,7 @@ const phKey = (kind, role) => kind + (role === 'ryckare' ? 'W' : 'C');
 const hasPh = (x, kind, role) => !!(x.ph || {})[phKey(kind, role)];
 const phaseDone = (x, kind) => !!x.photoMode && ['kund', 'ryckare'].every(r => !needPhoto(x, r) || hasPh(x, kind, r));
 const SKIP_EMAIL = 'aymad.ha74320@gmail.com'; // TEMPORARY test bypass – remove before launch
-function canSkip(role) { const c = role === 'kund' ? S.cpriv : S.idcheck; return !!(S.admin && c && (c.email || '').toLowerCase() === SKIP_EMAIL); }
+function canSkip(role) { if (HOSTED) return !!HOSTED.tester; const c = role === 'kund' ? S.cpriv : S.idcheck; return !!(S.admin && c && (c.email || '').toLowerCase() === SKIP_EMAIL); }
 const SKIP_NEXT = { booked: 'onway', onway: 'arrived', arrived: 'verified', verified: 'started', started: 'awaiting', awaiting: 'after', after: 'done', approved: 'done' };
 const skipBtn = (x, role) => canSkip(role) && SKIP_NEXT[x.status] ? `<button class="btn skip" data-act="skip" data-id="${x.id}">⏭ Hoppa över steg <span class="small">(testläge)</span></button>` : '';
 const reqLoc = () => !S.cfg || S.cfg.requireLoc !== false;
@@ -873,7 +873,7 @@ function adminView() {
      <h2>Bokningar</h2><div class="scroll"><table><thead><tr><th>Jobb</th><th>Kund → Ryckare</th><th>Belopp</th><th>Referens</th><th>Kunden</th><th>Status</th><th></th></tr></thead><tbody>${booked.map(x => { const pd = S.d.paid[x.id]; const rp = reps.find(r => r.id === x.id && r.uid === x.customerId); return `<tr><td>${catOf(x.cat).em} ${esc(x.tpl || catOf(x.cat).name)}<br><span class="small mute">${STATUS[x.status]}</span></td><td>${esc(pubName(S.d.customers[x.customerId]))} → ${esc(pubName(S.d.workers[x.workerId]))}</td><td>${kr(x.pay.price)}<br><span class="small mute">avgift ${kr(x.pay.fee)}</span></td><td><code>${esc(x.pay.ref)}</code></td><td>${rp ? '📲 Har swishat ' + fmtDT(rp.at) : S.adminReps ? '–' : '?'}</td><td>${pd ? `<span class="pill ok">Mottagen ${fmtD(pd.at)}</span>` : '<span class="pill warn">Ej mottagen</span>'}</td><td>${pd ? `<button class="btn sm" data-act="aunpaid" data-id="${x.id}">Ångra</button>` : `<button class="btn sm pri" data-act="apaid" data-id="${x.id}">Bekräfta mottagen</button>`}</td></tr>`; }).join('') || '<tr><td colspan="7" class="mute">Inga bokningar med pris ännu.</td></tr>'}</tbody></table></div>
      <p class="mute small">Bekräfta bara när beloppet med rätt referens faktiskt syns i Joxats Swish/bank. Ryckarens 85 % blir krediter när jobbet är klart och betalningen bekräftad.</p>`;
   }
-  if (t === 'cfg' && HOSTED) body = `<form class="card stack" data-form="importData" style="max-width:640px;margin-bottom:16px"><h2>📦 Importera data från Claude-versionen</h2><p class="mute small">Välj exportfilen (joxat-export.json). Konton kopplas ihop via e-postadressen. Befintliga dokument med samma id skrivs över.</p><input class="i" type="file" name="file" accept="application/json,.json" required><button class="btn pri">Importera</button></form>`;
+  if (t === 'cfg' && HOSTED) body = testersCard() + `<form class="card stack" data-form="importData" style="max-width:640px;margin-bottom:16px"><h2>📦 Importera data från Claude-versionen</h2><p class="mute small">Välj exportfilen (joxat-export.json). Konton kopplas ihop via e-postadressen. Befintliga dokument med samma id skrivs över.</p><input class="i" type="file" name="file" accept="application/json,.json" required><button class="btn pri">Importera</button></form>`;
   if (t === 'cfg') body = (body || '') + `<div style="max-width:640px;margin-bottom:16px">${modeCard('admin', modePref('admin'))}</div><div class="card stack" style="max-width:640px"><h2>Livekarta vid start</h2><label class="switch"><span>Kräv aktiv livekarta för att ryckaren ska kunna starta jobbet</span><input type="checkbox" data-act="acfg" ${reqLoc() ? 'checked' : ''}></label>
    <p class="mute small">Standard är på, enligt kravspecifikationen. Webbläsaren i Claude blockerar ofta platsåtkomst – då kan inget jobb startas. Stäng av spärren tillfälligt bara om ni behöver testa flödet där platsdelning inte fungerar.</p></div>`;
   const sub = { verif: 'Granska ID, skola och CV innan ryckare får synas.', support: 'Frågor från kunder och ryckare.', complaint: 'Anmälningar som behöver utredas.', users: 'Alla kund- och ryckarprofiler.', bookings: 'Alla annonser och bokningar, senaste först.', pay: 'Swish-inbetalningar, avgifter och uttag.', cfg: 'Regler och inställningar för appen.' }[t] || '';
@@ -1137,7 +1137,8 @@ const act = {
     if (x.photoMode === 'none' || phaseDone(x, 'after')) return finishJob(x);
     await setListing(x.id, { status: 'after', approvedAt: now() }, { kind: 'endyes', by: S.uid }); await notify(x.workerId, 'ryckare', 'Kunden godkände avslut – ta efter-bilden.', x.id); }); },
   snap(d) { snapPhoto(d.id, d.kind); },
-  skip(d) { guard(async () => { const x = L(d.id); const role = myRole(x); if (!x || !canSkip(role)) return toast('Bara testkontot kan hoppa över steg.');
+  testerdel(d) { guard(async () => { if (!confirm('Ta bort ' + d.email + ' som testkonto?')) return; await HOSTED.setTester(d.email, false); S.testers = null; toast(d.email + ' är inte längre testkonto'); render(); }); },
+  skip(d) { guard(async () => { const x = L(d.id); const role = myRole(x); if (!x || !canSkip(role)) return toast('Bara testkonton kan hoppa över steg.');
     let next = SKIP_NEXT[x.status]; if (!next) return;
     if (next === 'after' && (!x.photoMode || x.photoMode === 'none')) next = 'done';
     const t = now(); const patch = { status: next };
@@ -1238,6 +1239,18 @@ async function sendMsg(lid, text, img) {
 }
 
 /* ---------- forms ---------- */
+// Testkonton (webbversionen): admin lägger till och tar bort e-postadresser när som helst.
+function testersCard() {
+  if (!HOSTED || !HOSTED.listTesters) return '';
+  if (!S.testers && !S.testersLoading) { S.testersLoading = true; HOSTED.listTesters().then(r => { S.testers = r; }, e => { S.testers = { error: dbErr(e) }; }).finally(() => { S.testersLoading = false; render(); }); }
+  const list = S.testers;
+  const rows = !list ? '<p class="mute small">Laddar…</p>' : list.error ? `<p class="err">${esc(list.error)}</p>` : !list.length ? '<p class="mute small">Inga testkonton ännu.</p>'
+    : `<ul class="stack" style="list-style:none;padding:0;margin:0">${list.map(t => `<li class="row" style="justify-content:space-between;gap:10px"><span><strong>${esc(t.email)}</strong> <span class="pill ${t.registered ? 'ok' : 'warn'}">${t.registered ? 'Konto skapat' : 'Inte registrerad än'}</span></span><button type="button" class="btn sm bad" data-act="testerdel" data-email="${esc(t.email)}" aria-label="Ta bort ${esc(t.email)} som testkonto">Ta bort</button></li>`).join('')}</ul>`;
+  return `<section class="card stack" style="max-width:640px;margin-bottom:16px" aria-labelledby="tst-h"><h2 id="tst-h">🧪 Testkonton</h2>
+    <p class="mute small">Lägg till en e-postadress och registrera dig sedan med den på inloggningssidan. Testkonton får knappen "Hoppa över steg" i jobb där både kunden och ryckaren är testkonton. Riktiga användares jobb påverkas aldrig.</p>
+    <form class="row" data-form="testerAdd" style="gap:8px;flex-wrap:wrap"><label class="f" style="flex:1 1 240px">E-post<input class="i" type="email" name="email" required autocomplete="off" placeholder="test1@exempel.se"></label><button class="btn pri" style="align-self:flex-end">Lägg till</button></form>
+    ${rows}</section>`;
+}
 const forms = {
   async regKund(fd, f) {
     const v = Object.fromEntries(fd); const err = m => { f.querySelector('[data-err]').textContent = m; };
@@ -1399,6 +1412,8 @@ const forms = {
       toast('Avbokat'); openOv(null);
     });
   },
+  async testerAdd(fd) { const e = String(fd.get('email') || '').trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return toast('Skriv en giltig e-postadress.');
+    await guard(async () => { await HOSTED.setTester(e, true); S.testers = null; const inp = document.querySelector('form[data-form=testerAdd] [name=email]'); if (inp) inp.value = ''; toast(e + ' är nu testkonto'); }); },
   async importData(fd) { const f = fd.get('file'); if (!f || !f.size) return toast('Välj exportfilen först.'); let data; try { data = JSON.parse(await f.text()); } catch (e) { return toast('Filen är inte giltig JSON.'); }
     await guard(async () => { const r = await HOSTED.importData(data); toast(`Importerat: ${r.docs} dokument, ${r.accounts} konton. Logga ut och in igen för att se din data.`); }); },
   async withdraw(fd) { const v = Object.fromEntries(fd); const amt = Math.floor(+v.amount); const wal = walletOf(S.uid);
