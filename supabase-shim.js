@@ -212,6 +212,9 @@
       try {
         if (reg) {
           const d = must(await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: BASE } }));
+          // Supabase svarar "ok" men skickar inget mejl om adressen redan har ett konto (identities blir tom)
+          if (d.user && Array.isArray(d.user.identities) && d.user.identities.length === 0)
+            return screen('login', 'Det finns redan ett konto med ' + email + '. Logga in – med Google om du skapade kontot så – eller välj "Glömt lösenord?" för att sätta ett lösenord.');
           if (!d.session) return screen('login', '', 'Vi har skickat ett mejl till ' + email + '. Klicka på länken i mejlet för att bekräfta kontot och logga sedan in.');
         } else if (forgot) {
           must(await sb.auth.resetPasswordForEmail(email, { redirectTo: BASE }));
