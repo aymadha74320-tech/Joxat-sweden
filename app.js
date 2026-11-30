@@ -29,7 +29,7 @@ const fmtDT = t => t ? new Date(t).toLocaleString('sv-SE', { weekday: 'short', d
 const fmtD = t => t ? new Date(t).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' }) : '–';
 const fmtT = t => new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
 const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr';
-const blob = id => id ? '/_blob/' + encodeURIComponent(id) : '';
+const blob = id => id ? (window.JOXAT_BLOB ? window.JOXAT_BLOB(id) : '/_blob/' + encodeURIComponent(id)) : '';
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3200); }
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const codeHash = (lid, code) => sha('joxat:' + lid + ':' + code);
@@ -107,7 +107,7 @@ const phKey = (kind, role) => kind + (role === 'ryckare' ? 'W' : 'C');
 const hasPh = (x, kind, role) => !!(x.ph || {})[phKey(kind, role)];
 const phaseDone = (x, kind) => !!x.photoMode && ['kund', 'ryckare'].every(r => !needPhoto(x, r) || hasPh(x, kind, r));
 const SKIP_EMAIL = 'aymad.ha74320@gmail.com'; // TEMPORARY test bypass – remove before launch
-function canSkip(role) { const c = role === 'kund' ? S.cpriv : S.idcheck; return !!(S.admin && c && (c.email || '').toLowerCase() === SKIP_EMAIL); }
+function canSkip(role) { if (HOSTED) return !!HOSTED.tester; const c = role === 'kund' ? S.cpriv : S.idcheck; return !!(S.admin && c && (c.email || '').toLowerCase() === SKIP_EMAIL); }
 const SKIP_NEXT = { booked: 'onway', onway: 'arrived', arrived: 'verified', verified: 'started', started: 'awaiting', awaiting: 'after', after: 'done', approved: 'done' };
 const skipBtn = (x, role) => canSkip(role) && SKIP_NEXT[x.status] ? `<button class="btn skip" data-act="skip" data-id="${x.id}">⏭ Hoppa över steg <span class="small">(testläge)</span></button>` : '';
 const reqLoc = () => !S.cfg || S.cfg.requireLoc !== false;
@@ -132,13 +132,14 @@ function unread(app) { return S.notifs.filter(n => !n.read && n.app === app).len
 const doc = p => S.db.doc(p);
 async function notify(to, app, text, lid) { if (!to) return; try { await S.db.collection('notifications').add({ to, app, text, lid: lid || null, at: now(), read: false }); } catch (e) { console.warn(e); } }
 async function privSet(name, patch) { const cur = S.priv[name] || {}; const next = { ...cur, ...patch }; for (const k in next) if (next[k] === undefined) delete next[k]; S.priv[name] = next; await doc(`data/users/${S.uid}/${name}`).set(next); }
-async function upload(file, kinds) {
+async function upload(file, kinds, scope) {
   if (!S.assets) throw { code: 'x', msg: 'Uppladdning är inte tillgänglig för din roll här.' };
   if (!file) throw { msg: 'Ingen fil vald.' };
   if (file.size > 10 * 1024 * 1024) throw { msg: 'Filen är större än 10 MB.' };
   const ok = kinds === 'image' ? /^image\/(png|jpe?g|webp|gif)$/.test(file.type) : file.type === 'application/pdf';
   if (!ok) throw { msg: kinds === 'image' ? 'Välj en bild (JPG, PNG eller WebP).' : 'CV måste vara en PDF.' };
-  const r = await S.assets.upload(file); return r.id;
+  // webbversionen: CV och jobbfoton sparas privat (scope), övriga bilder publikt
+  const r = await S.assets.upload(file, { scope: scope || (kinds === 'pdf' ? 'cv' : 'public') }); return r.id;
 }
 async function setListing(lid, patch, ev) {
   const x = L(lid); const body = { ...patch };
@@ -180,9 +181,39 @@ function keepForms() {
   return () => document.querySelectorAll('form[data-form]').forEach(f => { const v = snap[f.dataset.form + (f.dataset.id || '')]; if (!v) return; for (const el of f.elements) { const key = el.name + (el.type === 'radio' ? ':' + el.value : ''); if (!(key in v)) continue; if (el.type === 'checkbox' || el.type === 'radio') el.checked = v[key]; else el.value = v[key]; } });
 }
 function gateChanged() { const g = myGate(); return g ? (!S.ov || S.ov.key !== g.key) : !!S.ov?.gate; }
-function render(force) { if (!force && isBusy() && !gateChanged()) { pend = true; return; } pend = false; const restore = keepForms(); draw(); drawOv(); restore(); afterDraw(); }
+addEventListener('joxat:rerender', () => render());
+function render(force) { if (!force && isBusy() && !gateChanged()) { pend = true; return; } pend = false; const restore = keepForms(); draw(); drawOv(); restore(); afterDraw(); fixLinks(); }
 document.addEventListener('focusout', () => setTimeout(() => { if (pend && !isBusy()) render(); }, 30));
-const route = () => (location.hash || '').slice(1);
+// Adresser. Webbversionen: joxat.se/kund, joxat.se/ryckare/schema, joxat.se/kund/svc/tradgard,
+// admin.joxat.se (eller joxat.se/admin). Claude-versionen: #kund, #ryckare-schema, #kund-svc/tradgard.
+const PATHS = !!window.JOXAT_PATHS;
+const BASEP = window.JOXAT_BASE || '/';
+const ADMIN_HOST = /^admin\./.test(location.hostname);
+const pathOf = r => { if (!r || (ADMIN_HOST && r === 'admin')) return BASEP; const i = r.indexOf('-'); return BASEP + (i < 0 ? r : r.slice(0, i) + '/' + r.slice(i + 1)); };
+function routeOfPath() {
+  let p = location.pathname; if (p.startsWith(BASEP)) p = p.slice(BASEP.length);
+  const s = p.split('/').filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } });
+  if (!s.length) return ADMIN_HOST ? 'admin' : '';
+  return s[0] + (s.length > 1 ? '-' + s.slice(1).join('/') : '');
+}
+const route = () => PATHS ? routeOfPath() : (location.hash || '').slice(1);
+// gamla länkar som joxat.se/#kund-schema skickas till joxat.se/kund/schema
+if (PATHS && /^#[a-z]/.test(location.hash) && !/access_token|error=/.test(location.hash)) history.replaceState(null, '', pathOf(location.hash.slice(1)));
+function go(r, replace) {
+  r = r || '';
+  if (!PATHS) { if (replace) { history.replaceState(null, '', '#' + r); onNav(); } else go(r); return; }
+  const u = pathOf(r); if (u !== location.pathname) history[replace ? 'replaceState' : 'pushState'](null, '', u); onNav();
+}
+// länkar som skrivs som href="#x" får riktiga adresser i webbversionen (fungerar även i ny flik)
+function fixLinks() {
+  if (!PATHS) return;
+  document.querySelectorAll('#app a[href^="#"], #overlay-root a[href^="#"]').forEach(a => { const r = a.getAttribute('href').slice(1); a.dataset.r = r; a.setAttribute('href', pathOf(r)); });
+}
+if (PATHS) document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[data-r]');
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank') return;
+  e.preventDefault(); go(a.dataset.r);
+});
 const appOf = r => r.startsWith('kund') ? 'kund' : r.startsWith('ryckare') ? 'ryckare' : r === 'admin' ? 'admin' : 'portal';
 
 function setHTML(el, html) { if (el._html === html) return false; el._html = html; el.innerHTML = html; return true; }
@@ -191,7 +222,11 @@ function draw() {
   root.dataset.app = app; root.dataset.mode = mode(app);
   const ovr = $('#overlay-root'); ovr.dataset.app = app; ovr.dataset.mode = mode(app);
   if (['faq', 'villkor', 'integritet'].includes(r)) { root.dataset.app = 'portal'; setHTML(root, infoPage(r)); return; }
-  if (app === 'portal') { setHTML(root, portal()); return; }
+  if (app === 'portal') {
+    // ingen startsida: man hamnar automatiskt efter roll (ryckarprofil → ryckare, annars kund)
+    if (!S.ready) { setHTML(root, `<div class="shell"><main class="page"><div class="empty">${S.noDb ? noDbMsg() : 'Laddar…'}</div></main></div>`); return; }
+    const to = S.d.workers[S.uid] ? 'ryckare' : 'kund'; setTimeout(() => { if (!route()) go(to, true); }, 0); return;
+  }
   if (!S.ready) { setHTML(root, `<div class="shell"><main class="page"><div class="empty">${S.noDb ? noDbMsg() : S.slow ? 'Datan kan inte nås just nu. Kontrollera anslutningen – sidan försöker igen av sig själv.' : 'Laddar…'}</div></main></div>`); return; }
   if (app === 'admin') { setHTML(root, adminView()); return; }
   const prof = app === 'kund' ? S.d.customers[S.uid] : S.d.workers[S.uid];
@@ -293,9 +328,10 @@ function loginView(app, prof) {
     <button type="button" class="linkbtn" data-act="authmode" data-app="${app}" data-v="forgot" style="align-self:flex-start">Glömt lösenord?</button></form>
     <div class="newacc"><span>👋 Är du ny?</span><button class="btn" data-act="authmode" data-app="${app}" data-v="register">Skapa konto</button></div>`;
   const heading = mode === 'register' ? (k ? 'Skapa kundkonto' : 'Skapa ryckarkonto') : (k ? 'Kund – logga in' : 'Ryckare – logga in');
-  return `<div class="shell"><header class="topbar"><a class="iconbtn" href="#" aria-label="Till startsidan">${I.back}</a><span class="brand">${logo()}Joxat <small>${k ? 'Kund' : 'Ryckare'}</small></span></header>
+  return `<div class="shell"><header class="topbar"><span class="brand">${logo()}Joxat <small>${k ? 'Kund' : 'Ryckare'}</small></span></header>
   <main class="page stack"><h1>${heading}</h1>
   ${HOSTED ? `<p class="mute">Du är inloggad. Fyll i uppgifterna nedan för att börja använda Joxat som ${k ? 'kund' : 'ryckare'}.</p>` : ''}${body}
+  <p class="switchline">${k ? 'Student och vill jobba extra? <a href="#ryckare">Bli ryckare</a>' : 'Söker du hjälp hemma? <a href="#kund">Gå till kundsidan</a>'}</p>
   <p class="mute small">${HOSTED ? 'Kund- och ryckarprofilen hör till samma Joxat-konto.' : 'Kund- och ryckarkonto registreras och loggas in var för sig, även med samma e-post. Kontot är kopplat till ditt claude.ai-konto.'}</p></main></div>`;
 }
 const validPw = p => p.length >= 8 && /[A-Za-zÅÄÖåäö]/.test(p) && /\d/.test(p);
@@ -846,7 +882,7 @@ function chatMsgs(lid) { const m = S.msgs[lid]; if (!m) return '<p class="mute s
    ADMIN
    ===================================================================== */
 function adminView() {
-  const head = `<div class="row between"><h1>Admin</h1><a class="btn sm" href="#">Till startsidan</a></div>`;
+  const head = `<div class="row between"><h1>Admin</h1><a class="btn sm" href="#">Till appen</a></div>`;
   if (!S.admin) return `<div class="adm"><main class="admframe stack">${head}<div class="note bad">Du har inte administratörsbehörighet. Admin är de som har rollen Editor eller Ägare på den här sidan – rollen kan inte tilldelas inifrån appen.</div></main></div>`;
   const t = S.ui.adminTab;
   const tabs = [['home', 'Översikt'], ['verif', 'Verifieringar'], ['support', 'Support'], ['complaint', 'Klagomål'], ['users', 'Användare'], ['bookings', 'Bokningar'], ['pay', 'Betalningar'], ['cfg', 'Inställningar']];
@@ -871,7 +907,7 @@ function adminView() {
      <h2>Bokningar</h2><div class="scroll"><table><thead><tr><th>Jobb</th><th>Kund → Ryckare</th><th>Belopp</th><th>Referens</th><th>Kunden</th><th>Status</th><th></th></tr></thead><tbody>${booked.map(x => { const pd = S.d.paid[x.id]; const rp = reps.find(r => r.id === x.id && r.uid === x.customerId); return `<tr><td>${catOf(x.cat).em} ${esc(x.tpl || catOf(x.cat).name)}<br><span class="small mute">${STATUS[x.status]}</span></td><td>${esc(pubName(S.d.customers[x.customerId]))} → ${esc(pubName(S.d.workers[x.workerId]))}</td><td>${kr(x.pay.price)}<br><span class="small mute">avgift ${kr(x.pay.fee)}</span></td><td><code>${esc(x.pay.ref)}</code></td><td>${rp ? '📲 Har swishat ' + fmtDT(rp.at) : S.adminReps ? '–' : '?'}</td><td>${pd ? `<span class="pill ok">Mottagen ${fmtD(pd.at)}</span>` : '<span class="pill warn">Ej mottagen</span>'}</td><td>${pd ? `<button class="btn sm" data-act="aunpaid" data-id="${x.id}">Ångra</button>` : `<button class="btn sm pri" data-act="apaid" data-id="${x.id}">Bekräfta mottagen</button>`}</td></tr>`; }).join('') || '<tr><td colspan="7" class="mute">Inga bokningar med pris ännu.</td></tr>'}</tbody></table></div>
      <p class="mute small">Bekräfta bara när beloppet med rätt referens faktiskt syns i Joxats Swish/bank. Ryckarens 85 % blir krediter när jobbet är klart och betalningen bekräftad.</p>`;
   }
-  if (t === 'cfg' && HOSTED) body = `<form class="card stack" data-form="importData" style="max-width:640px;margin-bottom:16px"><h2>📦 Importera data från Claude-versionen</h2><p class="mute small">Välj exportfilen (joxat-export.json). Konton kopplas ihop via e-postadressen. Befintliga dokument med samma id skrivs över.</p><input class="i" type="file" name="file" accept="application/json,.json" required><button class="btn pri">Importera</button></form>`;
+  if (t === 'cfg' && HOSTED) body = testersCard() + `<form class="card stack" data-form="importData" style="max-width:640px;margin-bottom:16px"><h2>📦 Importera data från Claude-versionen</h2><p class="mute small">Välj exportfilen (joxat-export.json). Konton kopplas ihop via e-postadressen. Befintliga dokument med samma id skrivs över.</p><input class="i" type="file" name="file" accept="application/json,.json" required><button class="btn pri">Importera</button></form>`;
   if (t === 'cfg') body = (body || '') + `<div style="max-width:640px;margin-bottom:16px">${modeCard('admin', modePref('admin'))}</div><div class="card stack" style="max-width:640px"><h2>Livekarta vid start</h2><label class="switch"><span>Kräv aktiv livekarta för att ryckaren ska kunna starta jobbet</span><input type="checkbox" data-act="acfg" ${reqLoc() ? 'checked' : ''}></label>
    <p class="mute small">Standard är på, enligt kravspecifikationen. Webbläsaren i Claude blockerar ofta platsåtkomst – då kan inget jobb startas. Stäng av spärren tillfälligt bara om ni behöver testa flödet där platsdelning inte fungerar.</p></div>`;
   const sub = { verif: 'Granska ID, skola och CV innan ryckare får synas.', support: 'Frågor från kunder och ryckare.', complaint: 'Anmälningar som behöver utredas.', users: 'Alla kund- och ryckarprofiler.', bookings: 'Alla annonser och bokningar, senaste först.', pay: 'Swish-inbetalningar, avgifter och uttag.', cfg: 'Regler och inställningar för appen.' }[t] || '';
@@ -899,7 +935,7 @@ const AI = {
 };
 function admShell(t, tabs, content) {
   const badge = { verif: Object.keys(S.d.workers).filter(id => !(S.d.verifications[id] || {}).idVerified).length, pay: admPending().length };
-  return `<div class="adm"><nav class="admrail" aria-label="Admin"><a class="admlogo" href="#admin" aria-label="Joxat admin">${LOGO_SVG}</a>${tabs.map(([v, l]) => `<button class="admico" data-act="atab" data-v="${v}" aria-pressed="${t === v}" aria-label="${l}" title="${l}">${AI[v]}${badge[v] ? `<span class="admdot" aria-hidden="true"></span>` : ''}<span class="admtip">${l}</span></button>`).join('')}${(() => { const dk = mode('admin') === 'dark'; const l = dk ? 'Ljust läge' : 'Mörkt läge'; return `<button class="admico mode" data-act="amode" aria-label="${l}" title="${l}">${dk ? AI.sun : AI.moon}<span class="admtip">${l}</span></button>`; })()}<a class="admico exit" href="#" aria-label="Till startsidan" title="Till startsidan">${AI.exit}<span class="admtip">Till startsidan</span></a></nav>
+  return `<div class="adm"><nav class="admrail" aria-label="Admin"><a class="admlogo" href="#admin" aria-label="Joxat admin">${LOGO_SVG}</a>${tabs.map(([v, l]) => `<button class="admico" data-act="atab" data-v="${v}" aria-pressed="${t === v}" aria-label="${l}" title="${l}">${AI[v]}${badge[v] ? `<span class="admdot" aria-hidden="true"></span>` : ''}<span class="admtip">${l}</span></button>`).join('')}${(() => { const dk = mode('admin') === 'dark'; const l = dk ? 'Ljust läge' : 'Mörkt läge'; return `<button class="admico mode" data-act="amode" aria-label="${l}" title="${l}">${dk ? AI.sun : AI.moon}<span class="admtip">${l}</span></button>`; })()}<a class="admico exit" href="#" aria-label="Till appen" title="Till appen">${AI.exit}<span class="admtip">Till startsidan</span></a></nav>
    <main class="admframe">${content}</main></div>`;
 }
 const admPending = () => S.listings.filter(x => x.pay && !S.d.paid[x.id] && x.status !== 'cancelled');
@@ -1073,18 +1109,18 @@ async function chooseWorker(lid, wid) {
 }
 
 const act = {
-  back() { history.length > 1 ? history.back() : (location.hash = ''); },
+  back() { history.length > 1 ? history.back() : go(''); },
   ovx(d) { openOv(d); },
   ov(d) { openOv({ type: d.type, id: d.id, kind: d.kind, lid: d.lid, back: S.ov && S.ov.type !== d.type ? S.ov : null }); },
   close() { if (S.ov?.gate) return; const b = S.ov?.back; openOv(b || null); },
   ovbg(d, el, e) { if (e.target === el) act.close(); },
   page(d) { openOv({ type: 'page', p: d.p }); },
-  login(d) { setSess(d.app, true); location.hash = d.app; render(true); },
-  authmode(d) { S.ui.auth = { ...(S.ui.auth || {}), [d.app]: d.v }; if (d.v !== 'forgot') S.ui.needPw = false; if (!route().endsWith('-login')) location.hash = d.app + '-login'; render(true); scrollTo(0, 0); },
-  logout(d) { if (HOSTED) { if (confirm('Logga ut från Joxat på den här enheten?')) HOSTED.logout(); return; } setSess(d.app, false); S.ui.auth = { ...(S.ui.auth || {}), [d.app]: 'login' }; location.hash = d.app + '-login'; toast('Du är utloggad'); render(true); },
+  login(d) { setSess(d.app, true); go(d.app); render(true); },
+  authmode(d) { S.ui.auth = { ...(S.ui.auth || {}), [d.app]: d.v }; if (d.v !== 'forgot') S.ui.needPw = false; if (!route().endsWith('-login')) go(d.app + '-login'); render(true); scrollTo(0, 0); },
+  logout(d) { if (HOSTED) { if (confirm('Logga ut från Joxat på den här enheten?')) HOSTED.logout(); return; } setSess(d.app, false); S.ui.auth = { ...(S.ui.auth || {}), [d.app]: 'login' }; go(d.app + '-login'); toast('Du är utloggad'); render(true); },
   mode(d) { try { localStorage.setItem('jx-mode-' + d.app, d.v); } catch (e) {} render(true); },
   amode() { const v = mode('admin') === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('jx-mode-admin', v); } catch (e) {} render(true); },
-  newcat(d) { location.hash = 'kund-svc/' + d.cat; },
+  newcat(d) { go('kund-svc/' + d.cat); },
   svcpick(d) { openOv({ type: 'svcdesc', id: d.cat, tpl: d.tpl, other: !!d.other }); },
   nlimgdel() { saveNl(); S.ui.nl.img = null; render(true); },
   nlstep(d) { saveNl(); S.ui.nl.step = +d.s; S.ui.err.nl = null; render(true); },
@@ -1135,7 +1171,8 @@ const act = {
     if (x.photoMode === 'none' || phaseDone(x, 'after')) return finishJob(x);
     await setListing(x.id, { status: 'after', approvedAt: now() }, { kind: 'endyes', by: S.uid }); await notify(x.workerId, 'ryckare', 'Kunden godkände avslut – ta efter-bilden.', x.id); }); },
   snap(d) { snapPhoto(d.id, d.kind); },
-  skip(d) { guard(async () => { const x = L(d.id); const role = myRole(x); if (!x || !canSkip(role)) return toast('Bara testkontot kan hoppa över steg.');
+  testerdel(d) { guard(async () => { if (!confirm('Ta bort ' + d.email + ' som testkonto?')) return; await HOSTED.setTester(d.email, false); S.testers = null; toast(d.email + ' är inte längre testkonto'); render(); }); },
+  skip(d) { guard(async () => { const x = L(d.id); const role = myRole(x); if (!x || !canSkip(role)) return toast('Bara testkonton kan hoppa över steg.');
     let next = SKIP_NEXT[x.status]; if (!next) return;
     if (next === 'after' && (!x.photoMode || x.photoMode === 'none')) next = 'done';
     const t = now(); const patch = { status: next };
@@ -1160,7 +1197,7 @@ const act = {
 function pickService(cat, tpl, other) {
   saveNl(); const prev = S.ui.nl || {}; const same = prev.cat === cat;
   S.ui.nl = { ...(same ? prev : { when: 'now' }), step: 3, cat, tpl, other: !!other, follow: same ? prev.follow : '' }; S.ui.err.nl = null;
-  if (route() === 'kund-new') { S.ov = null; render(true); scrollTo(0, 0); } else location.hash = 'kund-new';
+  if (route() === 'kund-new') { S.ov = null; render(true); scrollTo(0, 0); } else go('kund-new');
 }
 function saveNl() { const f = $('form[data-form=nl3]') || $('form[data-form=nl2]'); if (!f) return; const fd = new FormData(f); for (const [k, v] of fd) if (typeof v === 'string') S.ui.nl[k] = v; }
 async function cprivSet(patch) { const next = { ...(S.cpriv || {}), ...patch }; S.cpriv = next; await doc('cprivate/' + S.uid).set(next); }
@@ -1192,7 +1229,7 @@ async function savePhoto(lid, kind, file) {
   if (S.busy) return; S.busy = true; const st = $('#camst'); if (st) st.textContent = 'Sparar bilden…'; const sb = $('#snap'); if (sb) sb.disabled = true;
   try {
     const x = L(lid); const role = myRole(x); if (!x || !needPhoto(x, role)) throw { msg: 'Ingen bild krävs av dig just nu.' };
-    const asset = await upload(file, 'image');
+    const asset = await upload(file, 'image', 'private');
     await S.db.collection(`photos/${S.uid}/items`).add({ listingId: lid, role, kind, asset, at: now() });
     await doc('listings/' + lid).update({ ph: { [phKey(kind, role)]: now() } });
     stopCam(); toast(kind === 'before' ? 'Före-bilden är sparad' : 'Efter-bilden är sparad');
@@ -1236,6 +1273,18 @@ async function sendMsg(lid, text, img) {
 }
 
 /* ---------- forms ---------- */
+// Testkonton (webbversionen): admin lägger till och tar bort e-postadresser när som helst.
+function testersCard() {
+  if (!HOSTED || !HOSTED.listTesters) return '';
+  if (!S.testers && !S.testersLoading) { S.testersLoading = true; HOSTED.listTesters().then(r => { S.testers = r; }, e => { S.testers = { error: dbErr(e) }; }).finally(() => { S.testersLoading = false; render(); }); }
+  const list = S.testers;
+  const rows = !list ? '<p class="mute small">Laddar…</p>' : list.error ? `<p class="err">${esc(list.error)}</p>` : !list.length ? '<p class="mute small">Inga testkonton ännu.</p>'
+    : `<ul class="stack" style="list-style:none;padding:0;margin:0">${list.map(t => `<li class="row" style="justify-content:space-between;gap:10px"><span><strong>${esc(t.email)}</strong> <span class="pill ${t.registered ? 'ok' : 'warn'}">${t.registered ? 'Konto skapat' : 'Inte registrerad än'}</span></span><button type="button" class="btn sm bad" data-act="testerdel" data-email="${esc(t.email)}" aria-label="Ta bort ${esc(t.email)} som testkonto">Ta bort</button></li>`).join('')}</ul>`;
+  return `<section class="card stack" style="max-width:640px;margin-bottom:16px" aria-labelledby="tst-h"><h2 id="tst-h">🧪 Testkonton</h2>
+    <p class="mute small">Lägg till en e-postadress och registrera dig sedan med den på inloggningssidan. Testkonton får knappen "Hoppa över steg" i jobb där både kunden och ryckaren är testkonton. Riktiga användares jobb påverkas aldrig.</p>
+    <form class="row" data-form="testerAdd" style="gap:8px;flex-wrap:wrap"><label class="f" style="flex:1 1 240px">E-post<input class="i" type="email" name="email" required autocomplete="off" placeholder="test1@exempel.se"></label><button class="btn pri" style="align-self:flex-end">Lägg till</button></form>
+    ${rows}</section>`;
+}
 const forms = {
   async regKund(fd, f) {
     const v = Object.fromEntries(fd); const err = m => { f.querySelector('[data-err]').textContent = m; };
@@ -1250,7 +1299,7 @@ const forms = {
     await guard(async () => {
       await doc('cprivate/' + S.uid).set({ phone: v.phone.trim(), address: v.address.trim(), addresses: [v.address.trim()], entry: '', ...(await newCreds(v.email, v.pw)) });
       await doc('customers/' + S.uid).set({ firstName: v.firstName.trim().slice(0, 40), lastName: v.lastName.trim().slice(0, 40), createdAt: now(), terms: now() });
-      S.ui.auth = { ...(S.ui.auth || {}), kund: 'login' }; setSess('kund', true); location.hash = 'kund'; toast('Välkommen till Joxat!');
+      S.ui.auth = { ...(S.ui.auth || {}), kund: 'login' }; setSess('kund', true); go('kund'); toast('Välkommen till Joxat!');
     });
   },
   async regRyckare(fd, f) {
@@ -1270,7 +1319,7 @@ const forms = {
       const photo = await upload(v.photo, 'image'); const cv = await upload(v.cv, 'pdf');
       await doc('idchecks/' + S.uid).set({ pnr: v.pnr.replace(/\s/g, ''), phone: v.phone.trim(), cvName: v.cv.name.slice(0, 100), ...(await newCreds(v.email, v.pw)) });
       await doc('workers/' + S.uid).set({ firstName: v.firstName.trim().slice(0, 40), lastName: v.lastName.trim().slice(0, 40), school: v.school.trim().slice(0, 80), bio: (v.bio || '').trim().slice(0, 400), program: (v.program || '').trim().slice(0, 80), showProgram: !!v.showProgram, photo, cv, online: false, schedule: [], holidays: [], distance: 10, createdAt: now(), agreement: now() });
-      S.busy = false; S.ui.auth = { ...(S.ui.auth || {}), ryckare: 'login' }; setSess('ryckare', true); location.hash = 'ryckare'; toast('Välkommen, ryckare! 🎉'); render(true);
+      S.busy = false; S.ui.auth = { ...(S.ui.auth || {}), ryckare: 'login' }; setSess('ryckare', true); go('ryckare'); toast('Välkommen, ryckare! 🎉'); render(true);
     } catch (e) { S.busy = false; err(e.msg || dbErr(e)); btn.disabled = false; btn.textContent = 'Skapa ryckarkonto'; }
   },
   async loginPw(fd, f) {
@@ -1286,7 +1335,7 @@ const forms = {
     const ok = c.email === v.email.trim().toLowerCase() && await pwHash(v.pw, c.pwSalt) === c.pwHash;
     btn.disabled = false;
     if (!ok) { S.ui.pwTries = tries + 1; return err('Fel e-post eller lösenord.'); }
-    S.ui.pwTries = 0; setSess(app, true); location.hash = app; toast('Inloggad'); render(true);
+    S.ui.pwTries = 0; setSess(app, true); go(app); toast('Inloggad'); render(true);
   },
   async setPw(fd, f) {
     const app = f.dataset.app; const v = Object.fromEntries(fd); const err = m => { f.querySelector('[data-err]').textContent = m; };
@@ -1295,7 +1344,7 @@ const forms = {
     await guard(async () => {
       const creds = await newCreds(v.email, v.pw);
       if (app === 'kund') await cprivSet(creds); else await doc('idchecks/' + S.uid).set({ ...(S.idcheck || {}), ...creds });
-      S.ui.needPw = false; S.ui.pwTries = 0; S.ui.auth = { ...(S.ui.auth || {}), [app]: 'login' }; setSess(app, true); location.hash = app; toast('Lösenordet är sparat');
+      S.ui.needPw = false; S.ui.pwTries = 0; S.ui.auth = { ...(S.ui.auth || {}), [app]: 'login' }; setSess(app, true); go(app); toast('Lösenordet är sparat');
     });
   },
   async changePw(fd, f) {
@@ -1310,7 +1359,7 @@ const forms = {
     if ((v.desc || '').trim().length < 5) return err('Beskriv vad som ska göras (minst 5 tecken).');
     const prev = S.ui.nl && S.ui.nl.cat === f.dataset.cat ? S.ui.nl : { when: 'now' };
     S.ui.nl = { ...prev, step: 3, cat: f.dataset.cat, tpl: title.slice(0, 60), other, desc: v.desc.trim(), follow: (v.follow || '').trim() }; S.ui.err.nl = null; S.ov = null;
-    if (route() === 'kund-new') render(true); else location.hash = 'kund-new'; },
+    if (route() === 'kund-new') render(true); else go('kund-new'); },
   nl2(fd) { const c = catOf(S.ui.nl.cat); const v = Object.fromEntries(fd);
     if (c.tpl.length) { if (!S.ui.nl.tpl) { S.ui.err.nl = 'Välj ett snabbval.'; return render(true); } S.ui.nl.follow = (v.follow || '').trim(); }
     else { if (!(v.tpl || '').trim()) { S.ui.err.nl = 'Beskriv kort vad du behöver hjälp med.'; return render(true); } S.ui.nl.tpl = v.tpl.trim(); }
@@ -1330,7 +1379,7 @@ const forms = {
       S.ui.nl = null;
       if (n.when === 'scheduled') toast('Annonsen är publicerad. Du får en notis när ryckare visar intresse.');
       else { toast('Annonsen är publicerad!'); S.nextOv = { type: 'choose', id }; }
-      location.hash = 'kund';
+      go('kund');
     });
   },
   async kProfile(fd) { const v = Object.fromEntries(fd); if (!v.firstName.trim() || !v.lastName.trim()) return toast('Namn krävs.'); if (v.phone && !validPhone(v.phone)) return toast('Ogiltigt telefonnummer.'); await guard(async () => { await doc('customers/' + S.uid).update({ firstName: v.firstName.trim().slice(0, 40), lastName: v.lastName.trim().slice(0, 40) }); await cprivSet({ phone: v.phone.trim() }); toast('Sparat'); }); },
@@ -1349,6 +1398,15 @@ const forms = {
   async code(fd, f) {
     const code = (fd.get('code') || '').trim(); const lid = f.dataset.id;
     if (!/^\d{4}$/.test(code)) return toast('Koden är fyra siffror.');
+    if (window.JOXAT_RPC) {
+      // webbversionen: koden kontrolleras på servern (hashen är aldrig synlig, max 5 försök)
+      return guard(async () => {
+        const x = L(lid); const r = await window.JOXAT_RPC.verifyCode(lid, code);
+        if (!r.ok) return toast(r.message || 'Fel kod.');
+        if (r.step === 1) { await notify(x && x.customerId, 'kund', 'Ryckaren har bekräftat din kod. Ange nu ryckarens kod.', lid); toast('Rätt kod ✓'); }
+        else { await notify(x && x.workerId, 'ryckare', 'Koderna är verifierade ✅ Kunden väljer nu bildregler.', lid); toast('Koderna är verifierade'); }
+      });
+    }
     await guard(async () => {
       const snap = await doc('listings/' + lid).get(); const x = { id: lid, ...snap.data() }; const role = myRole(x);
       if (x.status !== 'arrived') return toast('Koden kan bara anges när ryckaren är framme.');
@@ -1388,6 +1446,8 @@ const forms = {
       toast('Avbokat'); openOv(null);
     });
   },
+  async testerAdd(fd) { const e = String(fd.get('email') || '').trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return toast('Skriv en giltig e-postadress.');
+    await guard(async () => { await HOSTED.setTester(e, true); S.testers = null; const inp = document.querySelector('form[data-form=testerAdd] [name=email]'); if (inp) inp.value = ''; toast(e + ' är nu testkonto'); }); },
   async importData(fd) { const f = fd.get('file'); if (!f || !f.size) return toast('Välj exportfilen först.'); let data; try { data = JSON.parse(await f.text()); } catch (e) { return toast('Filen är inte giltig JSON.'); }
     await guard(async () => { const r = await HOSTED.importData(data); toast(`Importerat: ${r.docs} dokument, ${r.accounts} konton. Logga ut och in igen för att se din data.`); }); },
   async withdraw(fd) { const v = Object.fromEntries(fd); const amt = Math.floor(+v.amount); const wal = walletOf(S.uid);
@@ -1432,7 +1492,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.ov) act.
   document.addEventListener('pointermove', e => { if (!mq.matches || e.pointerType !== 'mouse') return; ev = e; if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
   document.addEventListener('pointerleave', () => { if (lastCard) { lastCard.classList.remove('tracking'); lastCard.style.setProperty('--rx', '0deg'); lastCard.style.setProperty('--ry', '0deg'); lastCard = null; } });
 })();
-addEventListener('hashchange', () => { const nx = S.nextOv; S.nextOv = null; if (nx) openOv(nx); else if (S.ov) openOv(null); else render(true); scrollTo(0, 0); });
+function onNav() { const nx = S.nextOv; S.nextOv = null; if (nx) openOv(nx); else if (S.ov) openOv(null); else render(true); scrollTo(0, 0); }
+addEventListener(PATHS ? 'popstate' : 'hashchange', onNav);
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => render(true));
 new MutationObserver(() => render(true)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
@@ -1454,7 +1515,11 @@ async function init() {
   ['customers', 'workers', 'verifications', 'blocks', 'paid', 'payouts'].forEach(mapSub);
   pending++; S.db.collection(`payreports/${S.uid}/items`).onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.myReports = m; done('myReports'); }, onErr('myReports'));
   listSub(`payoutreq/${S.uid}/items`, 'myPayReq');
-  listSub('listings', 'listings'); listSub('interests', 'interests'); listSub('reviews', 'reviews');
+  // annonser; i webbversionen ligger adress och portinstruktioner i lsecret/<id> (bara kund, bokad ryckare och admin får läsa)
+  const mergeL = () => { S.listings = (S.listingsRaw || []).map(x => S.lsec && S.lsec[x.id] ? { ...x, ...S.lsec[x.id] } : x); };
+  pending++; S.db.collection('listings').onSnapshot(s => { S.listingsRaw = s.docs.map(d => ({ id: d.id, ...d.data() })); mergeL(); done('listings'); }, onErr('listings'));
+  if (HOSTED) { pending++; S.db.collection('lsecret').onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.lsec = m; mergeL(); done('lsec'); }, onErr('lsec')); }
+  listSub('interests', 'interests'); listSub('reviews', 'reviews');
   listSub('notifications', 'notifs', S.db.collection('notifications').where('to', '==', S.uid));
   listSub(`tickets/${S.uid}/items`, 'tickets');
   pending++; S.db.collection(`data/users/${S.uid}`).onSnapshot(s => { const p = {}; s.docs.forEach(d => p[d.id] = d.data()); S.priv = p; done('priv'); }, onErr('priv'));

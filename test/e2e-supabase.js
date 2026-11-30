@@ -1,0 +1,146 @@
+// Webbversionen (supabase-shim.js + app.js) mot en fejkad Supabase-backend, tre separata webbläsare.
+const { chromium } = require(process.env.PW);
+const fs = require('fs');
+const BASE = 'http://localhost:8879/';
+const SB = 'https://nkdbfssulryhhuiihfff.supabase.co';
+const FAKE = fs.readFileSync(__dirname + '/fake-supabase-client.js', 'utf8');
+const errors = [];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+fs.writeFileSync('/tmp/p.png', Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex'));
+fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
+(async () => {
+  const b = await chromium.launch();
+  const ctxOpts = { viewport: { width: 400, height: 860 }, permissions: ['geolocation'], geolocation: { latitude: 56.8777, longitude: 14.8091 } };
+  const mkCtx = async (name, google = true) => {
+    const c = await b.newContext(ctxOpts);
+    await c.route('**/cdn.jsdelivr.net/npm/@supabase/**', r => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
+    await c.route(SB + '/auth/v1/settings', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ external: { google, email: true } }) }));
+    await c.route('https://fonts.googleapis.com/**', r => r.fulfill({ contentType: 'text/css', body: '' }));
+    const p = await c.newPage();
+    p.on('console', m => m.type() === 'error' && !/404|Failed to load resource/.test(m.text()) && errors.push(name + ': ' + m.text()));
+    p.on('pageerror', e => errors.push(name + ' PAGEERR: ' + e.message));
+    return p;
+  };
+  const A = await mkCtx('kund'), B = await mkCtx('ryck'), C = await mkCtx('admin');
+  let failed = 0;
+  const step = async (name, fn) => { try { await fn(); console.log('✓', name); } catch (e) { failed++; console.log('✗', name, e.message.split('\n').slice(0, 3).join(' | ')); await A.screenshot({ path: '/tmp/s-fail-A.png' }); await B.screenshot({ path: '/tmp/s-fail-B.png' }); } };
+  const signup = async (P, email, pw) => {
+    await P.goto(BASE); await P.waitForSelector('#jx-auth'); await P.click('#jx-switch');
+    await P.fill('#jx-auth [name=email]', email); await P.fill('#jx-auth [name=pw]', pw); await P.fill('#jx-auth [name=pw2]', pw); await P.click('#jx-auth button.pri');
+    await P.waitForSelector('#app form[data-form=regKund]');
+  };
+
+  await step('inloggningssida med logga och Google-knapp', async () => {
+    await A.goto(BASE); await A.waitForSelector('#jx-auth'); await A.screenshot({ path: '/tmp/s-01-login.png' });
+    if (await A.isDisabled('#jx-google')) throw new Error('Google-knappen är avstängd fast Google är aktiverat');
+    await A.click('#jx-google'); const o = await A.evaluate(() => window.__oauth);
+    if (!o || o.provider !== 'google' || o.options.redirectTo !== BASE) throw new Error('fel OAuth-anrop ' + JSON.stringify(o));
+  });
+  await step('Google avstängd i Supabase → knappen är inaktiv med förklaring', async () => {
+    const P = await mkCtx('nog', false); await P.goto(BASE); await P.waitForSelector('#jx-auth');
+    if (!(await P.isDisabled('#jx-google'))) throw new Error('knappen borde vara inaktiv'); await P.waitForSelector('text=Google-inloggning är inte aktiverad ännu');
+  });
+  await step('felaktig inloggning och för kort lösenord', async () => {
+    await A.fill('#jx-auth [name=email]', 'nobody@x.se'); await A.fill('#jx-auth [name=pw]', 'fel12345'); await A.click('#jx-auth button.pri'); await A.waitForSelector('#jx-auth .err >> text=Fel e-post');
+    await A.click('#jx-switch'); await A.fill('#jx-auth [name=email]', 'anna@x.se'); await A.fill('#jx-auth [name=pw]', 'kort'); await A.fill('#jx-auth [name=pw2]', 'kort'); await A.click('#jx-auth button.pri'); await A.waitForSelector('#jx-auth .err >> text=minst 8');
+  });
+  await step('kund skapar konto och registrerar sig', async () => {
+    await signup(A, 'anna@x.se', 'hemligt12');
+    if (!/\/kund$/.test(new URL(A.url()).pathname)) throw new Error('hamnade inte automatiskt på /kund: ' + A.url()); await A.waitForSelector('form[data-form=regKund]'); if (await A.locator('[name=pw]').count()) throw new Error('lösenordsfält visas');
+    await A.fill('[name=firstName]', 'Anna'); await A.fill('[name=lastName]', 'Berg'); await A.fill('[name=address]', 'Storgatan 5, 352 31 Växjö'); await A.fill('[name=phone]', '070-123 45 67'); await A.check('[name=terms]');
+    await A.click('form[data-form=regKund] button.pri'); await A.waitForSelector('text=Hej Anna!'); await A.screenshot({ path: '/tmp/s-02-khome.png' });
+  });
+  await step('kund lägger upp jobb (adress hamnar i privat dokument)', async () => {
+    await A.click('[data-act=newcat][data-cat=tradgard]'); await A.click('.cat[data-act=svcpick] >> text=Klippa gräs');
+    await A.fill('form[data-form=svcDesc] [name=desc]', 'Gräsmattan behöver klippas.'); await A.click('form[data-form=svcDesc] button.pri'); await A.waitForSelector('form[data-form=nl3]');
+    await A.fill('[name=dur]', '2'); await A.click('form[data-form=nl3] button.pri'); await A.waitForSelector('.sheet >> text=Ingen har visat intresse');
+    const chk = await A.evaluate(async () => { const sel = b => fetch('/fake/select', { method: 'POST', body: JSON.stringify(b) }).then(r => r.json());
+      const l = await sel({ parent: 'listings' }); const s = await sel({ parent: 'lsecret' }); return { l: l[0] && l[0].data, s: s[0] && s[0].data }; });
+    if (!chk.l || 'address' in chk.l || 'instr' in chk.l) throw new Error('adress ligger kvar i annonsen ' + JSON.stringify(chk.l));
+    if (!chk.s || !/Storgatan/.test(chk.s.address)) throw new Error('privat dokument saknar adress ' + JSON.stringify(chk.s));
+  });
+  await step('ryckare skapar konto med foto och CV (uppladdning)', async () => {
+    await signup(B, 'elias@x.se', 'ryckare22');
+    await B.click('a[data-r=ryckare] >> text=Bli ryckare'); await B.waitForSelector('form[data-form=regRyckare]'); if (new URL(B.url()).pathname !== '/ryckare') throw new Error('fel adress ' + B.url());
+    await B.fill('[name=firstName]', 'Elias'); await B.fill('[name=lastName]', 'Nord'); await B.fill('[name=pnr]', '19811218-9876'); await B.fill('[name=school]', 'Katedralskolan'); await B.fill('[name=phone]', '0701112233');
+    await B.setInputFiles('[name=photo]', '/tmp/p.png'); await B.setInputFiles('[name=cv]', '/tmp/cv.pdf'); await B.check('[name=terms]');
+    await B.click('form[data-form=regRyckare] button.pri'); await B.waitForSelector('text=Hej Elias');
+    const up = await B.evaluate(async () => { const w = await fetch('/fake/select', { method: 'POST', body: JSON.stringify({ parent: 'workers' }) }).then(r => r.json());
+      const ph = w[0] && w[0].data.photo; if (!ph) return 'inget foto-id';
+      if (!/^private:[0-9a-f-]+\/cv\//.test(w[0].data.cv || '')) return 'CV ligger inte privat: ' + w[0].data.cv; const r = await fetch('/fake/file/' + encodeURIComponent(ph), { method: 'POST' }); return r.ok ? 'ok' : 'filen saknas ' + ph; });
+    if (up !== 'ok') throw new Error('uppladdning: ' + up);
+    await B.goto(BASE + 'ryckare/profile'); await B.reload(); await B.waitForSelector('a.hint >> text=Visa nuvarande');
+    await B.waitForFunction(() => /signed=1/.test(document.querySelector('a.hint').getAttribute('href')), null, { timeout: 5000 });
+  });
+  await step('ryckaren ser jobbet i realtid men inte adressen', async () => {
+    await B.goto(BASE + 'ryckare'); await B.waitForSelector('.online'); await B.click('.online .switch');
+    await B.click('[data-act=rmode][data-v=list]').catch(() => {});
+    await B.waitForSelector('.card.tap >> text=Klippa gräs', { timeout: 15000 });
+    await B.click('.card.tap >> text=Klippa gräs'); if (await B.isVisible('text=Storgatan')) throw new Error('adressen läckte');
+    await B.click('[data-act=interest]'); await B.waitForSelector('text=Du har visat intresse');
+  });
+  await step('kunden väljer ryckaren', async () => {
+    await A.goto(BASE + 'kund'); await A.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await A.click('.sheet >> text=Välj ryckare'); await A.waitForSelector('.swcard[data-swipe=pick]', { timeout: 15000 }); await A.click('.round.yes'); await A.waitForSelector('.sheet >> text=Din bokning');
+  });
+  await step('bokad ryckare ser adressen, på väg och framme', async () => {
+    await B.goto(BASE + 'ryckare/schema'); await B.reload(); await B.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await B.waitForSelector('text=Storgatan', { timeout: 10000 });
+    await B.click('[data-act=onway]'); await B.waitForSelector('[data-act=arrived]'); await B.click('[data-act=arrived]'); await B.waitForSelector('form[data-form=code]');
+  });
+  await step('säkerhetskoder kontrolleras på servern', async () => {
+    await A.goto(BASE + 'kund'); await A.reload(); await A.click('.card.tap >> text=Klippa gräs'); await A.waitForSelector('.codebox'); const kcode = (await A.textContent('.codebox')).trim();
+    const hashVisible = await A.evaluate(() => JSON.stringify((window.S || {}).listings || '').includes('codeHash') && /[0-9a-f]{64}/.test(JSON.stringify(window.S && window.S.listings)));
+    if (hashVisible) throw new Error('kodhash synlig i klienten');
+    const wrong = kcode === '0000' ? '1111' : '0000';
+    await B.fill('input.code', wrong); await B.click('form[data-form=code] button'); await B.waitForSelector('#toast >> text=Fel kod');
+    await B.fill('input.code', kcode); await B.click('form[data-form=code] button'); await B.waitForSelector('.codebox', { timeout: 10000 });
+    const wcode = (await B.textContent('.codebox')).trim();
+    await A.waitForSelector('form[data-form=code]', { timeout: 10000 }); await A.fill('input.code', wcode); await A.click('form[data-form=code] button');
+    await A.waitForSelector('text=Välj bildregler', { timeout: 10000 }); await A.screenshot({ path: '/tmp/s-03-verified.png' }); await A.click('[data-act=setphoto][data-v=both]'); await A.waitForSelector('text=Välj bildregler', { state: 'hidden', timeout: 10000 });
+  });
+  await step('admin får adminpanelen', async () => {
+    await signup(C, 'admin@joxat.test', 'admin1234'); await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
+  });
+  await step('admin lägger till och tar bort testkonton', async () => {
+    await C.click('[data-act=atab][data-v=cfg]'); await C.waitForSelector('#tst-h');
+    await C.fill('form[data-form=testerAdd] [name=email]', 'tester@x.se'); await C.click('form[data-form=testerAdd] button.pri');
+    await C.waitForSelector('text=tester@x.se'); await C.waitForSelector('text=Inte registrerad än');
+    if (await C.inputValue('form[data-form=testerAdd] [name=email]')) throw new Error('fältet töms inte'); await C.fill('form[data-form=testerAdd] [name=email]', 'elias@x.se'); await C.click('form[data-form=testerAdd] button.pri'); await C.waitForSelector('li >> text=elias@x.se');
+    await C.waitForSelector('li:has-text("elias@x.se") >> text=Konto skapat');
+    C.once('dialog', d => d.accept()); await C.click('[data-act=testerdel][data-email="tester@x.se"]'); await C.waitForSelector('li:has-text("tester@x.se")', { state: 'detached' });
+    await C.screenshot({ path: '/tmp/s-testers.png', fullPage: true });
+    await B.reload(); await B.waitForFunction(() => window.JOXAT_HOSTED && window.JOXAT_HOSTED.tester === true, null, { timeout: 10000 });
+    await A.reload(); await A.waitForFunction(() => window.JOXAT_HOSTED && window.JOXAT_HOSTED.tester === false, null, { timeout: 10000 });
+  });
+  await step('ingen startsida: roten skickar till rätt roll och djuplänkar fungerar', async () => {
+    await B.goto(BASE); await B.waitForFunction(() => location.pathname === '/ryckare', null, { timeout: 10000 });
+    await A.goto(BASE); await A.waitForFunction(() => location.pathname === '/kund', null, { timeout: 10000 });
+    if (await A.locator('.door').count()) throw new Error('startsidan visas fortfarande');
+    const F = await mkCtx('nav'); await signup(F, 'nav@x.se', 'hemligt56');
+    await F.fill('[name=firstName]', 'Nora'); await F.fill('[name=lastName]', 'Ek'); await F.fill('[name=address]', 'Lillgatan 2, Växjö'); await F.fill('[name=phone]', '0702223344'); await F.check('[name=terms]');
+    await F.click('form[data-form=regKund] button.pri'); await F.waitForSelector('text=Hej Nora!');
+    await F.goto(BASE + 'kund/settings'); await F.waitForSelector('h1 >> text=Inställningar');
+    if (new URL(F.url()).pathname !== '/kund/settings') throw new Error('djuplänken ändrades: ' + F.url());
+    const href = await F.getAttribute('.bottomnav a[data-r=kund-schema]', 'href'); if (href !== '/kund/schema') throw new Error('länken har ingen riktig adress: ' + href);
+    await F.click('.bottomnav a[data-r=kund-schema]'); await F.waitForFunction(() => location.pathname === '/kund/schema');
+    await F.goBack(); await F.waitForFunction(() => location.pathname === '/kund/settings'); await F.waitForSelector('h1 >> text=Inställningar');
+    await A.goto(BASE + '#kund-schema'); await A.waitForFunction(() => location.pathname === '/kund/schema', null, { timeout: 10000 });
+  });
+  await step('admin.joxat.se öppnar adminpanelen direkt', async () => {
+    const P = await mkCtx('adminhost');
+    await P.goto('http://admin.localhost:8879/'); await P.waitForSelector('#jx-auth');
+    await P.fill('#jx-auth [name=email]', 'admin@joxat.test'); await P.fill('#jx-auth [name=pw]', 'admin1234'); await P.click('#jx-auth button.pri');
+    await P.waitForSelector('[data-act=atab][data-v=pay]', { timeout: 15000 }); if (new URL(P.url()).pathname !== '/') throw new Error('adress ' + P.url());
+  });
+  await step('inloggningen finns kvar efter omladdning', async () => {
+    await A.reload(); await A.waitForFunction(() => !document.getElementById('jx-auth') && /Joxat|Hej/.test(document.getElementById('app').textContent) && !document.querySelector('#app .boot'), null, { timeout: 10000 });
+  });
+  await step('logga ut och in igen', async () => {
+    const D = await mkCtx('ny'); await signup(D, 'ny@x.se', 'hemligt34');
+    await D.waitForSelector('text=Inloggad som ny@x.se'); D.on('dialog', d => d.accept()); await D.click('[data-act=logout]'); await D.waitForSelector('#jx-auth');
+    await D.reload(); await D.waitForSelector('#jx-auth');   // utloggad även efter omladdning
+    await D.fill('#jx-auth [name=email]', 'ny@x.se'); await D.fill('#jx-auth [name=pw]', 'hemligt34'); await D.click('#jx-auth button.pri'); await D.waitForSelector('form[data-form=regKund]');
+  });
+  console.log(failed ? `FEL: ${failed} steg` : 'ALLA STEG OK');
+  console.log('JS-FEL:', errors.length ? errors : 'inga');
+  await b.close();
+})().catch(e => { console.log('KRASCH', e.message, errors); process.exit(1); });

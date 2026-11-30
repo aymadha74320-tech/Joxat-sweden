@@ -1,0 +1,10 @@
+// Cloudflare Workers (statiska filer): joxat.se
+// Byggs med `sh build.sh` → public/. Okända adresser (/kund/schema, /admin) visar appen.
+{
+  "name": "joxat-sweden",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "single-page-application"
+  }
+}

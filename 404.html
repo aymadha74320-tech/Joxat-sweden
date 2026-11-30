@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Joxat Sweden</title>
+<script>
+/* Statisk hosting har bara index.html. Djupa adresser som /kund/schema hamnar här:
+   adressen sparas och appen laddas, som sedan visar rätt sida. */
+(function () {
+  var b = location.hostname.endsWith('github.io') ? '/' + location.pathname.split('/')[1] + '/' : '/';
+  try { sessionStorage.setItem('jx-path', location.pathname + location.search + location.hash); } catch (e) {}
+  location.replace(b);
+})();
+</script>
+</head>
+<body><p>Laddar Joxat Sweden…</p></body>
+</html>
