@@ -24,14 +24,14 @@ Det finns ingen startsida där man väljer roll. Man hamnar automatiskt rätt: d
 | `joxat.se` | Skickar vidare efter roll |
 | `joxat.se/kund`, `/kund/schema`, `/kund/settings` … | Kundappen |
 | `joxat.se/ryckare`, `/ryckare/schema`, `/ryckare/wallet` … | Ryckarappen |
-| `admin.joxat.se` (eller `joxat.se/admin`) | Adminpanelen |
+| `joxat.se/admin` | Adminpanelen (bara för admin-konton) |
 | `joxat.se/faq`, `/villkor`, `/integritet` | Infosidor |
 
 Gamla länkar som `joxat.se/#kund-schema` skickas vidare till `joxat.se/kund/schema`.
 
-**Hosting:** GitHub Pages kan bara ha en egen domän per repo. För `admin.joxat.se` behövs en hosting som klarar flera domäner på samma sajt, till exempel Cloudflare Pages, eller en kopia av sajten på admin-domänen. Fram till dess fungerar `joxat.se/admin`. Logga in separat på admin-domänen, eftersom inloggningen sparas per domän.
+**Hosting:** allt ligger på en domän, joxat.se. Adminpanelen nås via `joxat.se/admin`; ingen egen admin-domän används.
 
-**Supabase:** under **Authentication → URL Configuration**, lägg till `https://joxat.se/**` och `https://admin.joxat.se/**` under Redirect URLs. Det behövs för att man efter Google-inloggningen ska komma tillbaka till samma sida.
+**Supabase:** under **Authentication → URL Configuration**, sätt Site URL till `https://joxat.se` och lägg till `https://joxat.se/**` under Redirect URLs. Det behövs för att man efter Google-inloggningen ska komma tillbaka till samma sida.
 
 ## Säkerhet
 

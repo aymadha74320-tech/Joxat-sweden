@@ -15,7 +15,7 @@
   status = 200
   force = true
 
-# Riktiga adresser (joxat.se/kund/schema, admin.joxat.se …): okända sökvägar visar appen.
+# Riktiga adresser (joxat.se/kund/schema, joxat.se/admin …): okända sökvägar visar appen.
 # Befintliga filer (app.js, app.css …) går före och påverkas inte.
 [[redirects]]
   from = "/*"
