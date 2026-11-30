@@ -29,7 +29,7 @@ Det finns ingen startsida där man väljer roll. Man hamnar automatiskt rätt: d
 
 Gamla länkar som `joxat.se/#kund-schema` skickas vidare till `joxat.se/kund/schema`.
 
-**Hosting (Cloudflare Pages):** Build command `sh build.sh`, Build output directory `public`, produktionsgren `supabase-backend` (senare `main`). `build.sh` kopierar bara de publika filerna, så test/ och supabase/ publiceras inte, och utan 404.html visar Cloudflare appen för alla adresser. Säkerhetsrubrikerna ligger i `_headers`. `netlify.toml` gäller bara Netlify och kan tas bort när flytten är klar. Allt ligger på en domän, joxat.se. Adminpanelen nås via `joxat.se/admin`; ingen egen admin-domän används.
+**Hosting (Cloudflare Workers, statiska filer):** Build command `sh build.sh`, Deploy command `npx wrangler deploy` (inställningar i `wrangler.jsonc`); på Cloudflare Pages i stället Build output directory `public`; produktionsgren `supabase-backend` (senare `main`). `build.sh` kopierar bara de publika filerna, så test/ och supabase/ publiceras inte, och utan 404.html visar Cloudflare appen för alla adresser. Säkerhetsrubrikerna ligger i `_headers`. `netlify.toml` gäller bara Netlify och kan tas bort när flytten är klar. Allt ligger på en domän, joxat.se. Adminpanelen nås via `joxat.se/admin`; ingen egen admin-domän används.
 
 **Supabase:** under **Authentication → URL Configuration**, sätt Site URL till `https://joxat.se` och lägg till `https://joxat.se/**` under Redirect URLs. Det behövs för att man efter Google-inloggningen ska komma tillbaka till samma sida.
 
