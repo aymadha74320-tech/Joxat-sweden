@@ -84,10 +84,10 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await B.click('[data-act=idsend]'); await B.waitForSelector('text=Vi granskar ditt ID');
   });
   await step('joxaren ser jobbet i realtid men inte adressen', async () => {
-    await B.goto(BASE + 'joxare'); await B.waitForSelector('.online'); await B.click('.online .switch');
+    await B.goto(BASE + 'joxare'); await B.waitForSelector('.radar'); await B.screenshot({ path: '/tmp/s-radar-off.png' }); await B.click('.radar'); await B.waitForSelector('.radarbox.on');
     await B.click('[data-act=rmode][data-v=list]').catch(() => {});
-    await B.waitForSelector('.card.tap >> text=Klippa gräs', { timeout: 15000 });
-    await B.click('.card.tap >> text=Klippa gräs'); if (await B.isVisible('text=Storgatan')) throw new Error('adressen läckte');
+    await B.waitForSelector('.jobad >> text=Klippa gräs', { timeout: 15000 }); await B.waitForTimeout(700); await B.screenshot({ path: '/tmp/s-radar-on.png' });
+    await B.click('.jobad >> text=Klippa gräs'); if (await B.isVisible('text=Storgatan')) throw new Error('adressen läckte');
     await B.click('[data-act=interest]'); await B.waitForSelector('text=Du har visat intresse');
   });
   await step('kunden väljer joxaren', async () => {

@@ -311,7 +311,7 @@ function portal() {
   <div class="doors">
    <a class="door k" href="#kund"><div><p class="mute small">För familjer & äldre</p><h2>Kund</h2><p class="mute" style="margin-top:6px">Lägg upp en syssla och välj bland de som vill hjälpa till.</p></div>
     <span class="go">Till kundappen ${I.back.replace('M15 18l-6-6 6-6', 'M9 6l6 6-6 6')}</span>
-    <svg class="art" viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="40" width="56" height="44" rx="6" fill="#e8edff"/><path d="M16 46 50 18l34 28" fill="none" stroke="#2346d6" stroke-width="6" stroke-linejoin="round"/><rect x="42" y="58" width="16" height="26" rx="3" fill="#2346d6"/></svg></a>
+    <svg class="art" viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="40" width="56" height="44" rx="6" fill="#ffe9da"/><path d="M16 46 50 18l34 28" fill="none" stroke="#e8630a" stroke-width="6" stroke-linejoin="round"/><rect x="42" y="58" width="16" height="26" rx="3" fill="#e8630a"/></svg></a>
    <a class="door r" href="#joxare"><div><p style="opacity:.85" class="small">För elever och studenter</p><h2>Joxare</h2><p style="opacity:.9;margin-top:6px">Gå online när det passar, svep bland jobb nära dig.</p></div>
     <span class="go">Till joxarappen ${I.back.replace('M15 18l-6-6 6-6', 'M9 6l6 6-6 6')}</span>
     <svg class="art" viewBox="0 0 100 100" aria-hidden="true"><circle cx="55" cy="55" r="34" fill="none" stroke="rgb(255 255 255/.35)" stroke-width="5"/><circle cx="55" cy="55" r="18" fill="none" stroke="rgb(255 255 255/.55)" stroke-width="5"/><path d="M55 55 78 32" stroke="#ffc94d" stroke-width="6" stroke-linecap="round"/><circle cx="55" cy="55" r="6" fill="#fff"/></svg></a>
@@ -578,6 +578,20 @@ function radarJobs() {
 // active "now" jobs and jobs where the worker waits for the customer's choice – shown on the Schema page
 const myActive = () => S.listings.filter(x => x.workerId === S.uid && isNowJob(x));
 const myWaiting = () => S.interests.filter(i => i.workerId === S.uid && ['interested', 'waitlist'].includes(i.state)).map(i => L(i.listingId)).filter(x => x && x.status === 'open' && x.when === 'now');
+function radarHTML(on, school, jobs) {
+  const fx = S.ui.radarFx; const el = fx ? Date.now() - fx.at : 9e9; const fxc = el < 1200 ? ` fx-${fx.k}` : '';
+  const ph = Date.now() % 3200; const hash = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  const blips = on ? jobs.slice(0, 7).map(x => { const h = hash(x.id); const a = h % 360; const r = 22 + (h >> 9) % 18;
+    return `<i class="blip" style="left:${(50 + r * Math.sin(a * Math.PI / 180)).toFixed(1)}%;top:${(50 - r * Math.cos(a * Math.PI / 180)).toFixed(1)}%;animation-delay:${(a / 360 * 3.2 - ph / 1000).toFixed(2)}s"></i>`; }).join('') : '';
+  const sub = school ? 'Skoltid enligt ditt schema – du kan inte gå online nu.' : on ? (jobs.length ? `${jobs.length} jobb nära dig just nu – se nedan.` : 'Du ser nya jobb i Växjö så fort de läggs upp.') : 'Tryck på radarn för att gå online och se jobb som ska göras nu.';
+  return `<div class="radarbox${on ? ' on' : ''}${school ? ' locked' : ''}${fxc}" style="--fxd:-${Math.min(el, 1200)}ms;--ph:-${ph}ms">
+   <button class="radar" data-act="radar" aria-pressed="${on}" ${school ? 'disabled' : ''} aria-label="${on ? 'Du är online. Tryck för att gå offline' : 'Du är offline. Tryck för att gå online'}">
+    <span class="rr r1"></span><span class="rr r2"></span><span class="rr r3"></span><span class="cross"></span>
+    <span class="sweep"></span><span class="shock"></span>${blips}
+    <span class="core"><b>${school ? 'Skoltid' : on ? 'Online' : 'Offline'}</b><small>${school ? '📚' : on ? 'Tryck för att stänga' : 'Tryck för att starta'}</small></span>
+   </button>
+   <p class="radar-sub">${sub}</p></div>`;
+}
 function wRadar() {
   const me = S.d.workers[S.uid]; const school = inSchool(me); const on = me.online && !school; const jobs = radarJobs().filter(x => x.when === 'now');
   const saved = Object.keys(S.priv.saved || {}).map(L).filter(x => x && x.status === 'open' && x.when === 'now');
@@ -594,8 +608,7 @@ function wRadar() {
   ${plannedBtn()}
   ${myActive().length ? `<a class="note tap" href="#joxare-schema" style="text-decoration:none">🟢 Du har ${myActive().length === 1 ? 'ett aktivt jobb' : myActive().length + ' aktiva jobb'} – se det under <strong>Schema</strong> ›</a>` : ''}
   ${events(S.uid, 'cancel') >= 2 ? `<div class="note warn">Du har ${events(S.uid, 'cancel')} sena avbokningar. Fler kan leda till avstängning.</div>` : ''}
-  <div class="online ${on ? 'on' : ''}"><label class="switch"><span><strong style="font-family:var(--dfont);font-size:20px">${on ? 'Online' : 'Offline'}</strong><br><span class="small" style="opacity:.85">${school ? 'Skoltid enligt ditt schema – du kan inte gå online nu.' : on ? 'Du ser jobb som ska göras nu i Växjö.' : 'Gå online för att se jobb som ska göras nu.'}</span></span>
-   <input type="checkbox" data-change="online" ${on ? 'checked' : ''} ${school ? 'disabled' : ''} aria-label="Online"></label></div>
+  ${radarHTML(on, school, jobs)}
   ${!on && jobs.length ? `<div class="note">${jobs.length} ${jobs.length === 1 ? 'ledigt jobb väntar' : 'lediga jobb väntar'} just nu – gå online för att se ${jobs.length === 1 ? 'det' : 'dem'}.</div>` : ''}${body}
   ${saved.length ? `<div class="sec"><h2>Väntelista (sparade)</h2><div class="stack">${saved.map(jobRow).join('')}</div></div>` : ''}
   ${Object.keys(S.priv.skipped || {}).length ? `<button class="btn sm" data-act="unskip" style="align-self:flex-start">Visa överhoppade jobb igen</button>` : ''}</div>`;
@@ -631,20 +644,29 @@ function wPlanned() {
 }
 function planCard(x, rate) {
   const c = catOf(x.cat); const cu = S.d.customers[x.customerId]; const r = rating(x.customerId, 'joxare'); const school = inSchool(S.d.workers[S.uid], x.startAt);
-  return `<button class="card tap plan" data-act="ov" data-type="wjob" data-id="${x.id}">
+  return `<button class="card tap plan adglow" data-act="ov" data-type="wjob" data-id="${x.id}">
    <div class="planimg">${x.img ? `<img src="${blob(x.img)}" alt="Bild på jobbet">` : `<span aria-hidden="true">${c.em}</span>`}</div>
-   <div class="stack" style="gap:6px"><div class="row between"><strong>${esc(x.tpl || c.name)}</strong><span class="pill">${esc(c.name)}</span></div>
+   <div class="stack" style="gap:6px"><div class="row between"><strong>${esc(x.tpl || c.name)}</strong>${isFresh(x) ? '<span class="ja-new">Nytt</span>' : `<span class="pill">${esc(c.name)}</span>`}</div>
     <p class="small"><strong>📅 ${fmtDT(x.startAt)}</strong> · ⏱️ ca ${x.dur} h · 📍 Växjö</p>
     <p class="mute small clamp2">${esc(x.desc)}</p>
-    <div class="row between"><span class="row small">${avatar(cu, 1, 'sm')} ${esc(pubName(cu))} · <span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) : 'Ny'}</span><span class="small"><strong>≈ ${kr(rate * x.dur * (1 - COMMISSION))}</strong> till dig</span></div>
+    <div class="row between"><span class="row small">${avatar(cu, 1, 'sm')} ${esc(pubName(cu))} · <span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) : 'Ny'}</span><span class="ja-pay"><small>Du får ca</small><b>${kr(earnFor(x))}</b></span></div>
     ${school ? '<span class="pill warn" style="align-self:flex-start">Krockar med ditt skolschema</span>' : ''}${x.customerId === S.uid ? '<span class="pill" style="align-self:flex-start">Din egen annons</span>' : ''}</div></button>`;
 }
-function jobRow(x) { const c = catOf(x.cat); return `<button class="card tap" data-act="ov" data-type="wjob" data-id="${x.id}"><div class="row between"><strong>${c.em} ${esc(x.tpl || c.name)}</strong><span class="pill">${x.when === 'now' ? '⚡ Nu' : fmtDT(x.startAt)}</span></div><p class="mute small" style="margin-top:4px">${x.dur} h · Växjö · ${esc(photoLabel(x.photoMode))}${x.customerId === S.uid ? ' · <strong>Din egen annons</strong>' : ''}</p></button>`; }
+function earnFor(x) { const price = Math.round(workerRate(S.uid).rate * x.dur); return price - Math.round(price * COMMISSION); }
+const isFresh = x => x.createdAt && now() - x.createdAt < 30 * 60e3;
+function jobRow(x) { const c = catOf(x.cat); const hot = x.when === 'now';
+  return `<button class="jobad${hot ? ' hot' : ''}" data-act="ov" data-type="wjob" data-id="${x.id}">
+   <span class="ja-em">${x.img ? `<img src="${blob(x.img)}" alt="">` : `<span aria-hidden="true">${c.em}</span>`}</span>
+   <span class="ja-main"><span class="ja-tags">${hot ? '<span class="ja-now">⚡ Nu</span>' : `<span class="ja-when">📅 ${fmtDT(x.startAt)}</span>`}${isFresh(x) ? '<span class="ja-new">Nytt</span>' : ''}</span>
+    <strong class="ja-title">${c.em} ${esc(x.tpl || c.name)}</strong>
+    <span class="ja-meta">ca ${x.dur} h · Växjö${x.customerId === S.uid ? ' · <strong>Din egen annons</strong>' : ''}</span></span>
+   <span class="ja-pay"><small>Du får ca</small><b>${kr(earnFor(x))}</b></span></button>`; }
 function jobSwipe(x, back) {
   const c = catOf(x.cat); const cu = S.d.customers[x.customerId]; const r = rating(x.customerId, 'joxare');
-  return `<div class="swcard job ${back ? 'back' : ''}" ${back ? '' : `data-swipe="job" data-id="${x.id}"`}>
+  return `<div class="swcard job${x.when === 'now' ? ' hot' : ''} ${back ? 'back' : ''}" ${back ? '' : `data-swipe="job" data-id="${x.id}"`}>
    <span class="stamp yes">INTRESSE</span><span class="stamp no">NEJ</span><span class="stamp up">SPARA</span>
-   <div class="big-em" aria-hidden="true">${c.em}</div><h2>${esc(x.tpl || c.name)}</h2>${x.customerId === S.uid ? '<span class="pill" style="align-self:flex-start">Din egen annons</span>' : ''}
+   <div class="row between" style="align-items:flex-start"><div class="big-em" aria-hidden="true">${c.em}</div><span class="ja-pay big"><small>Du får ca</small><b>${kr(earnFor(x))}</b></span></div>
+   <div class="ja-tags">${x.when === 'now' ? '<span class="ja-now">⚡ Nu – så snart som möjligt</span>' : `<span class="ja-when">📅 ${fmtDT(x.startAt)}</span>`}${isFresh(x) ? '<span class="ja-new">Nytt</span>' : ''}</div><h2>${esc(x.tpl || c.name)}</h2>${x.customerId === S.uid ? '<span class="pill" style="align-self:flex-start">Din egen annons</span>' : ''}
    <p class="mute" style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">${esc(x.desc)}</p>
    <dl class="kv"><dt>När</dt><dd>${x.when === 'now' ? 'Så snart som möjligt' : fmtDT(x.startAt)}</dd><dt>Tid</dt><dd>ca ${x.dur} h</dd><dt>Plats</dt><dd>Växjö</dd><dt>Bilder</dt><dd>${esc(photoLabel(x.photoMode))}</dd></dl>
    <div class="row" style="margin-top:auto">${avatar(cu)}<div><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) : '–'} (${r.n})</p></div></div></div>`;
@@ -1295,6 +1317,12 @@ const act = {
   nlwhen(d) { saveNl(); S.ui.nl.when = d.v; if (d.v === 'scheduled' && !S.ui.nl.startAt) S.ui.nl.startAt = defaultStart(); render(true); },
   booktab(d) { S.ui.bookTab = d.v; render(true); },
   rmode(d) { S.ui.radarMode = d.v; render(true); },
+  async radar(d, el) { const me = S.d.workers[S.uid]; if (!me || S.ui.radarBusy) return; const want = !(me.online && !inSchool(me));
+    if (want && inSchool(me)) return toast('Du kan inte gå online under skoltid.');
+    S.ui.radarBusy = true; S.ui.radarFx = { k: want ? 'on' : 'off', at: Date.now() };
+    try { navigator.vibrate?.(want ? [14, 50, 22] : 12); } catch (e) {}
+    const box = el.closest('.radarbox'); if (box) { box.classList.remove('fx-on', 'fx-off'); void box.offsetWidth; box.classList.toggle('on', want); box.classList.add('fx-' + (want ? 'on' : 'off')); box.style.setProperty('--fxd', '0ms'); }
+    try { await guard(async () => { await doc('workers/' + S.uid).update({ online: want }); }); } finally { S.ui.radarBusy = false; } },
   admtx(d) { S.ui.admTx = Math.max(0, (S.ui.admTx || 0) + +d.v); render(true); },
   atab(d) { S.ui.adminTab = d.v; if ((d.v === 'support' || d.v === 'complaint') && !S.adminTickets) act.aload(); if (d.v === 'pay' && !S.adminReps) act.apayload(); render(true); },
   copy(d) { navigator.clipboard?.writeText(d.text).then(() => toast('Kopierat'), () => toast('Kunde inte kopiera – markera texten manuellt')); },
