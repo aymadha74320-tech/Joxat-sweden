@@ -949,3 +949,69 @@ h3.sub{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--
 .idthumb .btn{position:absolute;right:8px;bottom:8px}
 .idreview{display:flex;gap:8px;margin-top:8px}
 .idreview img{width:120px;height:84px;object-fit:cover;border-radius:12px;border:1px solid var(--gl,var(--line))}
+
+/* =====================================================================
+   Kund & startsida: varma, ljusa toner (beige, sand, persika, salvia) i stället för vitt,
+   glas med suddig bakgrund och en mjukt rörlig färgbakgrund. Samma idé i mörkt läge.
+   ===================================================================== */
+:where(#app,#overlay-root):is([data-app=portal],[data-app=kund]){
+  --bg:#f4ece2;--card:rgb(255 250 243/.62);--ink:#231d17;--mute:#6f6458;--line:rgb(120 90 60/.16);
+  --pri:#2f55d4;--pri-soft:rgb(47 85 212/.1);--glass-hi:rgb(255 255 255/.75);--glass-edge:rgb(255 255 255/.55);
+  --sh:0 1px 0 rgb(255 255 255/.7) inset,0 10px 30px -14px rgb(90 60 30/.28),0 2px 6px -2px rgb(90 60 30/.08)}
+:where(#app,#overlay-root)[data-mode=dark]:is([data-app=portal],[data-app=kund]){
+  --bg:#16120e;--card:rgb(44 36 29/.55);--ink:#f3ebe1;--mute:#b5a796;--line:rgb(255 230 200/.1);
+  --pri:#8aa2ff;--pri-ink:#16120e;--pri-soft:rgb(138 162 255/.14);--glass-hi:rgb(255 240 220/.1);--glass-edge:rgb(255 240 220/.12);
+  --sh:0 1px 0 rgb(255 240 220/.07) inset,0 14px 34px -14px rgb(0 0 0/.65)}
+
+/* Bakgrund: varm bas + långsamt drivande färgfläckar */
+#app:is([data-app=portal],[data-app=kund]){position:relative;isolation:isolate;min-height:100vh;min-height:100dvh;background:var(--bg)}
+#app:is([data-app=portal],[data-app=kund])::before,#app:is([data-app=portal],[data-app=kund])::after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(60px);opacity:.75}
+#app:is([data-app=portal],[data-app=kund])::before{width:70vmax;height:70vmax;left:-20vmax;top:-25vmax;
+  background:radial-gradient(closest-side,#ffd6b8,rgb(255 214 184/0));animation:jxDrift1 38s ease-in-out infinite alternate}
+#app:is([data-app=portal],[data-app=kund])::after{width:65vmax;height:65vmax;right:-22vmax;bottom:-25vmax;
+  background:radial-gradient(closest-side,#cfe3cf,rgb(207 227 207/0)),radial-gradient(closest-side at 30% 70%,#e3d6f5,rgb(227 214 245/0));animation:jxDrift2 46s ease-in-out infinite alternate}
+#app[data-mode=dark]:is([data-app=portal],[data-app=kund])::before{background:radial-gradient(closest-side,rgb(190 110 50/.55),rgb(190 110 50/0));opacity:.6}
+#app[data-mode=dark]:is([data-app=portal],[data-app=kund])::after{background:radial-gradient(closest-side,rgb(70 110 90/.5),rgb(70 110 90/0)),radial-gradient(closest-side at 30% 70%,rgb(110 80 150/.45),rgb(110 80 150/0));opacity:.55}
+@keyframes jxDrift1{to{transform:translate(18vmax,14vmax) scale(1.15)}}
+@keyframes jxDrift2{to{transform:translate(-16vmax,-12vmax) scale(1.1)}}
+body:has(#app:is([data-app=portal],[data-app=kund])){background:#f4ece2}
+body:has(#app[data-mode=dark]:is([data-app=portal],[data-app=kund])){background:#16120e}
+.start{background:transparent}
+
+/* Glas: kort, val, listor och fält */
+:is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) :is(.card,.cat,.start-choice,.setlist,.planbtn,.bookcard,.draft,.cal,.chip,.empty,.iconbtn,.btn:not(.pri):not(.bad):not(.outline),.seg,.msg:not(.me)){
+  background:var(--card);border-color:var(--glass-edge);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);
+  box-shadow:inset 0 1px 0 var(--glass-hi),var(--sh)}
+:is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) :is(input.i,select.i,textarea.i){background:rgb(255 252 247/.78);border-color:var(--line)}
+:is(#app,#overlay-root)[data-mode=dark]:is([data-app=portal],[data-app=kund]) :is(input.i,select.i,textarea.i){background:rgb(30 25 20/.7)}
+:is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) :is(.note,.trust,.waitcard,.idcard){background:color-mix(in srgb,var(--pri) 9%,rgb(255 250 243/.5));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+:is(#app,#overlay-root)[data-mode=dark]:is([data-app=portal],[data-app=kund]) :is(.note,.trust,.waitcard,.idcard){background:color-mix(in srgb,var(--pri) 12%,rgb(44 36 29/.5))}
+:is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) .waitcard.ok{background:color-mix(in srgb,var(--ok) 14%,rgb(255 250 243/.55))}
+/* Primärknapp: flytande glas med ljusreflex */
+:is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) .btn.pri{background:radial-gradient(130% 140% at 30% 0%,color-mix(in srgb,var(--pri) 55%,#fff),var(--pri) 55%,color-mix(in srgb,var(--pri) 82%,#000));
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.45),0 10px 24px -10px color-mix(in srgb,var(--pri) 70%,transparent)}
+/* Topp och meny: glas som innehållet glider under */
+#app:is([data-app=kund]) .topbar{background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);border-bottom-color:var(--glass-edge)}
+#app:is([data-app=kund]) .bottomnav{background:color-mix(in srgb,var(--bg) 52%,transparent);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);border-color:var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-hi),0 18px 40px -16px rgb(60 40 20/.35)}
+#overlay-root:is([data-app=portal],[data-app=kund]) .sheet,#overlay-root:is([data-app=portal],[data-app=kund]) .sheet.full{background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(30px) saturate(170%);-webkit-backdrop-filter:blur(30px) saturate(170%);box-shadow:inset 0 1px 0 var(--glass-hi),0 -20px 50px -20px rgb(60 40 20/.35)}
+#overlay-root:is([data-app=portal],[data-app=kund]) .sheet-h{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+
+/* Rörelse: mjuk lyft när man pekar, kort som glider in */
+@media (hover:hover) and (pointer:fine){
+  :is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) :is(.card.tap,.cat,.start-choice,.chip,.setrow){transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s ease,background-color .2s}
+  :is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) :is(.card.tap,.cat,.start-choice,.chip):hover{transform:translateY(-2px)}
+}
+/* (innehållet animeras inte vid varje omritning – bara bakgrunden rör sig) */
+
+@media (prefers-reduced-motion:reduce){
+  #app:is([data-app=portal],[data-app=kund])::before,#app:is([data-app=portal],[data-app=kund])::after{animation:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  :is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) :is(.card,.cat,.start-choice,.setlist,.seg,.iconbtn,.btn:not(.pri)){backdrop-filter:none;-webkit-backdrop-filter:none;background:#fbf6ef}
+  :is(#app,#overlay-root)[data-mode=dark]:is([data-app=portal],[data-app=kund]) :is(.card,.cat,.start-choice,.setlist,.seg,.iconbtn,.btn:not(.pri)){background:#2a231d}
+}
+/* Infokort i varm persikoton i stället för blågrått */
+:is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) :is(.note,.trust,.waitcard:not(.ok),.idcard){background:color-mix(in srgb,#f2a46b 16%,rgb(255 250 243/.55))}
+:is(#app,#overlay-root)[data-mode=dark]:is([data-app=portal],[data-app=kund]) :is(.note,.trust,.waitcard:not(.ok),.idcard){background:color-mix(in srgb,#f2a46b 12%,rgb(44 36 29/.55))}
+:is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) :is(.note.warn){background:color-mix(in srgb,var(--warn) 14%,rgb(255 250 243/.55))}
+:is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) :is(.note.bad){background:color-mix(in srgb,var(--bad) 12%,rgb(255 250 243/.55))}
