@@ -81,9 +81,17 @@ const tplEm = (c, t) => TPL_EM[t] || c.em;
 const ORTER = ['Växjö', 'Alvesta', 'Lessebo', 'Ljungby', 'Markaryd', 'Tingsryd', 'Uppvidinge', 'Älmhult'];
 const SCHOOLS = [['Växjö', ['Katedralskolan', 'Kungsmadskolan', 'Teknikum', 'Ingelstadgymnasiet', 'ProCivitas Privata Gymnasium Växjö', 'Växjö Fria Gymnasium', 'Växjö Fria Fordongymnasium', 'Realgymnasiet Växjö', 'LBS Kreativa Gymnasiet Växjö', 'Praktiska Gymnasiet Växjö', 'Skanskagymnasiet', 'Thoren Framtid Växjö']],
   ['Nära Växjö', ['Allbo lärcenter (Alvesta)', 'Wasaskolan (Tingsryd)', 'Sunnerbogymnasiet (Ljungby)', 'Haganässkolan (Älmhult)']], ['Annat', ['Annan gymnasieskola i Kronobergs län']]];
-const ALL_SCHOOLS = SCHOOLS.flatMap(g => g[1]);
+const UNIS = ['Linnéuniversitetet (Växjö)'];
+const ALL_SCHOOLS = SCHOOLS.flatMap(g => g[1]).concat(UNIS);
+const levelOf = sch => UNIS.includes(sch) ? 'uni' : 'gy';
 const ortSelect = (cur, label = 'Ort') => `<label class="f"><span class="fq">${label}</span> <span class="hint">Joxat finns i Kronobergs län.</span><select class="i" name="ort" required><option value="" disabled ${cur ? '' : 'selected'}>Välj ort</option>${ORTER.map(o => `<option ${o === cur ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`;
-const schoolSelect = cur => `<label class="f"><span class="fq">Gymnasieskola</span> <span class="hint">Välj skolan du går på.</span><select class="i" name="school" required><option value="" disabled ${cur && ALL_SCHOOLS.includes(cur) ? '' : 'selected'}>Välj skola</option>${SCHOOLS.map(([g, l]) => `<optgroup label="${g}">${l.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
+// Först väljer man om man går på gymnasiet eller universitetet, sedan skolan i en lista
+const schoolSelect = cur => { const lv = cur ? levelOf(cur) : 'gy';
+  return `<fieldset class="lvl stack" style="border:0;padding:0;margin:0"><legend class="fq" style="margin-bottom:6px">Vad studerar du?</legend>
+   <div class="seg" role="radiogroup"><label class="segopt"><input type="radio" name="level" value="gy" ${lv === 'gy' ? 'checked' : ''}><span>Gymnasieelev</span></label><label class="segopt"><input type="radio" name="level" value="uni" ${lv === 'uni' ? 'checked' : ''}><span>Universitetsstudent</span></label></div>
+   <label class="f sch-gy"><span class="fq">Gymnasieskola</span><select class="i" name="school_gy"><option value="" disabled ${cur && levelOf(cur) === 'gy' && ALL_SCHOOLS.includes(cur) ? '' : 'selected'}>Välj skola</option>${SCHOOLS.map(([g, l]) => `<optgroup label="${g}">${l.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+   <label class="f sch-uni"><span class="fq">Universitet</span><select class="i" name="school_uni">${UNIS.map(x => `<option ${x === cur || UNIS.length === 1 ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label></fieldset>`; };
+const schoolOf = v => v.level === 'uni' ? v.school_uni : v.school_gy;
 const catOf = id => CATS.find(c => c.id === id) || CATS[CATS.length - 1];
 const PHOTO = { both: 'Båda tar bilder', delegate: 'Bara joxaren tar bilder', none: 'Inga bilder (äldre bokning)' };
 const PHOTO_CHOICES = ['both', 'delegate'];
@@ -267,12 +275,12 @@ function portal() {
   return `<div class="portal"><div class="hero">
   <div class="row">${logo('lg')}<strong style="font-size:18px">Joxat Sweden</strong><span class="pill">Växjö</span></div>
   <h1 class="title">Små sysslor, snabb hjälp.<br>Från unga i Växjö.</h1>
-  <p class="mute" style="max-width:56ch;font-size:17px">Joxat kopplar ihop familjer och äldre som behöver en hand med vardagen med gymnasieelever i Växjö med omnejd som vill jobba extra vid sidan av plugget.</p></div>
+  <p class="mute" style="max-width:56ch;font-size:17px">Joxat kopplar ihop familjer och äldre som behöver en hand med vardagen med gymnasieelever och universitetsstudenter i Växjö med omnejd som vill jobba extra vid sidan av plugget.</p></div>
   <div class="doors">
    <a class="door k" href="#kund"><div><p class="mute small">För familjer & äldre</p><h2>Kund</h2><p class="mute" style="margin-top:6px">Lägg upp en syssla och välj bland de som vill hjälpa till.</p></div>
     <span class="go">Till kundappen ${I.back.replace('M15 18l-6-6 6-6', 'M9 6l6 6-6 6')}</span>
     <svg class="art" viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="40" width="56" height="44" rx="6" fill="#e8edff"/><path d="M16 46 50 18l34 28" fill="none" stroke="#2346d6" stroke-width="6" stroke-linejoin="round"/><rect x="42" y="58" width="16" height="26" rx="3" fill="#2346d6"/></svg></a>
-   <a class="door r" href="#joxare"><div><p style="opacity:.85" class="small">För gymnasieelever</p><h2>Joxare</h2><p style="opacity:.9;margin-top:6px">Gå online när det passar, svep bland jobb nära dig.</p></div>
+   <a class="door r" href="#joxare"><div><p style="opacity:.85" class="small">För elever och studenter</p><h2>Joxare</h2><p style="opacity:.9;margin-top:6px">Gå online när det passar, svep bland jobb nära dig.</p></div>
     <span class="go">Till joxarappen ${I.back.replace('M15 18l-6-6 6-6', 'M9 6l6 6-6 6')}</span>
     <svg class="art" viewBox="0 0 100 100" aria-hidden="true"><circle cx="55" cy="55" r="34" fill="none" stroke="rgb(255 255 255/.35)" stroke-width="5"/><circle cx="55" cy="55" r="18" fill="none" stroke="rgb(255 255 255/.55)" stroke-width="5"/><path d="M55 55 78 32" stroke="#ffc94d" stroke-width="6" stroke-linecap="round"/><circle cx="55" cy="55" r="6" fill="#fff"/></svg></a>
   </div>
@@ -280,7 +288,7 @@ function portal() {
 }
 const INFO = {
   faq: ['Vanliga frågor', `<h2>Hur funkar det?</h2><p>Kunden lägger upp en syssla. Joxare som är online ser den i sin radar och visar intresse. Kunden väljer bland de intresserade, och joxaren får den exakta adressen först när den blivit vald.</p>
-  <h2>Vem är joxarna?</h2><p>Gymnasieelever i Växjö och närliggande orter i Kronobergs län. Joxat är alltid ett extrajobb vid sidan av studierna – aldrig ett heltidsjobb. Joxare kan inte gå online under schemalagd skoltid.</p>
+  <h2>Vem är joxarna?</h2><p>Gymnasieelever och studenter på Linnéuniversitetet, i Växjö och närliggande orter i Kronobergs län. Joxat är alltid ett extrajobb vid sidan av studierna – aldrig ett heltidsjobb. Joxare kan inte gå online under schemalagd skoltid.</p>
   <h2>Så går ett jobb till</h2><p>1) När joxaren kommer fram matar båda in varandras fyrsiffriga koder – först joxaren kundens, sedan kunden joxarens. 2) Kunden väljer vem som tar bilder: båda eller bara joxaren. Bilder före och efter tas alltid. 3) Kameran öppnas för före-bild – bilden syns bara för den som tog den. 4) Joxaren aktiverar livekartan och startar jobbet. 5) När joxaren trycker Avsluta jobb svarar kunden JA eller NEJ. 6) Vid JA tas efter-bilder, sedan är jobbet klart.</p>
   <h2>Vad kostar det och hur betalar jag?</h2><p>Joxarens timpris visas på profilen och stiger med erfarenhet och betyg. Priset (timpris × uppskattad tid) låses när du väljer joxare. Du betalar med Swish till Joxat med bokningens referens. Joxat behåller 15 % i avgift och 85 % blir joxarens krediter när jobbet är klart. Joxaren tar ut sina krediter via Swish. Kortbetalning finns inte ännu.</p>
   <h2>RUT-avdrag</h2><p>Vissa hushållsnära tjänster kan ge rätt till RUT-avdrag enligt Skatteverkets regler. Joxat hanterar inte RUT i bokningen – läs mer hos Skatteverket.</p>
@@ -379,7 +387,7 @@ const myListings = () => S.listings.filter(x => x.customerId === S.uid).sort((a,
 function lateWarn(uid) { const n = events(uid, 'cancel'); return n >= 2 ? `<div class="note warn">Du har ${n} sena avbokningar. Upprepade sena avbokningar kan leda till att kontot spärras.</div>` : ''; }
 // Förslag efter säsong: vinter = snö först, sommar = trädgård först
 const POPULAR = () => { const m = new Date().getMonth(); const winter = m >= 10 || m <= 2; return (winter ? [['sno', 'Skotta snö']] : [['tradgard', 'Klippa gräs']]).concat([['arenden', 'Handla mat'], ['arenden', 'Hämta paket'], ['teknik', 'Hjälp med mobilen'], ['djur', 'Rasta hund'], ['bara', 'Bära möbler'], ['stad', 'Dammsuga & torka']]); };
-const HOW_STEPS = [['Lägg upp sysslan', 'Välj tjänst, tid och ungefär hur lång tid det tar.'], ['Joxare visar intresse', 'Granskade gymnasieelever i Kronoberg som är online ser jobbet.'], ['Välj och chatta', 'Jämför profiler och betyg. Priset låses när du väljer.'], ['Koder vid dörren', 'Ni matar in varandras fyrsiffriga koder när joxaren kommer.'], ['Godkänn och betala', 'Godkänn jobbet, swisha till Joxat och lämna ett betyg.']];
+const HOW_STEPS = [['Lägg upp sysslan', 'Välj tjänst, tid och ungefär hur lång tid det tar.'], ['Joxare visar intresse', 'Granskade elever och studenter i Kronoberg som är online ser jobbet.'], ['Välj och chatta', 'Jämför profiler och betyg. Priset låses när du väljer.'], ['Koder vid dörren', 'Ni matar in varandras fyrsiffriga koder när joxaren kommer.'], ['Godkänn och betala', 'Godkänn jobbet, swisha till Joxat och lämna ett betyg.']];
 const TRUST = [['🪪', 'Granskade joxare', 'Joxat kontrollerar ID, skola och CV innan en joxare får synas.'], ['🔢', 'Koder vid ankomst', 'Jobbet startar först när ni har bekräftat varandras koder.'], ['🔒', 'Fast pris', 'Priset låses när du väljer joxare – inga överraskningar.'], ['⭐', 'Betyg åt båda håll', 'Kund och joxare betygsätter varandra efter varje jobb.']];
 function kHome() {
   const me = S.d.customers[S.uid]; const live = myListings().filter(isNowJob).sort((a, b) => (a.startAt || 0) - (b.startAt || 0));
@@ -1395,7 +1403,7 @@ const forms = {
     const v = Object.fromEntries(fd); const err = m => { f.querySelector('[data-err]').textContent = m; };
     if (!v.firstName.trim() || !v.lastName.trim()) return err('Fyll i för- och efternamn.');
     if (!validPnr(v.pnr)) return err('Personnumret är inte giltigt.');
-    if (!ALL_SCHOOLS.includes(v.school)) return err('Välj din gymnasieskola i listan.');
+    v.school = schoolOf(v); if (!ALL_SCHOOLS.includes(v.school)) return err(v.level === 'uni' ? 'Välj ditt universitet i listan.' : 'Välj din gymnasieskola i listan.');
     if (!ORTER.includes(v.ort)) return err('Välj var du bor i listan.');
     if (!validEmail(v.email)) return err('Fyll i en giltig e-postadress.');
     if (!validPhone(v.phone)) return err('Fyll i ett giltigt svenskt telefonnummer.');
@@ -1478,7 +1486,7 @@ const forms = {
   async kAddr(fd) { const a = (fd.get('addr') || '').trim(); if (a.length < 5) return toast('Fyll i en adress.'); await guard(async () => { const cp = S.cpriv || {}; await cprivSet({ addresses: [...new Set([...(cp.addresses || []), a])], address: cp.address || a }); toast('Adress tillagd'); }); },
   async kEntry(fd) { await guard(async () => { await cprivSet({ entry: (fd.get('entry') || '').trim().slice(0, 400) }); toast('Sparat'); }); },
   async wProfile(fd) {
-    const v = Object.fromEntries(fd); if (!ALL_SCHOOLS.includes(v.school)) return toast('Välj din gymnasieskola i listan.'); if (!ORTER.includes(v.ort)) return toast('Välj var du bor i listan.');
+    const v = Object.fromEntries(fd); v.school = schoolOf(v); if (!ALL_SCHOOLS.includes(v.school)) return toast(v.level === 'uni' ? 'Välj ditt universitet i listan.' : 'Välj din gymnasieskola i listan.'); if (!ORTER.includes(v.ort)) return toast('Välj var du bor i listan.');
     if (S.busy) return; S.busy = true; render(true);
     try { const patch = { school: v.school, ort: v.ort, bio: (v.bio || '').trim().slice(0, 400), program: (v.program || '').trim().slice(0, 80), showProgram: !!v.showProgram };
       if (v.photo && v.photo.size) patch.photo = await upload(v.photo, 'image'); if (v.cv && v.cv.size) patch.cv = await upload(v.cv, 'pdf');

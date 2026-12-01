@@ -66,7 +66,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   await step('joxare skapar konto med foto och CV (uppladdning)', async () => {
     await signup(B, 'elias@x.se', 'joxare22');
     await B.click('a[data-r=joxare] >> text=Bli joxare'); await B.waitForSelector('form[data-form=regJoxare]'); if (new URL(B.url()).pathname !== '/joxare') throw new Error('fel adress ' + B.url());
-    await B.fill('[name=firstName]', 'Elias'); await B.fill('[name=lastName]', 'Nord'); await B.fill('[name=pnr]', '19811218-9876'); await B.selectOption('[name=school]', 'Katedralskolan'); await B.selectOption('[name=ort]', 'Växjö'); await B.fill('[name=phone]', '0701112233');
+    await B.fill('[name=firstName]', 'Elias'); await B.fill('[name=lastName]', 'Nord'); await B.fill('[name=pnr]', '19811218-9876'); await B.click('.segopt >> text=Universitetsstudent'); await B.waitForSelector('[name=school_uni]', { state: 'visible' }); if (await B.isVisible('[name=school_gy]')) throw new Error('gymnasielistan syns för universitetsstudent'); await B.waitForTimeout(900); await B.screenshot({ path: '/tmp/s-reg-uni.png' }); await B.click('.segopt >> text=Gymnasieelev'); await B.selectOption('[name=school_gy]', 'Katedralskolan'); await B.selectOption('[name=ort]', 'Växjö'); await B.fill('[name=phone]', '0701112233');
     await B.setInputFiles('[name=photo]', '/tmp/p.png'); await B.setInputFiles('[name=cv]', '/tmp/cv.pdf'); await B.check('[name=terms]');
     await B.click('form[data-form=regJoxare] button.pri'); await B.waitForSelector('text=Hej Elias');
     const up = await B.evaluate(async () => { const w = await fetch('/fake/select', { method: 'POST', body: JSON.stringify({ parent: 'workers' }) }).then(r => r.json());

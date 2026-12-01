@@ -895,3 +895,10 @@ label.f .hint,div.f .hint{display:block}
 h3.sub{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0}
 .btn.outline{background:transparent;border:1.5px solid color-mix(in srgb,var(--bad) 45%,var(--line))}
 .stack.foot{margin-top:6px}
+/* Gymnasium eller universitet: segmentknappar med riktiga radioknappar */
+.segopt{position:relative;display:grid;place-items:center;min-height:42px;border-radius:999px;font-weight:650;cursor:pointer;text-align:center;padding:0 8px}
+.segopt input{position:absolute;opacity:0;pointer-events:none}
+.segopt:has(input:checked){background:var(--card);box-shadow:var(--sh)}
+[data-app=joxare] .segopt:has(input:checked){background:var(--pri);color:#fff}
+.segopt:has(input:focus-visible){outline:2px solid var(--pri);outline-offset:2px}
+.lvl:has(input[value=gy]:checked) .sch-uni,.lvl:has(input[value=uni]:checked) .sch-gy{display:none}
