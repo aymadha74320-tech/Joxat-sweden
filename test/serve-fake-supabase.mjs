@@ -60,17 +60,17 @@ http.createServer(async (req, res) => {
     if (op === 'rpc/joxat_verify_code') {
       const { lid, code } = body(); const p = 'listings/' + lid; const x = docs.get(p);
       if (!x) return send(200, { ok: false, message: 'Jobbet finns inte.' });
-      const who = x.workerId === uid ? 'ryckare' : x.customerId === uid ? 'kund' : null;
+      const who = x.workerId === uid ? 'joxare' : x.customerId === uid ? 'kund' : null;
       if (!who) return send(403, { message: 'Du är inte part i jobbet.' });
-      if (x.status !== 'arrived') return send(200, { ok: false, message: 'Koden kan bara anges när ryckaren är framme.' });
+      if (x.status !== 'arrived') return send(200, { ok: false, message: 'Koden kan bara anges när joxaren är framme.' });
       const h = sha('joxat:' + lid + ':' + code); const step = x.codeStep || 0;
-      if (who === 'ryckare') {
+      if (who === 'joxare') {
         if (step !== 0) return send(200, { ok: false, step });
         if ((x.attW || 0) >= 5) return send(200, { ok: false, locked: true, message: 'För många försök.' });
         if (codes.get(lid + 'C') === h) { x.codeStep = 1; touch(p); return send(200, { ok: true, step: 1 }); }
         x.attW = (x.attW || 0) + 1; touch(p); return send(200, { ok: false, step: 0, message: 'Fel kod.' });
       }
-      if (step !== 1) return send(200, { ok: false, step, message: 'Ryckaren måste ange din kod först.' });
+      if (step !== 1) return send(200, { ok: false, step, message: 'Joxaren måste ange din kod först.' });
       if ((x.attC || 0) >= 5) return send(200, { ok: false, locked: true, message: 'För många försök.' });
       if (codes.get(lid + 'W') === h) { Object.assign(x, { status: 'verified', verifiedAt: Date.now(), codeStep: 2, events: [...(x.events || []), { kind: 'verified', by: uid, at: Date.now() }] }); touch(p); return send(200, { ok: true, step: 2 }); }
       x.attC = (x.attC || 0) + 1; touch(p); return send(200, { ok: false, step: 1, message: 'Fel kod.' });

@@ -1,8 +1,8 @@
 /*
-VOICE: Snabb vardagstjänst – kunden får lugn och tydlighet, ryckaren får lekfull energi.
+VOICE: Snabb vardagstjänst – kunden får lugn och tydlighet, joxaren får lekfull energi.
 IDEA: En budapp à la Foodora/Uber: stora knappar, kort, en upphöjd plusknapp, svepbara kort.
 PICTURE: Själva appen är bilden – svepkort med stora profilbilder och jobbkort.
-COLOUR and TYPE: Kund: vitt/bläck + kobolt, Inter. Ryckare: varm korall + solgul på djupt plommon i mörkt läge, Sora.
+COLOUR and TYPE: Kund: vitt/bläck + kobolt, Inter. Joxare: varm korall + solgul på djupt plommon i mörkt läge, Sora.
 LAYOUT: Mobil först, max 560px app-kolumn centrerad på desktop, bottennavigering.
 */
 :root{color-scheme:light dark}
@@ -19,14 +19,14 @@ a{color:inherit}
   --bg:#f5f6f8;--card:#fff;--ink:#0f172a;--mute:#5b6475;--line:#e3e6ec;
   --pri:#2346d6;--pri-ink:#fff;--pri-soft:#e8edff;--acc:#2346d6;--ok:#0f7a4b;--warn:#a15c00;--bad:#c42b2b;
   --font:Inter,system-ui,sans-serif;--dfont:Inter,system-ui,sans-serif}
-:where(#app,#overlay-root)[data-app=ryckare]{
+:where(#app,#overlay-root)[data-app=joxare]{
   --bg:#fff7f2;--card:#fff;--ink:#2a1530;--mute:#6f5a72;--line:#f1dfd6;
   --pri:#ff5a3c;--pri-ink:#fff;--pri-soft:#ffe6de;--acc:#ffb000;--ok:#0f7a4b;--warn:#a15c00;--bad:#c42b2b;
   --font:Inter,system-ui,sans-serif;--dfont:Sora,Inter,system-ui,sans-serif;
   --sh:0 1px 0 rgb(255 255 255/.7) inset,0 2px 0 rgb(42 21 48/.05),0 10px 24px -8px rgb(255 90 60/.28)}
 :where(#app,#overlay-root)[data-mode=dark]:is([data-app=portal],[data-app=kund],[data-app=admin]){
   --bg:#0c111c;--card:#151c2b;--ink:#e8ecf4;--mute:#9aa4b8;--line:#263045;--pri:#6f8bff;--pri-ink:#0c111c;--pri-soft:#1c2645;--ok:#4cc38a;--warn:#f0b35a;--bad:#ff7a7a}
-:where(#app,#overlay-root)[data-mode=dark][data-app=ryckare]{
+:where(#app,#overlay-root)[data-mode=dark][data-app=joxare]{
   --bg:#1a0f1f;--card:#26162d;--ink:#fbeef5;--mute:#c4a9c4;--line:#3d2646;--pri:#ff7a5e;--pri-ink:#1a0f1f;--pri-soft:#3d1f2c;--acc:#ffc94d;--ok:#4cc38a;--warn:#f0b35a;--bad:#ff8a8a;
   --sh:0 1px 0 rgb(255 255 255/.06) inset,0 12px 28px -10px rgb(0 0 0/.6)}
 
@@ -89,7 +89,7 @@ dl.kv dt{color:var(--mute);font-size:14px}dl.kv dd{margin:0;font-weight:500}
 .btn.bad{color:var(--bad)}
 .btn.sm{min-height:38px;padding:0 12px;font-size:14px;border-radius:10px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
-[data-app=ryckare] .btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--pri) 88%,#fff),var(--pri));box-shadow:0 1px 0 rgb(255 255 255/.35) inset,0 6px 16px -6px var(--pri)}
+[data-app=joxare] .btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--pri) 88%,#fff),var(--pri));box-shadow:0 1px 0 rgb(255 255 255/.35) inset,0 6px 16px -6px var(--pri)}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 60%,transparent);outline-offset:2px}
 label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
 label.f .hint{font-weight:400;color:var(--mute);font-size:13px}
@@ -570,78 +570,78 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:var(--p
   .bottomnav,.sheet,.topbar{background:var(--card)}
 }
 
-/* ================= RYCKARE – same dark liquid-glass theme as admin (layout unchanged) ================= */
-#app[data-app=ryckare],#overlay-root[data-app=ryckare]{
+/* ================= JOXARE – same dark liquid-glass theme as admin (layout unchanged) ================= */
+#app[data-app=joxare],#overlay-root[data-app=joxare]{
   --bg:#0b0a0b;--card:rgb(255 255 255/.055);--ink:#f2eee9;--mute:#a59d95;--line:rgb(255 255 255/.1);
   --pri:#3d8ee6;--pri-ink:#fff;--pri-soft:rgb(61 142 230/.16);--acc:#f3a338;--ok:#5fd394;--warn:#f2c14e;--bad:#ff7d6b;
   --glow:rgb(255 210 150/.12);--r:20px;--sh:none;color-scheme:dark;
   --font:"Outfit","Urbanist",Inter,system-ui,sans-serif;--dfont:"Outfit","Urbanist",Inter,system-ui,sans-serif}
-#app[data-app=ryckare]{background:
+#app[data-app=joxare]{background:
   radial-gradient(90vw 30vh at 50% -4%,rgb(255 196 120/.34),transparent 70%),
   radial-gradient(70vw 40vh at 0% 35%,rgb(196 98 26/.16),transparent 70%),
   radial-gradient(70vw 50vh at 100% 95%,rgb(150 70 20/.16),transparent 70%),#0b0a0b;background-attachment:fixed}
-[data-app=ryckare] .shell{background:transparent}
-[data-app=ryckare] h1,[data-app=ryckare] h2{font-weight:600;letter-spacing:-.015em}
+[data-app=joxare] .shell{background:transparent}
+[data-app=joxare] h1,[data-app=joxare] h2{font-weight:600;letter-spacing:-.015em}
 /* glass material */
-[data-app=ryckare] :is(.card,.cat,.empty,.msg:not(.me),.swcard,.svclist,.seg,.note){
+[data-app=joxare] :is(.card,.cat,.empty,.msg:not(.me),.swcard,.svclist,.seg,.note){
   background:linear-gradient(160deg,rgb(255 255 255/.1),rgb(255 255 255/.03) 50%,rgb(255 255 255/.055));
   border:1px solid rgb(255 255 255/.12);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);
   box-shadow:inset 0 1px 0 rgb(255 255 255/.2),inset 0 0 24px rgb(255 255 255/.025),0 16px 34px -20px rgb(0 0 0/.75)}
-[data-app=ryckare] .empty{border-style:dashed}
-[data-app=ryckare] .note.warn{background:rgb(242 193 78/.1);border-color:rgb(242 193 78/.3)}
-[data-app=ryckare] .note.bad{background:rgb(255 125 107/.1);border-color:rgb(255 125 107/.3)}
-[data-app=ryckare] .swcard{background:linear-gradient(170deg,rgb(40 34 30/.92),rgb(20 18 18/.94))}
-[data-app=ryckare] .swcard .ph{background:linear-gradient(160deg,rgb(243 163 56/.25),rgb(20 18 18))}
-[data-app=ryckare] :is(input.i,select.i,textarea.i){background:rgb(0 0 0/.28);border-color:rgb(255 255 255/.12);color:var(--ink)}
-[data-app=ryckare] :is(input.i,select.i,textarea.i):focus{border-color:var(--pri);box-shadow:0 0 0 3px rgb(61 142 230/.25)}
-[data-app=ryckare] .btn{background:linear-gradient(160deg,rgb(255 255 255/.14),rgb(255 255 255/.04));border:1px solid rgb(255 255 255/.16);color:var(--ink);
+[data-app=joxare] .empty{border-style:dashed}
+[data-app=joxare] .note.warn{background:rgb(242 193 78/.1);border-color:rgb(242 193 78/.3)}
+[data-app=joxare] .note.bad{background:rgb(255 125 107/.1);border-color:rgb(255 125 107/.3)}
+[data-app=joxare] .swcard{background:linear-gradient(170deg,rgb(40 34 30/.92),rgb(20 18 18/.94))}
+[data-app=joxare] .swcard .ph{background:linear-gradient(160deg,rgb(243 163 56/.25),rgb(20 18 18))}
+[data-app=joxare] :is(input.i,select.i,textarea.i){background:rgb(0 0 0/.28);border-color:rgb(255 255 255/.12);color:var(--ink)}
+[data-app=joxare] :is(input.i,select.i,textarea.i):focus{border-color:var(--pri);box-shadow:0 0 0 3px rgb(61 142 230/.25)}
+[data-app=joxare] .btn{background:linear-gradient(160deg,rgb(255 255 255/.14),rgb(255 255 255/.04));border:1px solid rgb(255 255 255/.16);color:var(--ink);
   backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);box-shadow:inset 0 1px 0 rgb(255 255 255/.28)}
-[data-app=ryckare] .btn.pri,[data-app=ryckare] .msg.me{background:radial-gradient(140% 120% at 30% 10%,#7fb8ff,#3d8ee6 50%,#2c72c4);color:#fff;border-color:transparent;
+[data-app=joxare] .btn.pri,[data-app=joxare] .msg.me{background:radial-gradient(140% 120% at 30% 10%,#7fb8ff,#3d8ee6 50%,#2c72c4);color:#fff;border-color:transparent;
   box-shadow:inset 0 1px 1px rgb(255 255 255/.55),inset 0 -2px 4px rgb(0 0 0/.2),0 10px 22px -10px rgb(61 142 230/.9)}
-[data-app=ryckare] .btn.bad{color:#ff9d8f}
-[data-app=ryckare] .btn.skip{background:transparent;color:var(--warn);border-color:var(--warn)}
-[data-app=ryckare] .pill{background:rgb(255 255 255/.08);color:#ddd5cc;border:1px solid rgb(255 255 255/.1)}
-[data-app=ryckare] .pill.ok{color:#7fe0a8;background:rgb(95 211 148/.1);border-color:rgb(95 211 148/.3)}
-[data-app=ryckare] .pill.warn{color:#f5cf6e;background:rgb(242 193 78/.1);border-color:rgb(242 193 78/.3)}
-[data-app=ryckare] .pill.bad{color:#ff9d8f;background:rgb(255 125 107/.1);border-color:rgb(255 125 107/.3)}
-[data-app=ryckare] .seg button[aria-pressed=true]{background:var(--pri);color:#fff;box-shadow:inset 0 1px 1px rgb(255 255 255/.5)}
-[data-app=ryckare] .codebox{background:rgb(255 255 255/.06);border:1px solid rgb(255 255 255/.12)}
-[data-app=ryckare] .avatar{background:linear-gradient(135deg,#f3a338,#c4561a);color:#fff}
-[data-app=ryckare] .badge{background:var(--pri);box-shadow:0 0 0 2px #1a1614}
-[data-app=ryckare] .round{background:linear-gradient(160deg,rgb(255 255 255/.16),rgb(255 255 255/.05));border:1px solid rgb(255 255 255/.18);
+[data-app=joxare] .btn.bad{color:#ff9d8f}
+[data-app=joxare] .btn.skip{background:transparent;color:var(--warn);border-color:var(--warn)}
+[data-app=joxare] .pill{background:rgb(255 255 255/.08);color:#ddd5cc;border:1px solid rgb(255 255 255/.1)}
+[data-app=joxare] .pill.ok{color:#7fe0a8;background:rgb(95 211 148/.1);border-color:rgb(95 211 148/.3)}
+[data-app=joxare] .pill.warn{color:#f5cf6e;background:rgb(242 193 78/.1);border-color:rgb(242 193 78/.3)}
+[data-app=joxare] .pill.bad{color:#ff9d8f;background:rgb(255 125 107/.1);border-color:rgb(255 125 107/.3)}
+[data-app=joxare] .seg button[aria-pressed=true]{background:var(--pri);color:#fff;box-shadow:inset 0 1px 1px rgb(255 255 255/.5)}
+[data-app=joxare] .codebox{background:rgb(255 255 255/.06);border:1px solid rgb(255 255 255/.12)}
+[data-app=joxare] .avatar{background:linear-gradient(135deg,#f3a338,#c4561a);color:#fff}
+[data-app=joxare] .badge{background:var(--pri);box-shadow:0 0 0 2px #1a1614}
+[data-app=joxare] .round{background:linear-gradient(160deg,rgb(255 255 255/.16),rgb(255 255 255/.05));border:1px solid rgb(255 255 255/.18);
   backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 12px 26px -12px rgb(0 0 0/.7)}
-[data-app=ryckare] .round.up{color:#7fb8ff}
+[data-app=joxare] .round.up{color:#7fb8ff}
 /* hero surfaces get the warm orange "card" look from admin */
-[data-app=ryckare] :is(.wallet,.online.on){color:#fff;border:0;
+[data-app=joxare] :is(.wallet,.online.on){color:#fff;border:0;
   background:radial-gradient(120% 90% at 70% 60%,#ff6a1a 0,#e8541a 30%,transparent 62%),linear-gradient(135deg,#f5b33c,#e0761d 55%,#b8420f);
   box-shadow:0 22px 40px -18px rgb(232 84 26/.7),inset 0 1px 0 rgb(255 255 255/.35)}
-[data-app=ryckare] .online{color:#fff;background:linear-gradient(160deg,rgb(255 255 255/.12),rgb(255 255 255/.04));border:1px solid rgb(255 255 255/.14);
+[data-app=joxare] .online{color:#fff;background:linear-gradient(160deg,rgb(255 255 255/.12),rgb(255 255 255/.04));border:1px solid rgb(255 255 255/.14);
   backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 rgb(255 255 255/.25),0 16px 34px -20px rgb(0 0 0/.75)}
-[data-app=ryckare] .online .switch input:checked{background:#fff}
-[data-app=ryckare] .planbtn{color:var(--ink);background:linear-gradient(160deg,rgb(61 142 230/.22),rgb(61 142 230/.06));border:1px solid rgb(127 184 255/.3);
+[data-app=joxare] .online .switch input:checked{background:#fff}
+[data-app=joxare] .planbtn{color:var(--ink);background:linear-gradient(160deg,rgb(61 142 230/.22),rgb(61 142 230/.06));border:1px solid rgb(127 184 255/.3);
   backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgb(255 255 255/.25)}
-[data-app=ryckare] .planimg{background:rgb(243 163 56/.15)}
+[data-app=joxare] .planimg{background:rgb(243 163 56/.15)}
 /* bars stay where they are – only the material changes */
-[data-app=ryckare] .topbar{background:rgb(14 12 12/.55);border-bottom:1px solid rgb(255 255 255/.08);box-shadow:inset 0 -1px 0 rgb(255 255 255/.04)}
-[data-app=ryckare] .bottomnav{border-color:rgb(255 255 255/.16);
+[data-app=joxare] .topbar{background:rgb(14 12 12/.55);border-bottom:1px solid rgb(255 255 255/.08);box-shadow:inset 0 -1px 0 rgb(255 255 255/.04)}
+[data-app=joxare] .bottomnav{border-color:rgb(255 255 255/.16);
   background:linear-gradient(160deg,rgb(255 255 255/.14),rgb(255 255 255/.04) 55%,rgb(255 255 255/.08));
   box-shadow:inset 0 1px 0 rgb(255 255 255/.35),inset 0 -1px 0 rgb(255 255 255/.06),inset 0 0 18px rgb(255 255 255/.05),0 18px 40px -16px rgb(0 0 0/.75)}
-[data-app=ryckare] .bottomnav a{color:#bdb5ac}
-[data-app=ryckare] .bottomnav a[aria-current=page]:not(.plus){color:#fff}
-[data-app=ryckare] .bottomnav a[aria-current=page]:not(.plus)::before{background:rgb(61 142 230/.28);box-shadow:inset 0 1px 0 rgb(255 255 255/.3)}
-[data-app=ryckare] .bottomnav .plus{background:radial-gradient(130% 120% at 30% 15%,#9cc8ff,#3d8ee6 55%,#2a6fc0);color:#fff;
+[data-app=joxare] .bottomnav a{color:#bdb5ac}
+[data-app=joxare] .bottomnav a[aria-current=page]:not(.plus){color:#fff}
+[data-app=joxare] .bottomnav a[aria-current=page]:not(.plus)::before{background:rgb(61 142 230/.28);box-shadow:inset 0 1px 0 rgb(255 255 255/.3)}
+[data-app=joxare] .bottomnav .plus{background:radial-gradient(130% 120% at 30% 15%,#9cc8ff,#3d8ee6 55%,#2a6fc0);color:#fff;
   box-shadow:inset 0 1px 1px rgb(255 255 255/.6),inset 0 -3px 6px rgb(0 0 0/.2),0 12px 26px -8px rgb(61 142 230/.8)}
-#overlay-root[data-app=ryckare] .ov{background:rgb(0 0 0/.55)}
-#overlay-root[data-app=ryckare] .sheet{background:linear-gradient(180deg,rgb(30 26 24/.86),rgb(14 12 12/.9));color:var(--ink);border-top:1px solid rgb(255 255 255/.12);
+#overlay-root[data-app=joxare] .ov{background:rgb(0 0 0/.55)}
+#overlay-root[data-app=joxare] .sheet{background:linear-gradient(180deg,rgb(30 26 24/.86),rgb(14 12 12/.9));color:var(--ink);border-top:1px solid rgb(255 255 255/.12);
   box-shadow:inset 0 1px 0 rgb(255 255 255/.18),0 -20px 50px -20px rgb(0 0 0/.7)}
-[data-app=ryckare] table td,[data-app=ryckare] table th{border-color:rgb(255 255 255/.08)}
-[data-app=ryckare] .map .mbg{fill:rgb(255 255 255/.04)}
+[data-app=joxare] table td,[data-app=joxare] table th{border-color:rgb(255 255 255/.08)}
+[data-app=joxare] .map .mbg{fill:rgb(255 255 255/.04)}
 @media (hover: hover) and (pointer: fine){
-  [data-app=ryckare] :is(.card.tap,.cat,.planbtn):hover{border-color:rgb(255 220 170/.35);box-shadow:inset 0 1px 0 rgb(255 255 255/.25),0 18px 36px -16px rgb(0 0 0/.8),0 0 0 1px rgb(255 220 170/.08)}
-  [data-app=ryckare] .card.tap:hover :is(strong,h3):first-of-type{color:#ffd9a8}
+  [data-app=joxare] :is(.card.tap,.cat,.planbtn):hover{border-color:rgb(255 220 170/.35);box-shadow:inset 0 1px 0 rgb(255 255 255/.25),0 18px 36px -16px rgb(0 0 0/.8),0 0 0 1px rgb(255 220 170/.08)}
+  [data-app=joxare] .card.tap:hover :is(strong,h3):first-of-type{color:#ffd9a8}
 }
-#overlay-root[data-app=ryckare] .sheet-h{background:linear-gradient(180deg,rgb(30 26 24/.92),rgb(30 26 24/.7));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);margin:0 -16px;padding-left:16px;padding-right:16px}
-[data-app=ryckare] .iconbtn{background:linear-gradient(160deg,rgb(255 255 255/.14),rgb(255 255 255/.04));border:1px solid rgb(255 255 255/.16);color:var(--ink);box-shadow:inset 0 1px 0 rgb(255 255 255/.28)}
+#overlay-root[data-app=joxare] .sheet-h{background:linear-gradient(180deg,rgb(30 26 24/.92),rgb(30 26 24/.7));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);margin:0 -16px;padding-left:16px;padding-right:16px}
+[data-app=joxare] .iconbtn{background:linear-gradient(160deg,rgb(255 255 255/.14),rgb(255 255 255/.04));border:1px solid rgb(255 255 255/.16);color:var(--ink);box-shadow:inset 0 1px 0 rgb(255 255 255/.28)}
 
 /* ================= TEXT & INPUTS follow the active mode (light / dark) ================= */
 :where(#app,#overlay-root)[data-mode=light]{color-scheme:light}
@@ -653,71 +653,71 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:var(--p
   box-shadow:0 0 0 100px var(--opt,var(--bg)) inset;transition:background-color 9999s}
 [data-app] :is(input.i,textarea.i,select.i):disabled{color:var(--mute);-webkit-text-fill-color:var(--mute)}
 [data-app] ::selection{background:color-mix(in srgb,var(--pri) 30%,transparent);color:inherit}
-#app[data-app=ryckare],#overlay-root[data-app=ryckare],#app[data-app=admin],#overlay-root[data-app=admin]{--opt:#1a1614}
+#app[data-app=joxare],#overlay-root[data-app=joxare],#app[data-app=admin],#overlay-root[data-app=admin]{--opt:#1a1614}
 /* the theme colours ease across when you switch mode */
 #app,#overlay-root,.card,.btn,.bottomnav,.topbar,.admframe,.admrail,.glass,input.i,select.i,textarea.i{transition-property:background-color,border-color,color,box-shadow,transform;transition-duration:.35s}
 @media (prefers-reduced-motion: reduce){#app,#overlay-root{transition:none}}
 
-/* ================= LIGHT liquid glass – same theme as the dark one, just light (admin + ryckare) ================= */
-#app:is([data-app=ryckare],[data-app=admin])[data-mode=light],#overlay-root:is([data-app=ryckare],[data-app=admin])[data-mode=light]{
+/* ================= LIGHT liquid glass – same theme as the dark one, just light (admin + joxare) ================= */
+#app:is([data-app=joxare],[data-app=admin])[data-mode=light],#overlay-root:is([data-app=joxare],[data-app=admin])[data-mode=light]{
   --bg:#f7f1ea;--card:rgb(255 255 255/.62);--ink:#1d1814;--mute:#6b6056;--line:rgb(80 50 20/.12);
   --pri:#2a78cf;--pri-ink:#fff;--pri-soft:rgb(42 120 207/.12);--acc:#d27a14;--ok:#13804a;--warn:#8f5d00;--bad:#c23b28;
   --glass:rgb(255 255 255/.55);--glass2:rgb(255 255 255/.78);--gl:rgb(80 50 20/.1);
   --glow:rgb(255 160 80/.18);--opt:#fffaf5;color-scheme:light}
-#app:is([data-app=ryckare],[data-app=admin])[data-mode=light]{background:
+#app:is([data-app=joxare],[data-app=admin])[data-mode=light]{background:
   radial-gradient(90vw 32vh at 50% -4%,rgb(255 186 112/.55),transparent 70%),
   radial-gradient(60vw 40vh at 0% 35%,rgb(255 146 70/.16),transparent 70%),
   radial-gradient(70vw 50vh at 100% 95%,rgb(240 130 60/.16),transparent 70%),#f7f1ea;background-attachment:fixed}
 
 /* shared light glass material */
-[data-mode=light][data-app=ryckare] :is(.card,.cat,.empty,.msg:not(.me),.svclist,.seg,.note,.online:not(.on),.iconbtn,.round,.btn:not(.pri):not(.skip)),
+[data-mode=light][data-app=joxare] :is(.card,.cat,.empty,.msg:not(.me),.svclist,.seg,.note,.online:not(.on),.iconbtn,.round,.btn:not(.pri):not(.skip)),
 [data-mode=light][data-app=admin] :is(.glass,.admtx,.card,.note,.scroll,.admchip,.admacts span,.btn:not(.pri)){
   background:linear-gradient(160deg,rgb(255 255 255/.86),rgb(255 255 255/.52) 50%,rgb(255 255 255/.68));
   border:1px solid rgb(255 255 255/.9);color:var(--ink);
   backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
   box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgb(80 50 20/.06),0 14px 30px -18px rgb(120 70 30/.35)}
-[data-mode=light][data-app=ryckare] .empty{border-style:dashed;border-color:rgb(80 50 20/.18)}
-[data-mode=light] :is([data-app=ryckare],[data-app=admin]) .note.warn,[data-mode=light][data-app=ryckare] .note.warn,[data-mode=light][data-app=admin] .note.warn{background:rgb(242 180 60/.14);border-color:rgb(190 130 20/.3)}
-[data-mode=light][data-app=ryckare] .note.bad,[data-mode=light][data-app=admin] .note.bad{background:rgb(230 90 60/.1);border-color:rgb(194 59 40/.3)}
-[data-mode=light]:is([data-app=ryckare],[data-app=admin]) :is(input.i,select.i,textarea.i){background:rgb(255 255 255/.75);border-color:rgb(80 50 20/.15)}
-[data-mode=light]:is([data-app=ryckare],[data-app=admin]) :is(input.i,select.i,textarea.i):focus{border-color:var(--pri);box-shadow:0 0 0 3px rgb(42 120 207/.2)}
-[data-mode=light]:is([data-app=ryckare],[data-app=admin]) .btn.bad{color:var(--bad)}
-[data-mode=light]:is([data-app=ryckare],[data-app=admin]) :is(.btn.pri,.msg.me,.admamt){background:radial-gradient(140% 120% at 30% 10%,#6aaaf5,#2a78cf 50%,#1f63b0);color:#fff;
+[data-mode=light][data-app=joxare] .empty{border-style:dashed;border-color:rgb(80 50 20/.18)}
+[data-mode=light] :is([data-app=joxare],[data-app=admin]) .note.warn,[data-mode=light][data-app=joxare] .note.warn,[data-mode=light][data-app=admin] .note.warn{background:rgb(242 180 60/.14);border-color:rgb(190 130 20/.3)}
+[data-mode=light][data-app=joxare] .note.bad,[data-mode=light][data-app=admin] .note.bad{background:rgb(230 90 60/.1);border-color:rgb(194 59 40/.3)}
+[data-mode=light]:is([data-app=joxare],[data-app=admin]) :is(input.i,select.i,textarea.i){background:rgb(255 255 255/.75);border-color:rgb(80 50 20/.15)}
+[data-mode=light]:is([data-app=joxare],[data-app=admin]) :is(input.i,select.i,textarea.i):focus{border-color:var(--pri);box-shadow:0 0 0 3px rgb(42 120 207/.2)}
+[data-mode=light]:is([data-app=joxare],[data-app=admin]) .btn.bad{color:var(--bad)}
+[data-mode=light]:is([data-app=joxare],[data-app=admin]) :is(.btn.pri,.msg.me,.admamt){background:radial-gradient(140% 120% at 30% 10%,#6aaaf5,#2a78cf 50%,#1f63b0);color:#fff;
   box-shadow:inset 0 1px 1px rgb(255 255 255/.55),inset 0 -2px 4px rgb(0 0 0/.15),0 10px 22px -10px rgb(42 120 207/.7)}
-[data-mode=light]:is([data-app=ryckare],[data-app=admin]) .pill{background:rgb(80 50 20/.06);color:#4a4038;border:1px solid rgb(80 50 20/.1)}
-[data-mode=light]:is([data-app=ryckare],[data-app=admin]) .pill.ok{color:#13804a;background:rgb(19 128 74/.1);border-color:rgb(19 128 74/.25)}
-[data-mode=light]:is([data-app=ryckare],[data-app=admin]) .pill.warn{color:#8f5d00;background:rgb(242 180 60/.15);border-color:rgb(190 130 20/.3)}
-[data-mode=light]:is([data-app=ryckare],[data-app=admin]) .pill.bad{color:#c23b28;background:rgb(230 90 60/.1);border-color:rgb(194 59 40/.3)}
-[data-mode=light]:is([data-app=ryckare],[data-app=admin]) :is(table td,table th){border-color:rgb(80 50 20/.08)}
-[data-mode=light]:is([data-app=ryckare],[data-app=admin]) code{background:rgb(80 50 20/.07)}
-[data-mode=light]:is([data-app=ryckare],[data-app=admin]) .badge{box-shadow:0 0 0 2px #fff}
+[data-mode=light]:is([data-app=joxare],[data-app=admin]) .pill{background:rgb(80 50 20/.06);color:#4a4038;border:1px solid rgb(80 50 20/.1)}
+[data-mode=light]:is([data-app=joxare],[data-app=admin]) .pill.ok{color:#13804a;background:rgb(19 128 74/.1);border-color:rgb(19 128 74/.25)}
+[data-mode=light]:is([data-app=joxare],[data-app=admin]) .pill.warn{color:#8f5d00;background:rgb(242 180 60/.15);border-color:rgb(190 130 20/.3)}
+[data-mode=light]:is([data-app=joxare],[data-app=admin]) .pill.bad{color:#c23b28;background:rgb(230 90 60/.1);border-color:rgb(194 59 40/.3)}
+[data-mode=light]:is([data-app=joxare],[data-app=admin]) :is(table td,table th){border-color:rgb(80 50 20/.08)}
+[data-mode=light]:is([data-app=joxare],[data-app=admin]) code{background:rgb(80 50 20/.07)}
+[data-mode=light]:is([data-app=joxare],[data-app=admin]) .badge{box-shadow:0 0 0 2px #fff}
 
-/* ryckare light */
-[data-mode=light][data-app=ryckare] .swcard{background:linear-gradient(170deg,rgb(255 255 255/.95),rgb(250 243 236/.96));border-color:rgb(255 255 255/.9);box-shadow:0 0 0 1px rgb(80 50 20/.06),0 18px 40px -18px rgb(120 70 30/.4)}
-[data-mode=light][data-app=ryckare] .swcard .ph{background:linear-gradient(160deg,rgb(255 186 112/.45),#fbf4ec)}
-[data-mode=light][data-app=ryckare] .codebox{background:rgb(255 255 255/.7);border:1px solid rgb(80 50 20/.12)}
-[data-mode=light][data-app=ryckare] .round.up{color:#2a78cf}
-[data-mode=light][data-app=ryckare] .online:not(.on){color:var(--ink)}
-[data-mode=light][data-app=ryckare] .planbtn{color:var(--ink);background:linear-gradient(160deg,rgb(42 120 207/.16),rgb(255 255 255/.6));border:1px solid rgb(42 120 207/.22);box-shadow:inset 0 1px 0 #fff,0 12px 26px -18px rgb(42 120 207/.5)}
-[data-mode=light][data-app=ryckare] .planimg{background:rgb(255 170 90/.2)}
-[data-mode=light][data-app=ryckare] .btn.skip{color:var(--warn);border-color:var(--warn)}
-[data-mode=light][data-app=ryckare] .seg button{color:var(--ink)}
-[data-mode=light][data-app=ryckare] .seg button[aria-pressed=true]{color:#fff}
-[data-mode=light][data-app=ryckare] .topbar{background:rgb(255 250 244/.6);border-bottom:1px solid rgb(80 50 20/.08);box-shadow:inset 0 -1px 0 rgb(255 255 255/.7)}
-[data-mode=light][data-app=ryckare] .bottomnav{border-color:rgb(255 255 255/.95);
+/* joxare light */
+[data-mode=light][data-app=joxare] .swcard{background:linear-gradient(170deg,rgb(255 255 255/.95),rgb(250 243 236/.96));border-color:rgb(255 255 255/.9);box-shadow:0 0 0 1px rgb(80 50 20/.06),0 18px 40px -18px rgb(120 70 30/.4)}
+[data-mode=light][data-app=joxare] .swcard .ph{background:linear-gradient(160deg,rgb(255 186 112/.45),#fbf4ec)}
+[data-mode=light][data-app=joxare] .codebox{background:rgb(255 255 255/.7);border:1px solid rgb(80 50 20/.12)}
+[data-mode=light][data-app=joxare] .round.up{color:#2a78cf}
+[data-mode=light][data-app=joxare] .online:not(.on){color:var(--ink)}
+[data-mode=light][data-app=joxare] .planbtn{color:var(--ink);background:linear-gradient(160deg,rgb(42 120 207/.16),rgb(255 255 255/.6));border:1px solid rgb(42 120 207/.22);box-shadow:inset 0 1px 0 #fff,0 12px 26px -18px rgb(42 120 207/.5)}
+[data-mode=light][data-app=joxare] .planimg{background:rgb(255 170 90/.2)}
+[data-mode=light][data-app=joxare] .btn.skip{color:var(--warn);border-color:var(--warn)}
+[data-mode=light][data-app=joxare] .seg button{color:var(--ink)}
+[data-mode=light][data-app=joxare] .seg button[aria-pressed=true]{color:#fff}
+[data-mode=light][data-app=joxare] .topbar{background:rgb(255 250 244/.6);border-bottom:1px solid rgb(80 50 20/.08);box-shadow:inset 0 -1px 0 rgb(255 255 255/.7)}
+[data-mode=light][data-app=joxare] .bottomnav{border-color:rgb(255 255 255/.95);
   background:linear-gradient(160deg,rgb(255 255 255/.82),rgb(255 255 255/.5) 55%,rgb(255 255 255/.66));
   box-shadow:inset 0 1px 0 #fff,inset 0 0 18px rgb(255 255 255/.5),0 0 0 1px rgb(80 50 20/.06),0 18px 40px -16px rgb(120 70 30/.4)}
-[data-mode=light][data-app=ryckare] .bottomnav a{color:#7a6e64}
-[data-mode=light][data-app=ryckare] .bottomnav a[aria-current=page]:not(.plus){color:var(--ink)}
-[data-mode=light][data-app=ryckare] .bottomnav a[aria-current=page]:not(.plus)::before{background:rgb(42 120 207/.14);box-shadow:inset 0 1px 0 #fff}
-[data-mode=light][data-app=ryckare] .bottomnav .plus{background:radial-gradient(130% 120% at 30% 15%,#8cbcf7,#2a78cf 55%,#1f63b0);box-shadow:inset 0 1px 1px rgb(255 255 255/.6),inset 0 -3px 6px rgb(0 0 0/.15),0 12px 26px -8px rgb(42 120 207/.6)}
-#overlay-root[data-mode=light][data-app=ryckare] .ov{background:rgb(60 35 15/.28)}
-#overlay-root[data-mode=light][data-app=ryckare] .sheet{background:linear-gradient(180deg,rgb(255 251 247/.9),rgb(248 241 233/.94));border-top:1px solid #fff;box-shadow:inset 0 1px 0 #fff,0 -20px 50px -20px rgb(120 70 30/.35)}
-#overlay-root[data-mode=light][data-app=ryckare] .sheet-h{background:linear-gradient(180deg,rgb(255 251 247/.95),rgb(255 251 247/.72))}
-[data-mode=light][data-app=ryckare] .map .mbg{fill:rgb(80 50 20/.04)}
+[data-mode=light][data-app=joxare] .bottomnav a{color:#7a6e64}
+[data-mode=light][data-app=joxare] .bottomnav a[aria-current=page]:not(.plus){color:var(--ink)}
+[data-mode=light][data-app=joxare] .bottomnav a[aria-current=page]:not(.plus)::before{background:rgb(42 120 207/.14);box-shadow:inset 0 1px 0 #fff}
+[data-mode=light][data-app=joxare] .bottomnav .plus{background:radial-gradient(130% 120% at 30% 15%,#8cbcf7,#2a78cf 55%,#1f63b0);box-shadow:inset 0 1px 1px rgb(255 255 255/.6),inset 0 -3px 6px rgb(0 0 0/.15),0 12px 26px -8px rgb(42 120 207/.6)}
+#overlay-root[data-mode=light][data-app=joxare] .ov{background:rgb(60 35 15/.28)}
+#overlay-root[data-mode=light][data-app=joxare] .sheet{background:linear-gradient(180deg,rgb(255 251 247/.9),rgb(248 241 233/.94));border-top:1px solid #fff;box-shadow:inset 0 1px 0 #fff,0 -20px 50px -20px rgb(120 70 30/.35)}
+#overlay-root[data-mode=light][data-app=joxare] .sheet-h{background:linear-gradient(180deg,rgb(255 251 247/.95),rgb(255 251 247/.72))}
+[data-mode=light][data-app=joxare] .map .mbg{fill:rgb(80 50 20/.04)}
 @media (hover: hover) and (pointer: fine){
-  [data-mode=light][data-app=ryckare] :is(.card.tap,.cat,.planbtn):hover{border-color:rgb(255 200 150/.9);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgb(230 130 50/.18),0 18px 34px -16px rgb(150 80 30/.4)}
-  [data-mode=light][data-app=ryckare] .card.tap:hover :is(strong,h3):first-of-type{color:#b85a12}
+  [data-mode=light][data-app=joxare] :is(.card.tap,.cat,.planbtn):hover{border-color:rgb(255 200 150/.9);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgb(230 130 50/.18),0 18px 34px -16px rgb(150 80 30/.4)}
+  [data-mode=light][data-app=joxare] .card.tap:hover :is(strong,h3):first-of-type{color:#b85a12}
 }
 
 /* admin light */
@@ -757,7 +757,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:var(--p
   [data-mode=light][data-app=admin] .admrail::after{background:radial-gradient(90px circle at var(--mx,50%) var(--my,50%),rgb(255 255 255/.9),transparent 70%)}
 }
 @media (prefers-reduced-transparency: reduce){
-  [data-mode=light]:is([data-app=ryckare],[data-app=admin]) :is(.card,.glass,.admtx,.bottomnav,.topbar,.sheet,.admrail,.admframe){background:#fffaf5}
+  [data-mode=light]:is([data-app=joxare],[data-app=admin]) :is(.card,.glass,.admtx,.bottomnav,.topbar,.sheet,.admrail,.admframe){background:#fffaf5}
 }
 /* Schema tab shows how many active jobs you have */
 .bottomnav a{position:relative}
@@ -881,7 +881,7 @@ label.f .hint,div.f .hint{display:block}
 .sheet.full{background:color-mix(in srgb,var(--bg) 96%,transparent)}
 /* Arkets rubrikrad följer arkets runda hörn i stället för att bli en fyrkant */
 #overlay-root .sheet-h{margin:0 -16px;padding-left:16px;padding-right:16px;border-radius:24px 24px 0 0}
-#overlay-root:not([data-app=ryckare]) .sheet-h{background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#overlay-root:not([data-app=joxare]) .sheet-h{background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 #overlay-root .sheet.full .sheet-h{border-radius:28px 28px 0 0}
 /* Bokningsarket */
 .jobhead{display:flex;flex-direction:column;gap:12px}

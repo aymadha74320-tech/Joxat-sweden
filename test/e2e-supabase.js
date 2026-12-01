@@ -47,7 +47,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   await step('kund skapar konto och registrerar sig', async () => {
     await signup(A, 'anna@x.se', 'hemligt12');
     if (!/\/kund$/.test(new URL(A.url()).pathname)) throw new Error('hamnade inte automatiskt på /kund: ' + A.url()); await A.waitForSelector('form[data-form=regKund]'); if (await A.locator('[name=pw]').count()) throw new Error('lösenordsfält visas');
-    await A.fill('[name=firstName]', 'Anna'); await A.fill('[name=lastName]', 'Berg'); await A.fill('[name=address]', 'Storgatan 5, 352 31 Växjö'); await A.fill('[name=phone]', '070-123 45 67'); await A.check('[name=terms]');
+    await A.fill('[name=firstName]', 'Anna'); await A.fill('[name=lastName]', 'Berg'); await A.selectOption('[name=ort]', 'Växjö'); await A.fill('[name=address]', 'Storgatan 5, 352 31 Växjö'); await A.fill('[name=phone]', '070-123 45 67'); await A.check('[name=terms]');
     await A.click('form[data-form=regKund] button.pri'); await A.waitForSelector('text=Hej Anna!'); await A.screenshot({ path: '/tmp/s-02-khome.png', fullPage: true });
   });
   await step('kund lägger upp jobb (adress hamnar i privat dokument)', async () => {
@@ -63,31 +63,31 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     if (!chk.l || 'address' in chk.l || 'instr' in chk.l) throw new Error('adress ligger kvar i annonsen ' + JSON.stringify(chk.l));
     if (!chk.s || !/Storgatan/.test(chk.s.address)) throw new Error('privat dokument saknar adress ' + JSON.stringify(chk.s));
   });
-  await step('ryckare skapar konto med foto och CV (uppladdning)', async () => {
-    await signup(B, 'elias@x.se', 'ryckare22');
-    await B.click('a[data-r=ryckare] >> text=Bli ryckare'); await B.waitForSelector('form[data-form=regRyckare]'); if (new URL(B.url()).pathname !== '/ryckare') throw new Error('fel adress ' + B.url());
-    await B.fill('[name=firstName]', 'Elias'); await B.fill('[name=lastName]', 'Nord'); await B.fill('[name=pnr]', '19811218-9876'); await B.fill('[name=school]', 'Katedralskolan'); await B.fill('[name=phone]', '0701112233');
+  await step('joxare skapar konto med foto och CV (uppladdning)', async () => {
+    await signup(B, 'elias@x.se', 'joxare22');
+    await B.click('a[data-r=joxare] >> text=Bli joxare'); await B.waitForSelector('form[data-form=regJoxare]'); if (new URL(B.url()).pathname !== '/joxare') throw new Error('fel adress ' + B.url());
+    await B.fill('[name=firstName]', 'Elias'); await B.fill('[name=lastName]', 'Nord'); await B.fill('[name=pnr]', '19811218-9876'); await B.selectOption('[name=school]', 'Katedralskolan'); await B.selectOption('[name=ort]', 'Växjö'); await B.fill('[name=phone]', '0701112233');
     await B.setInputFiles('[name=photo]', '/tmp/p.png'); await B.setInputFiles('[name=cv]', '/tmp/cv.pdf'); await B.check('[name=terms]');
-    await B.click('form[data-form=regRyckare] button.pri'); await B.waitForSelector('text=Hej Elias');
+    await B.click('form[data-form=regJoxare] button.pri'); await B.waitForSelector('text=Hej Elias');
     const up = await B.evaluate(async () => { const w = await fetch('/fake/select', { method: 'POST', body: JSON.stringify({ parent: 'workers' }) }).then(r => r.json());
       const ph = w[0] && w[0].data.photo; if (!ph) return 'inget foto-id';
       if (!/^private:[0-9a-f-]+\/cv\//.test(w[0].data.cv || '')) return 'CV ligger inte privat: ' + w[0].data.cv; const r = await fetch('/fake/file/' + encodeURIComponent(ph), { method: 'POST' }); return r.ok ? 'ok' : 'filen saknas ' + ph; });
     if (up !== 'ok') throw new Error('uppladdning: ' + up);
-    await B.goto(BASE + 'ryckare/profile'); await B.reload(); await B.waitForSelector('a.hint >> text=Visa nuvarande');
+    await B.goto(BASE + 'joxare/profile'); await B.reload(); await B.waitForSelector('a.hint >> text=Visa nuvarande');
     await B.waitForFunction(() => /signed=1/.test(document.querySelector('a.hint').getAttribute('href')), null, { timeout: 5000 });
   });
-  await step('ryckaren ser jobbet i realtid men inte adressen', async () => {
-    await B.goto(BASE + 'ryckare'); await B.waitForSelector('.online'); await B.click('.online .switch');
+  await step('joxaren ser jobbet i realtid men inte adressen', async () => {
+    await B.goto(BASE + 'joxare'); await B.waitForSelector('.online'); await B.click('.online .switch');
     await B.click('[data-act=rmode][data-v=list]').catch(() => {});
     await B.waitForSelector('.card.tap >> text=Klippa gräs', { timeout: 15000 });
     await B.click('.card.tap >> text=Klippa gräs'); if (await B.isVisible('text=Storgatan')) throw new Error('adressen läckte');
     await B.click('[data-act=interest]'); await B.waitForSelector('text=Du har visat intresse');
   });
-  await step('kunden väljer ryckaren', async () => {
-    await A.goto(BASE + 'kund'); await A.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await A.waitForSelector('.waitcard'); await A.waitForTimeout(400); await A.screenshot({ path: '/tmp/s-jobsheet.png' }); await A.click('.sheet >> text=Välj ryckare'); await A.waitForSelector('.swcard[data-swipe=pick]', { timeout: 15000 }); await A.click('.round.yes'); await A.waitForSelector('.sheet >> text=Din bokning');
+  await step('kunden väljer joxaren', async () => {
+    await A.goto(BASE + 'kund'); await A.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await A.waitForSelector('.waitcard'); await A.waitForTimeout(400); await A.screenshot({ path: '/tmp/s-jobsheet.png' }); await A.click('.sheet >> text=Välj joxare'); await A.waitForSelector('.swcard[data-swipe=pick]', { timeout: 15000 }); await A.click('.round.yes'); await A.waitForSelector('.sheet >> text=Din bokning');
   });
-  await step('bokad ryckare ser adressen, på väg och framme', async () => {
-    await B.goto(BASE + 'ryckare/schema'); await B.reload(); await B.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await B.waitForSelector('text=Storgatan', { timeout: 10000 }); await B.waitForSelector('.bookcard'); await (await B.$('.bookcard')).scrollIntoViewIfNeeded(); await B.screenshot({ path: '/tmp/s-bookcard.png' });
+  await step('bokad joxare ser adressen, på väg och framme', async () => {
+    await B.goto(BASE + 'joxare/schema'); await B.reload(); await B.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await B.waitForSelector('text=Storgatan', { timeout: 10000 }); await B.waitForSelector('.bookcard'); await (await B.$('.bookcard')).scrollIntoViewIfNeeded(); await B.screenshot({ path: '/tmp/s-bookcard.png' });
     await B.click('[data-act=onway]'); await B.waitForSelector('[data-act=arrived]'); await B.click('[data-act=arrived]'); await B.waitForSelector('form[data-form=code]');
   });
   await step('säkerhetskoder kontrolleras på servern', async () => {
@@ -116,11 +116,11 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await A.reload(); await A.waitForFunction(() => window.JOXAT_HOSTED && window.JOXAT_HOSTED.tester === false, null, { timeout: 10000 });
   });
   await step('ingen startsida: roten skickar till rätt roll och djuplänkar fungerar', async () => {
-    await B.goto(BASE); await B.waitForFunction(() => location.pathname === '/ryckare', null, { timeout: 10000 });
+    await B.goto(BASE); await B.waitForFunction(() => location.pathname === '/joxare', null, { timeout: 10000 });
     await A.goto(BASE); await A.waitForFunction(() => location.pathname === '/kund', null, { timeout: 10000 });
     if (await A.locator('.door').count()) throw new Error('startsidan visas fortfarande');
     const F = await mkCtx('nav'); await signup(F, 'nav@x.se', 'hemligt56');
-    await F.fill('[name=firstName]', 'Nora'); await F.fill('[name=lastName]', 'Ek'); await F.fill('[name=address]', 'Lillgatan 2, Växjö'); await F.fill('[name=phone]', '0702223344'); await F.check('[name=terms]');
+    await F.fill('[name=firstName]', 'Nora'); await F.fill('[name=lastName]', 'Ek'); await F.selectOption('[name=ort]', 'Växjö'); await F.fill('[name=address]', 'Lillgatan 2, Växjö'); await F.fill('[name=phone]', '0702223344'); await F.check('[name=terms]');
     await F.click('form[data-form=regKund] button.pri'); await F.waitForSelector('text=Hej Nora!');
     await F.goto(BASE + 'kund/settings'); await F.waitForSelector('h1 >> text=Inställningar');
     if (new URL(F.url()).pathname !== '/kund/settings') throw new Error('djuplänken ändrades: ' + F.url());
