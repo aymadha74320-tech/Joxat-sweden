@@ -13,8 +13,12 @@ declare
       jsonb_build_object('path', '../evil', 'data', jsonb_build_object('a', 1))),
     'accounts', jsonb_build_array(jsonb_build_object('uid', 'claudeOldUid12345', 'email', 'Ny@Exempel.se')));
 begin
-  insert into auth.users (id, email, email_confirmed_at, aud, role, instance_id)
-    values (ad, 'aymad.ha74320@gmail.com', now(), 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
+  -- adminkontot kan redan finnas i databasen; då används dess id (is_admin går på användar-id)
+  if not exists (select 1 from auth.users where email = 'aymad.ha74320@gmail.com') then
+    insert into auth.users (id, email, email_confirmed_at, aud, role, instance_id)
+      values (ad, 'aymad.ha74320@gmail.com', now(), 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
+  end if;
+  select id into ad from auth.users where email = 'aymad.ha74320@gmail.com';
   perform set_config('request.jwt.claims', json_build_object('sub', nu, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin

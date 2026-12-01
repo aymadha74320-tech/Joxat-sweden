@@ -3,14 +3,18 @@
 do $$
 declare
   u1 uuid := '11111111-1111-4111-8111-111111111111';   -- kund
-  u2 uuid := '22222222-2222-4222-8222-222222222222';   -- ryckare
+  u2 uuid := '22222222-2222-4222-8222-222222222222';   -- joxare
   u3 uuid := '33333333-3333-4333-8333-333333333333';   -- obehörig
   ad uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';   -- admin
   out text := ''; ok int := 0; bad int := 0;
   n int; j jsonb;
 begin
-  insert into auth.users (id, email, email_confirmed_at, aud, role, instance_id)
-    values (ad, 'aymad.ha74320@gmail.com', now(), 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
+  -- adminkontot kan redan finnas i databasen; då används dess id (is_admin går på användar-id)
+  if not exists (select 1 from auth.users where email = 'aymad.ha74320@gmail.com') then
+    insert into auth.users (id, email, email_confirmed_at, aud, role, instance_id)
+      values (ad, 'aymad.ha74320@gmail.com', now(), 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
+  end if;
+  select id into ad from auth.users where email = 'aymad.ha74320@gmail.com';
 
   -- hjälp: byt användare
   -- (set_config med is_local=true gäller resten av transaktionen)
@@ -45,10 +49,10 @@ begin
   exception when insufficient_privilege then ok := ok + 1; out := out || E'\n✓ 7 kan inte anmäla intresse åt någon annan'; end;
   insert into docs(path, data) values ('notifications/N1', jsonb_build_object('to', u1, 'text', 'hej'));
 
-  -- ryckaren
+  -- joxaren
   perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
   insert into docs(path, data) values ('interests/L1_' || u2, jsonb_build_object('state', 'interested'));
-  ok := ok + 1; out := out || E'\n✓ 8 ryckaren anmäler intresse';
+  ok := ok + 1; out := out || E'\n✓ 8 joxaren anmäler intresse';
   select count(*) into n from docs where path = 'notifications/N1';
   if n = 0 then ok := ok + 1; out := out || E'\n✓ 9 andras notiser syns inte'; else bad := bad + 1; out := out || E'\n✗ 9 notis synlig för fel person'; end if;
 
@@ -65,7 +69,7 @@ begin
     'pay', jsonb_build_object('price', 400, 'fee', 60, 'payout', 340)));
   update docs set data = data || '{"status":"booked"}' where path = 'interests/L1_' || u2;
   get diagnostics n = row_count;
-  if n = 1 then ok := ok + 1; out := out || E'\n✓ 12 kunden kan välja ryckare och uppdatera intresset'; else bad := bad + 1; out := out || E'\n✗ 12 kunden kunde inte uppdatera intresset'; end if;
+  if n = 1 then ok := ok + 1; out := out || E'\n✓ 12 kunden kan välja joxare och uppdatera intresset'; else bad := bad + 1; out := out || E'\n✗ 12 kunden kunde inte uppdatera intresset'; end if;
   select data into j from docs where path = 'listings/L1';
   if j->'codeHashC' = 'true'::jsonb then ok := ok + 1; out := out || E'\n✓ 13 kodhashen syns inte i annonsen'; else bad := bad + 1; out := out || E'\n✗ 13 kodhash läcker: ' || coalesce(j->>'codeHashC', 'null'); end if;
   begin
@@ -73,10 +77,10 @@ begin
     bad := bad + 1; out := out || E'\n✗ 14 låst pris kunde ändras';
   exception when insufficient_privilege then ok := ok + 1; out := out || E'\n✓ 14 låst pris kan inte ändras'; end;
 
-  -- ryckaren: koder
+  -- joxaren: koder
   perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
   select count(*) into n from docs where path = 'lsecret/L1';
-  if n = 1 then ok := ok + 1; out := out || E'\n✓ 15 bokad ryckare ser adress och portkod'; else bad := bad + 1; out := out || E'\n✗ 15 bokad ryckare ser inte lsecret'; end if;
+  if n = 1 then ok := ok + 1; out := out || E'\n✓ 15 bokad joxare ser adress och portkod'; else bad := bad + 1; out := out || E'\n✗ 15 bokad joxare ser inte lsecret'; end if;
   perform joxat_update('listings/L1', jsonb_build_object('status', 'arrived', 'codeStep', 1,
     'codeHashW', encode(extensions.digest('joxat:L1:5678', 'sha256'), 'hex')));
   select data into j from docs where path = 'listings/L1';
@@ -95,7 +99,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
   j := joxat_verify_code('L1', '5678');
   select data into j from docs where path = 'listings/L1';
-  if j->>'status' = 'verified' then ok := ok + 1; out := out || E'\n✓ 19 kunden verifierar ryckarens kod → verifierad'; else bad := bad + 1; out := out || E'\n✗ 19 status ' || coalesce(j->>'status', '?'); end if;
+  if j->>'status' = 'verified' then ok := ok + 1; out := out || E'\n✓ 19 kunden verifierar joxarens kod → verifierad'; else bad := bad + 1; out := out || E'\n✗ 19 status ' || coalesce(j->>'status', '?'); end if;
   begin
     insert into docs(path, data) values ('config/app', '{"x":1}');
     bad := bad + 1; out := out || E'\n✗ 20 vanlig användare skrev config';
@@ -104,7 +108,7 @@ begin
 
   -- admin
   perform set_config('request.jwt.claims', json_build_object('sub', ad, 'role', 'authenticated', 'email', 'aymad.ha74320@gmail.com')::text, true);
-  insert into docs(path, data) values ('config/app', '{"x":1}');
+  insert into docs(path, data) values ('config/app', '{"x":1}') on conflict (path) do update set data = excluded.data;
   ok := ok + 1; out := out || E'\n✓ 21 admin skriver inställningar';
   select count(*) into n from docs where path like 'data/users/%';
   if n = 0 then ok := ok + 1; out := out || E'\n✓ 22 privata användardata är dolda även för admin'; else bad := bad + 1; out := out || E'\n✗ 22 admin ser privata data'; end if;

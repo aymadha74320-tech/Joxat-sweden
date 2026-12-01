@@ -3,8 +3,8 @@ do $$
 declare
   ad uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   tk uuid := '66666666-6666-4666-8666-666666666666';   -- testkund
-  tr uuid := '77777777-7777-4777-8777-777777777777';   -- testryckare
-  rr uuid := '88888888-8888-4888-8888-888888888888';   -- riktig ryckare
+  tr uuid := '77777777-7777-4777-8777-777777777777';   -- testjoxare
+  rr uuid := '88888888-8888-4888-8888-888888888888';   -- riktig joxare
   out text := ''; ok int := 0; bad int := 0; n int; j jsonb; b boolean;
 begin
   insert into auth.users (id, email, email_confirmed_at, aud, role, instance_id) values
@@ -35,18 +35,18 @@ begin
   exception when others then ok := ok + 1; out := out || E'\n✓ 5 ogiltig e-postadress nekas'; end;
   perform set_config('request.jwt.claims', json_build_object('sub', tk, 'role', 'authenticated')::text, true);
   if joxat_am_tester() then ok := ok + 1; out := out || E'\n✓ 6 testkontot vet att det är testkonto'; else bad := bad + 1; out := out || E'\n✗ 6'; end if;
-  -- testjobb: testkund + testryckare
+  -- testjobb: testkund + testjoxare
   insert into docs(path, data) values ('listings/T1', jsonb_build_object('customerId', tk, 'status', 'open', 'workerId', null, 'dur', 1));
   perform joxat_update('listings/T1', jsonb_build_object('workerId', tr, 'status', 'booked', 'codeStep', 0));
   perform joxat_update('listings/T1', jsonb_build_object('status', 'verified', 'codeStep', 2));
   select data into j from docs where path = 'listings/T1';
   if (j->>'codeStep')::int = 2 then ok := ok + 1; out := out || E'\n✓ 7 testjobb: kodsteget kan hoppas över'; else bad := bad + 1; out := out || E'\n✗ 7 ' || j::text; end if;
-  -- blandat jobb: testkund + riktig ryckare
+  -- blandat jobb: testkund + riktig joxare
   insert into docs(path, data) values ('listings/T2', jsonb_build_object('customerId', tk, 'status', 'open', 'workerId', null, 'dur', 1));
   perform joxat_update('listings/T2', jsonb_build_object('workerId', rr, 'status', 'booked', 'codeStep', 0));
   perform joxat_update('listings/T2', jsonb_build_object('status', 'verified', 'codeStep', 2));
   select data into j from docs where path = 'listings/T2';
-  if (j->>'codeStep')::int = 0 then ok := ok + 1; out := out || E'\n✓ 8 jobb med riktig ryckare: genvägen nekas'; else bad := bad + 1; out := out || E'\n✗ 8 ' || j::text; end if;
+  if (j->>'codeStep')::int = 0 then ok := ok + 1; out := out || E'\n✓ 8 jobb med riktig joxare: genvägen nekas'; else bad := bad + 1; out := out || E'\n✗ 8 ' || j::text; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', rr, 'role', 'authenticated')::text, true);
   if not joxat_am_tester() then ok := ok + 1; out := out || E'\n✓ 9 riktigt konto är inte testkonto'; else bad := bad + 1; out := out || E'\n✗ 9'; end if;
   begin

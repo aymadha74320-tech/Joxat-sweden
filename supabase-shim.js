@@ -112,7 +112,7 @@
       async set(data) { must(await sb.from('docs').upsert({ path, data: clone(data) }, { onConflict: 'path' })); local(path, 'set', data); changed(path); },
       async update(data) { must(await sb.rpc('joxat_update', { p: path, patch: clone(data) })); changed(path); },
       async delete() { must(await sb.from('docs').delete().eq('path', path)); local(path, 'delete'); changed(path); },
-      // kort lås mot dubbelklick i samma flik; servern skyddar själva annonsen (bara kunden väljer ryckare)
+      // kort lås mot dubbelklick i samma flik; servern skyddar själva annonsen (bara kunden väljer joxare)
       async acquire() { if (locks.has(path)) return { acquired: false }; locks.add(path); setTimeout(() => locks.delete(path), 3000); return { acquired: true, release() { locks.delete(path); } }; },
       onSnapshot(next, onErr) {
         const s = sub(path, 'doc'); const f = () => next(snapDoc(path, s.cache.exists, s.cache.data));
@@ -190,7 +190,7 @@
         ${mode === 'login' ? '<button class="btn ghost" id="jx-forgot" type="button">Glömt lösenord?</button>' : ''}
       </form>
       ${reset ? '' : `<div class="newacc"><span>${reg || forgot ? 'Har du redan ett konto?' : '👋 Är du ny?'}</span><button class="btn" id="jx-switch" type="button">${reg || forgot ? 'Logga in' : 'Skapa konto'}</button></div>`}
-      <p class="mute small">Med samma konto kan du vara både kund och ryckare.</p>
+      <p class="mute small">Med samma konto kan du vara både kund och joxare.</p>
     </main></div>`;
     const g = document.getElementById('jx-google');
     if (g) g.onclick = async () => {
@@ -255,13 +255,13 @@
     const user = { id: async () => me.id, canEdit: async () => me.admin, isOwner: async () => me.admin, email: async () => me.email };
     const bucket = CFG.bucket || 'uploads';
     const assets = {
-      // scope: 'public' (profilbild, jobbild, chattbild), 'cv' (alla inloggade), 'private' (bara ägaren och admin)
+      // scope: 'public' (profilbild, jobbild, chattbild), 'cv' (alla inloggade), 'private' och 'id' (bara ägaren och admin)
       async upload(blob, opts) {
         const type = blob.type || 'application/octet-stream';
         const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'application/pdf': 'pdf' }[type] || 'bin';
         const scope = (opts && opts.scope) || 'public';
-        if (scope === 'cv' || scope === 'private') {
-          const name = me.id + '/' + (scope === 'cv' ? 'cv' : 'job') + '/' + rid() + '.' + ext;
+        if (scope === 'cv' || scope === 'private' || scope === 'id') {
+          const name = me.id + '/' + (scope === 'cv' ? 'cv' : scope === 'id' ? 'id' : 'job') + '/' + rid() + '.' + ext;
           must(await sb.storage.from('private').upload(name, blob, { contentType: type, upsert: false }));
           return { id: 'private:' + name };
         }
