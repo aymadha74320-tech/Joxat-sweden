@@ -139,6 +139,10 @@ function gateFor(x, role) {
   return null;
 }
 const mustPay = x => x.status === 'done' && x.customerId === S.uid && x.pay && !paidOf(x.id) && !(S.myReports || {})[x.id] && !!swishInfo();
+// Öppnar Swish-appen med mottagare, belopp och meddelande ifyllda och låsta (Swish egna länkformat).
+// Swish dokumenterar inte formatet officiellt; manuella uppgifter visas alltid som reserv.
+function swishLink(x) { const sw = swishInfo(); return `https://app.swish.nu/1/p/sw/?sw=${encodeURIComponent(sw.nr.replace(/\D/g, ''))}&amt=${encodeURIComponent(String(x.pay.price))}&cur=SEK&msg=${encodeURIComponent(x.pay.ref)}`; }
+function swishButton(x) { return `<a class="btn big swishbtn" href="${swishLink(x)}" target="_blank" rel="noopener" data-act="swishopen" data-id="${x.id}"><span class="sw-logo" aria-hidden="true"></span>Swisha ${kr(x.pay.price)}</a>`; }
 function swishSteps(x) { const sw = swishInfo(); const p = x.pay;
   return `<ol class="paysteps"><li>Öppna Swish-appen.</li><li>Swisha till <strong>${esc(sw.nr)}</strong> (${esc(sw.name)}) <button class="linkbtn" data-act="copy" data-text="${esc(sw.nr.replace(/\s/g, ''))}">kopiera</button></li><li>Belopp <strong>${p.price} kr</strong> <button class="linkbtn" data-act="copy" data-text="${p.price}">kopiera</button></li><li>Meddelande <strong>${esc(p.ref)}</strong> <button class="linkbtn" data-act="copy" data-text="${esc(p.ref)}">kopiera</button></li></ol>`; }
 function myGate() {
@@ -799,8 +803,11 @@ const OV = {
       <p class="mute small">Bilderna är privata för den som tar dem och visas inte för den andra parten.</p>${skipBtn(x, o.role)}</div></div></div>`;
     if (o.t === 'pay') return head('💰 Dags att betala') + `<div class="stack"><p>Jobbet <strong>${title}</strong> är klart. Swisha nu till Joxat för att avsluta bokningen.</p>
       <div class="card stack" style="text-align:center"><p class="mute small">Att betala</p><p class="bigamt">${kr(x.pay.price)}</p><p class="mute small">Fast pris för ${x.dur} h</p></div>
-      ${swishSteps(x)}<button class="btn pri big" data-act="payrep" data-id="${x.id}">✅ Jag har swishat</button>
-      <p class="mute small">Glöm inte meddelandet – det kopplar betalningen till din bokning. Joxat bekräftar när pengarna har kommit in. Problem med betalningen? Mejla ${esc(SUPPORT_EMAIL)}.</p>${skipBtn(x, o.role)}</div></div></div>`;
+      ${swishButton(x)}
+      <p class="mute small" style="text-align:center;margin-top:-4px">Swish öppnas med mottagare, belopp och meddelande ifyllda. Godkänn betalningen i Swish och kom sedan tillbaka hit.</p>
+      <button class="btn pri big" data-act="payrep" data-id="${x.id}">✅ Jag har swishat</button>
+      <details class="manual"><summary>Öppnas inte Swish? Swisha manuellt</summary>${swishSteps(x)}</details>
+      <p class="mute small">Meddelandet kopplar betalningen till din bokning. Joxat bekräftar när pengarna har kommit in. Problem med betalningen? Mejla ${esc(SUPPORT_EMAIL)}.</p>${skipBtn(x, o.role)}</div></div></div>`;
     if (o.t === 'decide') return head('Vill du godkänna avslut?') + `<div class="stack"><p>Joxaren vill avsluta <strong>${title}</strong>.</p>
       <button class="btn pri big" data-act="decide" data-id="${x.id}" data-v="yes">✅ JA – godkänn avslut</button><button class="btn big" data-act="decide" data-id="${x.id}" data-v="no">❌ NEJ – inte klart</button>
       <p class="mute small">${x.photoMode && x.photoMode !== 'none' ? 'Vid JA öppnas kameran för efter-bild enligt bildvalet.' : 'Vid JA avslutas jobbet.'} Vid NEJ fortsätter joxaren arbeta.</p>${skipBtn(x, o.role)}</div></div></div>`;
@@ -883,7 +890,7 @@ function payBlock(x, k) {
   const sw = swishInfo();
   return `<div class="card stack"><h3>💰 Att betala</h3><p class="bigamt">${kr(p.price)}</p><p class="mute small" style="margin-top:-6px">Fast pris för ${x.dur} h · betalas till Joxat med Swish</p>${brk}
    ${rep ? `<div class="note">⏳ Du angav ${fmtDT(rep.at)} att du har swishat. Joxat bekräftar när pengarna har kommit in – det syns här och i en notis.</div><button class="btn sm" data-act="payundo" data-id="${x.id}">Jag har inte swishat ändå</button>`
-    : sw ? `${swishSteps(x)}
+    : sw ? `${swishButton(x)}<details class="manual"><summary>Öppnas inte Swish? Swisha manuellt</summary>${swishSteps(x)}</details>
      <button class="btn pri big" data-act="payrep" data-id="${x.id}">✅ Jag har swishat</button>`
     : '<div class="note warn">Swish är inte konfigurerat ännu – appens administratör behöver lägga in Joxats Swish-nummer under Admin → Betalningar.</div>'}
    <button class="btn" disabled aria-describedby="cardwhy-${x.id}">💳 Betala med kort</button><p id="cardwhy-${x.id}" class="mute small">${HOSTED ? 'Kortbetalning kommer senare. Betala med Swish så länge.' : 'Kortbetalning kräver ett betalkonto (t.ex. Stripe) och en egen server, och kan inte köras inuti Claude. Betala med Swish så länge.'}</p></div>`;
@@ -1307,6 +1314,7 @@ const act = {
   arrived(d) { guard(async () => { const x = L(d.id); let code = (S.priv.codes || {})[x.id + '_joxare']; const patch = { status: 'arrived', arrivedAt: now() }; if (!code || !x.codeHashW) { code = code || rand4(); await privSet('codes', { [x.id + '_joxare']: code }); patch.codeHashW = await codeHash(x.id, code); } await setListing(x.id, patch); await notify(x.customerId, 'kund', `${pubName(S.d.workers[S.uid])} är framme. Visa din säkerhetskod.`, x.id); }); },
   loc(d) { toast('Hämtar position…'); shareLoc(d.id, true).catch(e => toast(dbErr(e))); },
   locc(d) { shareCustLoc(d.id); },
+  swishopen(d) { S.ui.swOpened = { ...(S.ui.swOpened || {}), [d.id]: now() }; },
   payrep(d) { guard(async () => { const x = L(d.id); if (!x || !x.pay || x.customerId !== S.uid) return; await doc(`payreports/${S.uid}/items/${x.id}`).set({ lid: x.id, amount: x.pay.price, ref: x.pay.ref, method: 'swish', at: now() }); toast('Tack! Joxat bekräftar betalningen när den kommit in.'); }); },
   payundo(d) { guard(async () => { await doc(`payreports/${S.uid}/items/${d.id}`).delete(); }); },
   apaid(d) { guard(async () => { const x = L(d.id); if (!x || !x.pay) return; if (S.d.paid[x.id]) return; await doc('paid/' + x.id).set({ lid: x.id, customerId: x.customerId, workerId: x.workerId, amount: x.pay.price, fee: x.pay.fee, payout: x.pay.payout, ref: x.pay.ref, method: 'swish', at: now(), by: S.uid }); await notify(x.customerId, 'kund', `Din betalning på ${kr(x.pay.price)} (${x.pay.ref}) är mottagen. Tack!`, x.id); await notify(x.workerId, 'joxare', `Kundens betalning är mottagen. ${kr(x.pay.payout)} läggs i din plånbok när jobbet är klart.`, x.id); toast('Betalningen är bekräftad'); }); },

@@ -1015,3 +1015,9 @@ body:has(#app[data-mode=dark]:is([data-app=portal],[data-app=kund])){background:
 :is(#app,#overlay-root)[data-mode=dark]:is([data-app=portal],[data-app=kund]) :is(.note,.trust,.waitcard:not(.ok),.idcard){background:color-mix(in srgb,#f2a46b 12%,rgb(44 36 29/.55))}
 :is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) :is(.note.warn){background:color-mix(in srgb,var(--warn) 14%,rgb(255 250 243/.55))}
 :is(#app,#overlay-root):is([data-app=portal],[data-app=kund]) :is(.note.bad){background:color-mix(in srgb,var(--bad) 12%,rgb(255 250 243/.55))}
+/* Swish-knapp: Swish egna färger, öppnar appen */
+.btn.swishbtn{background:linear-gradient(135deg,#ff4f2e 0%,#e3007d 55%,#7b2ad6 100%)!important;color:#fff!important;border:0!important;font-size:18px;text-decoration:none;box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 12px 26px -10px rgb(227 0 125/.6)!important}
+.sw-logo{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 22%,transparent 23%),conic-gradient(from 200deg,#fff6 0 25%,#fff 25% 55%,#fff6 55% 100%);box-shadow:inset 0 0 0 3px rgb(255 255 255/.85)}
+details.manual{border-radius:18px;padding:10px 14px;background:color-mix(in srgb,var(--pri) 6%,transparent)}
+details.manual summary{cursor:pointer;font-weight:650;font-size:14.5px}
+details.manual[open] summary{margin-bottom:8px}
