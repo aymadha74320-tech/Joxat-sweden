@@ -63,6 +63,12 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     if (!chk.l || 'address' in chk.l || 'instr' in chk.l) throw new Error('adress ligger kvar i annonsen ' + JSON.stringify(chk.l));
     if (!chk.s || !/Storgatan/.test(chk.s.address)) throw new Error('privat dokument saknar adress ' + JSON.stringify(chk.s));
   });
+  await step('kunden redigerar annonsen innan någon visat intresse', async () => {
+    await A.click('[data-act=ledit]'); await A.waitForSelector('form[data-form=nl3] >> text=Spara ändringar');
+    await A.fill('form[data-form=nl3] [name=desc]', 'Gräsmattan behöver klippas, både fram och bak.'); await A.click('form[data-form=nl3] button.pri');
+    await A.waitForSelector('.sheet >> text=både fram och bak', { timeout: 10000 }); await A.click('.sheet [data-act=close], .sheet .x, .sheet button[aria-label=Stäng]').catch(() => A.keyboard.press('Escape'));
+    await A.goto(BASE + 'kund'); await A.waitForSelector('.lcard.pending'); await A.waitForTimeout(600); await A.screenshot({ path: '/tmp/s-pending.png' });
+  });
   await step('joxare skapar konto med foto och CV (uppladdning)', async () => {
     await signup(B, 'elias@x.se', 'joxare22');
     await B.click('a[data-r=joxare] >> text=Bli joxare'); await B.waitForSelector('form[data-form=regJoxare]'); if (new URL(B.url()).pathname !== '/joxare') throw new Error('fel adress ' + B.url());
@@ -95,7 +101,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   });
   await step('bokad joxare ser adressen, på väg och framme', async () => {
     await B.goto(BASE + 'joxare/schema'); await B.reload(); await B.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await B.waitForSelector('text=Storgatan', { timeout: 10000 }); await B.waitForSelector('.bookcard'); await (await B.$('.bookcard')).scrollIntoViewIfNeeded(); await B.screenshot({ path: '/tmp/s-bookcard.png' });
-    await B.click('[data-act=onway]'); await B.waitForSelector('[data-act=arrived]'); await B.click('[data-act=arrived]'); await B.waitForSelector('form[data-form=code]');
+    await B.click('[data-act=onway]'); await B.waitForSelector('[data-act=arrived]'); await B.click('[data-act=arrived]'); await B.waitForSelector('form[data-form=code]'); await A.goto(BASE + 'kund'); await A.waitForSelector('.lcard .stepper'); await A.screenshot({ path: '/tmp/s-stepper.png' });
   });
   await step('säkerhetskoder kontrolleras på servern', async () => {
     await A.goto(BASE + 'kund'); await A.reload(); await A.click('.card.tap >> text=Klippa gräs'); await A.waitForSelector('.codebox'); const kcode = (await A.textContent('.codebox')).trim();

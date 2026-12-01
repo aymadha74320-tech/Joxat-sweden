@@ -1144,3 +1144,53 @@ details.manual[open] summary{margin-bottom:8px}
 .radar-sub{color:var(--ink);opacity:.75;font-weight:500}
 .radarbox.on .radar-sub{opacity:1;font-weight:600}
 @media (prefers-reduced-motion:reduce){.radarbox .radar .core{animation:none!important}}
+
+/* ---------- Kundens annonskort: ljus som går runt, steg, timer ---------- */
+@property --lc{syntax:'<angle>';inherits:false;initial-value:0deg}
+.lcard.pending{position:relative;isolation:isolate}
+.lcard.pending::before{content:"";position:absolute;inset:-1.5px;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:1;
+  background:conic-gradient(from var(--lc),transparent 0 300deg,color-mix(in srgb,var(--or) 0%,transparent) 300deg,var(--or) 345deg,#ffd2a6 355deg,transparent 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:lcspin 3.4s linear infinite}
+@keyframes lcspin{to{--lc:360deg}}
+.intpill{background:var(--or)!important;color:#fff!important}
+.stepper{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:12px}
+.stepper .st{display:grid;gap:5px;justify-items:center;text-align:center}
+.stepper .st i{display:block;width:100%;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.stepper .st.done i{background:var(--or)}
+.stepper .st.cur i{background:linear-gradient(90deg,var(--or) 50%,color-mix(in srgb,var(--or) 35%,transparent));background-size:200% 100%;animation:stepflow 1.6s linear infinite}
+.stepper .st small{font-size:11px;color:var(--mute);font-weight:500;line-height:1.15}
+.stepper .st.cur small{color:var(--ink);font-weight:700}
+.stepper .st.done small{color:var(--ink)}
+@keyframes stepflow{from{background-position:100% 0}to{background-position:0 0}}
+.ctimer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--or) 10%,transparent);font-size:14px;color:var(--ink)}
+.ctimer b{font-family:var(--dfont);font-variant-numeric:tabular-nums;font-size:18px;font-weight:750;color:var(--or-txt)}
+.livedot{width:8px;height:8px;border-radius:50%;background:var(--or);box-shadow:0 0 0 0 rgb(240 122 30/.6);animation:nowpulse 1.6s ease-out infinite}
+.cardmap{margin-top:12px}
+
+/* ---------- Karta i Apple Kartor-stil ---------- */
+.amap .mwrap{position:relative;border-radius:18px;overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent)}
+.amap svg{max-width:none;width:100%}
+.amap .mbg{fill:#f2efe9}
+.amap .mgrid{fill:none;stroke:#e4dfd6;stroke-width:1}
+.amap .macc{fill:rgb(240 122 30/.12);stroke:rgb(240 122 30/.35);stroke-width:1}
+.amap .mtrail{stroke:var(--or);stroke-width:4;opacity:.55}
+.amap .mline{stroke:#8a8178;stroke-width:1.5;stroke-dasharray:2 5;stroke-linecap:round;opacity:.8}
+.amap .mdot .core{fill:var(--or);stroke:#fff;stroke-width:3.5;filter:drop-shadow(0 1px 2px rgb(0 0 0/.35))}
+.amap .mdot .halo{fill:rgb(240 122 30/.25);transform-origin:center;transform-box:fill-box;animation:mhalo 2s ease-out infinite}
+.amap .mpin path{fill:#e8463a;stroke:#fff;stroke-width:2;filter:drop-shadow(0 2px 2px rgb(0 0 0/.3))}
+.amap .mpin .mem{font-size:11px}
+.amap .mname{font-size:11px;font-weight:650;fill:#2a2420;font-family:var(--font);paint-order:stroke;stroke:#f2efe9;stroke-width:3.5px}
+.amap .mscale path{fill:none;stroke:#5d554e;stroke-width:1.5}.amap .mscale text{font-size:10px;fill:#5d554e;font-family:var(--font);font-weight:600}
+.amap .mcompass circle{fill:rgb(255 255 255/.92);stroke:rgb(0 0 0/.08)}.amap .mcompass text{font-size:11px;font-weight:800;fill:#e8463a;font-family:var(--font)}
+.mchip{position:absolute;left:10px;top:10px;z-index:1;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:12.5px;color:#2a2420;
+  background:rgb(255 255 255/.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 2px 8px -2px rgb(0 0 0/.2)}
+.mchip-dot{width:8px;height:8px;border-radius:50%;background:var(--or)}
+@keyframes mhalo{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.6);opacity:0}}
+:is(#app,#overlay-root)[data-mode=dark] .amap .mbg,#app[data-app=joxare]:not([data-mode=light]) .amap .mbg,#overlay-root[data-app=joxare]:not([data-mode=light]) .amap .mbg{fill:#24221f}
+:is(#app,#overlay-root)[data-mode=dark] .amap .mgrid,#app[data-app=joxare]:not([data-mode=light]) .amap .mgrid,#overlay-root[data-app=joxare]:not([data-mode=light]) .amap .mgrid{stroke:#302d29}
+:is(#app,#overlay-root)[data-mode=dark] .amap .mname,#overlay-root[data-app=joxare]:not([data-mode=light]) .amap .mname{fill:#f2ede6;stroke:#24221f}
+:is(#app,#overlay-root)[data-mode=dark] .amap :is(.mscale path),#overlay-root[data-app=joxare]:not([data-mode=light]) .amap .mscale path{stroke:#bdb4aa}
+:is(#app,#overlay-root)[data-mode=dark] .amap .mscale text{fill:#bdb4aa}
+:is(#app,#overlay-root)[data-mode=dark] .mchip{background:rgb(40 37 34/.86);color:#f2ede6}
+@media (prefers-reduced-motion:reduce){.lcard.pending::before,.stepper .st.cur i,.livedot,.amap .mdot .halo{animation:none}}
