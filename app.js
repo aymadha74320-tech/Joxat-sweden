@@ -81,7 +81,7 @@ const catOf = id => CATS.find(c => c.id === id) || CATS[CATS.length - 1];
 const PHOTO = { both: 'Båda tar bilder', delegate: 'Bara ryckaren tar bilder', none: 'Inga bilder (äldre bokning)' };
 const PHOTO_CHOICES = ['both', 'delegate'];
 const PHOTO_DESC = { both: 'Du och ryckaren tar varsin bild före och efter jobbet.', delegate: 'Ryckaren tar bilder före och efter. Du behöver inte göra något.', none: 'Bokningen gjordes innan bilder blev obligatoriska.' };
-const photoLabel = m => m ? PHOTO[m] : 'Väljs av kunden när koderna är verifierade';
+const photoLabel = m => m ? PHOTO[m] : 'Före och efter – kunden väljer vem som tar dem på plats';
 const STATUS = { open: 'Väntar på val', booked: 'Bokad', onway: 'På väg', arrived: 'Väntar på koder', verified: 'Koder verifierade', started: 'Jobbet pågår', awaiting: 'Väntar på kund', after: 'Efter-bild krävs', approved: 'Godkänd', done: 'Godkänt & klart', cancelled: 'Avbokad' };
 const ACTIVE = ['booked', 'onway', 'arrived', 'verified', 'started', 'awaiting', 'after', 'approved'];
 const LIVE = ['onway', 'arrived', 'verified', 'started', 'awaiting', 'after', 'approved'];
@@ -819,14 +819,17 @@ function jobSheet(o) {
   const role = myRole(x); if (!role) return sheet('Bokning', '<div class="empty">Du är inte deltagare i den här bokningen.</div>');
   const c = catOf(x.cat); const k = role === 'kund'; const w = S.d.workers[x.workerId]; const cu = S.d.customers[x.customerId];
   const other = k ? w : cu; const t = now(); let parts = [];
-  parts.push(`<div class="row between"><span class="pill ${x.status === 'cancelled' ? 'bad' : x.status === 'done' ? 'ok' : ''}">${STATUS[x.status]}</span><span class="mute small">${x.when === 'now' ? 'Så snart som möjligt' : fmtDT(x.startAt)} · ${x.dur} h</span></div>`);
+  // Huvud: bild, rubrik och status – så man direkt ser vilket jobb det gäller
+  parts.push(`<div class="jobhead">${x.img ? `<img class="jobimg" src="${blob(x.img)}" alt="Bild på jobbet">` : `<div class="jobem" aria-hidden="true">${c.em}</div>`}
+   <div><h3>${esc(x.tpl || c.name)}</h3><div class="row" style="gap:8px;flex-wrap:wrap"><span class="pill ${x.status === 'cancelled' ? 'bad' : x.status === 'done' ? 'ok' : ''}">${STATUS[x.status]}</span><span class="mute small">${x.when === 'now' ? 'Så snart som möjligt' : fmtDT(x.startAt)} · ca ${x.dur} h</span></div></div></div>`);
   if (x.status === 'open' && k) {
     const n = S.interests.filter(i => i.listingId === x.id && ['interested', 'waitlist'].includes(i.state)).length;
-    parts.push(`<div class="card stack"><p>${n ? `<strong>${n}</strong> ryckare har visat intresse.` : 'Ingen har visat intresse än.'}</p><button class="btn pri big" data-act="ov" data-type="choose" data-id="${x.id}" ${n ? '' : 'disabled'}>Välj ryckare</button></div>`);
+    parts.push(n ? `<div class="waitcard ok"><span class="em" aria-hidden="true">🙋</span><div class="grow"><strong>${n === 1 ? 'En ryckare vill ta jobbet' : n + ' ryckare vill ta jobbet'}</strong><span class="mute small">Titta på profilerna och välj den du vill ha.</span></div></div><button class="btn pri big" data-act="ov" data-type="choose" data-id="${x.id}">Välj ryckare</button>`
+      : `<div class="waitcard"><span class="em" aria-hidden="true">⏳</span><div class="grow"><strong>Väntar på ryckare</strong><span class="mute small">Ingen har visat intresse än. Du får en notis så fort någon vill ta jobbet.</span></div></div>`);
   }
   if (other && x.status !== 'open') parts.push(`<button class="card tap" data-act="ov" data-type="${k ? 'worker' : 'customer'}" data-id="${esc(k ? x.workerId : x.customerId)}"><div class="row">${avatar(other)}<div class="grow"><strong>${esc(pubName(other))}</strong><p class="mute small">${k ? esc(w.school) + ' · ' + workerRate(x.workerId).rate + ' kr/h' : 'Kund'}</p></div></div></button>`);
-  parts.push(`<div class="card stack">${x.img ? `<img class="jobimg" src="${blob(x.img)}" alt="Bild på jobbet">` : ''}<h3>${c.em} ${esc(x.tpl || c.name)}</h3><p>${esc(x.desc)}</p>${x.follow ? `<p class="mute small">${esc(c.q)} ${esc(x.follow)}</p>` : ''}
-   <dl class="kv"><dt>Adress</dt><dd>${k || x.status !== 'open' ? esc(x.address) : 'Växjö'}</dd>${x.instr ? `<dt>Instruktioner</dt><dd>${esc(x.instr)}</dd>` : ''}<dt>Foton</dt><dd>${esc(photoLabel(x.photoMode))}</dd>${x.pay ? `<dt>Pris</dt><dd>${kr(x.pay.price)} · ${paidOf(x.id) ? '✅ betalt' : 'ej betalt än'}</dd>` : ''}</dl></div>`);
+  parts.push(`<div class="card stack"><h3 class="sub">Om jobbet</h3><p>${esc(x.desc)}</p>${x.follow ? `<p class="mute small">${esc(c.q)} <strong>${esc(x.follow)}</strong></p>` : ''}
+   <dl class="kv"><dt>Var</dt><dd>${k || x.status !== 'open' ? esc(x.address) : 'Växjö (exakt adress visas när du blivit vald)'}</dd><dt>När</dt><dd>${x.when === 'now' ? 'Så snart som möjligt' : fmtDT(x.startAt)}</dd><dt>Hur länge</dt><dd>ca ${x.dur} h</dd>${x.instr ? `<dt>Så kommer man in</dt><dd>${esc(x.instr)}</dd>` : ''}<dt>Bilder</dt><dd>${esc(photoLabel(x.photoMode))}</dd>${x.pay ? `<dt>Pris</dt><dd>${kr(x.pay.price)} · ${paidOf(x.id) ? '✅ betalt' : 'ej betalt än'}</dd>` : ''}</dl></div>`);
   { const pb = payBlock(x, k); if (pb) parts.push(pb); }
   // status actions – a guided flow with locks
   if (x.status === 'booked' || x.status === 'onway') {
@@ -851,12 +854,12 @@ function jobSheet(o) {
   if (x.workerId && x.status !== 'open') parts.push(chatBlock(x, role));
   // cancel / noshow / complaint
   const foot = [];
-  if (['open', 'booked', 'onway'].includes(x.status)) foot.push(`<button class="btn bad sm" data-act="ov" data-type="cancel" data-id="${x.id}">${x.status === 'open' ? 'Ta bort annons' : 'Avboka'}</button>`);
-  if (k && ['booked', 'onway'].includes(x.status) && t > (x.when === 'now' ? (x.bookedAt || 0) + 90 * 60e3 : x.startAt + 30 * 60e3)) foot.push(`<button class="btn bad sm" data-act="noshow" data-id="${x.id}">Ryckaren kom inte</button>`);
-  if (!k && x.status === 'arrived' && t > (x.arrivedAt || 0) + 15 * 60e3) foot.push(`<button class="btn bad sm" data-act="noshow" data-id="${x.id}">Kunden är inte på plats</button>`);
-  if (x.status !== 'open') foot.push(`<button class="btn sm" data-act="ov" data-type="ticket" data-kind="complaint" data-lid="${x.id}">Rapportera problem</button>`);
-  if (foot.length) parts.push(`<div class="row">${foot.join('')}</div>`);
-  return sheet(k ? 'Din bokning' : 'Ditt jobb', `<div class="stack">${parts.join('')}</div>`);
+  if (['open', 'booked', 'onway'].includes(x.status)) foot.push(`<button class="btn bad big outline" data-act="ov" data-type="cancel" data-id="${x.id}">${x.status === 'open' ? '🗑️ Ta bort annonsen' : 'Avboka'}</button>`);
+  if (k && ['booked', 'onway'].includes(x.status) && t > (x.when === 'now' ? (x.bookedAt || 0) + 90 * 60e3 : x.startAt + 30 * 60e3)) foot.push(`<button class="btn bad big outline" data-act="noshow" data-id="${x.id}">Ryckaren kom inte</button>`);
+  if (!k && x.status === 'arrived' && t > (x.arrivedAt || 0) + 15 * 60e3) foot.push(`<button class="btn bad big outline" data-act="noshow" data-id="${x.id}">Kunden är inte på plats</button>`);
+  if (x.status !== 'open') foot.push(`<button class="btn big" data-act="ov" data-type="ticket" data-kind="complaint" data-lid="${x.id}">Rapportera ett problem</button>`);
+  if (foot.length) parts.push(`<div class="stack foot">${foot.join('')}</div>`);
+  return sheet(k ? (x.status === 'open' ? 'Din annons' : 'Din bokning') : 'Ditt jobb', `<div class="stack">${parts.join('')}</div>`);
 }
 function startBlock(x) {
   if (!x.photoMode) return 'Kunden väljer bildregler först.';

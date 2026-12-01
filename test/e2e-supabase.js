@@ -84,7 +84,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await B.click('[data-act=interest]'); await B.waitForSelector('text=Du har visat intresse');
   });
   await step('kunden väljer ryckaren', async () => {
-    await A.goto(BASE + 'kund'); await A.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await A.click('.sheet >> text=Välj ryckare'); await A.waitForSelector('.swcard[data-swipe=pick]', { timeout: 15000 }); await A.click('.round.yes'); await A.waitForSelector('.sheet >> text=Din bokning');
+    await A.goto(BASE + 'kund'); await A.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await A.waitForSelector('.waitcard'); await A.waitForTimeout(400); await A.screenshot({ path: '/tmp/s-jobsheet.png' }); await A.click('.sheet >> text=Välj ryckare'); await A.waitForSelector('.swcard[data-swipe=pick]', { timeout: 15000 }); await A.click('.round.yes'); await A.waitForSelector('.sheet >> text=Din bokning');
   });
   await step('bokad ryckare ser adressen, på väg och framme', async () => {
     await B.goto(BASE + 'ryckare/schema'); await B.reload(); await B.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await B.waitForSelector('text=Storgatan', { timeout: 10000 }); await B.waitForSelector('.bookcard'); await (await B.$('.bookcard')).scrollIntoViewIfNeeded(); await B.screenshot({ path: '/tmp/s-bookcard.png' });

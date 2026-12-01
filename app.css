@@ -883,3 +883,15 @@ label.f .hint,div.f .hint{display:block}
 #overlay-root .sheet-h{margin:0 -16px;padding-left:16px;padding-right:16px;border-radius:24px 24px 0 0}
 #overlay-root:not([data-app=ryckare]) .sheet-h{background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 #overlay-root .sheet.full .sheet-h{border-radius:28px 28px 0 0}
+/* Bokningsarket */
+.jobhead{display:flex;flex-direction:column;gap:12px}
+.jobhead h3{font-size:22px;margin:0 0 6px;line-height:1.2}
+.jobhead .jobimg{max-height:220px}
+.jobem{display:grid;place-items:center;height:120px;border-radius:22px;background:var(--pri-soft);font-size:56px}
+.waitcard{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:22px;background:var(--pri-soft)}
+.waitcard.ok{background:color-mix(in srgb,var(--ok) 16%,var(--card))}
+.waitcard .em{font-size:28px;line-height:1.1}
+.waitcard .grow{display:flex;flex-direction:column;gap:2px}
+h3.sub{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0}
+.btn.outline{background:transparent;border:1.5px solid color-mix(in srgb,var(--bad) 45%,var(--line))}
+.stack.foot{margin-top:6px}
