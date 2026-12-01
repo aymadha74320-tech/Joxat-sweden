@@ -796,3 +796,90 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:var(--p
 .bookcard .amt,.bigamt{font-variant-numeric:tabular-nums}
 .bigamt{margin:0;font-family:var(--dfont);font-size:clamp(34px,8vw,44px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
 @media(prefers-reduced-motion:reduce){.chip:active{transform:none}}
+
+/* ---------- Runt överallt: inga vassa hörn (ID-selektorer så de vinner över tema-reglerna) ---------- */
+:where(#app,#overlay-root)[data-app]{--r:22px}
+:is(#app,#overlay-root) :is(.card,.empty,.planbtn,.trust,.door){border-radius:22px}
+:is(#app,#overlay-root) .cat{border-radius:22px}
+:is(#app,#overlay-root) .btn,:is(#app,#overlay-root) .btn.sm,:is(#app,#overlay-root) .btn.big{border-radius:999px}
+:is(#app,#overlay-root) .iconbtn{border-radius:50%}
+:is(#app,#overlay-root) :is(input.i,select.i){border-radius:16px}
+:is(#app,#overlay-root) textarea.i{border-radius:18px}
+:is(#app,#overlay-root) .seg{border-radius:999px}
+:is(#app,#overlay-root) .seg button{border-radius:999px}
+:is(#app,#overlay-root) .note{border-radius:18px}
+:is(#app,#overlay-root) :is(.svclist,.codebox,.bookcard){border-radius:20px}
+:is(#app,#overlay-root) :is(.jobimg,.planimg){border-radius:20px}
+:is(#app,#overlay-root) :is(img.thumb,.msg img){border-radius:16px}
+:is(#app,#overlay-root) .msg{border-radius:20px}
+:is(#app,#overlay-root) .steps i{border-radius:999px}
+:is(#app,#overlay-root) .scroll{border-radius:18px}
+:is(#app,#overlay-root) code{border-radius:8px}
+:is(#app,#overlay-root) .badge{border-radius:999px}
+
+/* Uppladdningsruta: hela bredden, rund, tydlig */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:150px;padding:18px;border:2px dashed color-mix(in srgb,var(--pri) 45%,var(--line));border-radius:24px;background:var(--pri-soft);text-align:center;cursor:pointer;font-weight:650}
+.drop .em{font-size:34px;line-height:1}
+.drop:focus-within{outline:2px solid var(--pri);outline-offset:3px}
+.drop.need{border-color:var(--bad)}
+.imgpick{position:relative;border-radius:24px;overflow:hidden}
+.imgpick img{width:100%;max-height:260px;object-fit:cover;display:block}
+.imgpick .btn{position:absolute;right:10px;bottom:10px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.req{color:var(--bad);font-weight:700}
+.fq{font-weight:650;font-size:15px}
+
+/* ---------- Ark: suddig, låst bakgrund. Helsidesark för tjänster ---------- */
+html.ovlock,html.ovlock body{overflow:hidden}
+.ov{background:rgb(10 12 20/.32);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);animation:ovIn .22s ease-out}
+.sheet{animation:sheetIn .32s cubic-bezier(.32,.72,0,1)}
+.sheet.full{min-height:94vh;min-height:94dvh;max-height:94dvh;border-radius:28px 28px 0 0}
+@media(min-width:700px){.sheet.full{min-height:88vh;max-height:88vh;border-radius:28px}}
+.sheet-h .backbtn{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px 0 8px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:650;cursor:pointer}
+.sheet-h .backbtn svg{width:20px;height:20px}
+.sheet-h .grab{position:absolute;left:50%;top:6px;width:38px;height:5px;margin-left:-19px;border-radius:999px;background:var(--line)}
+@keyframes ovIn{from{opacity:0}}
+@keyframes sheetIn{from{transform:translateY(40px);opacity:.6}}
+@media(prefers-reduced-motion:reduce){.ov,.sheet{animation:none}}
+@media(prefers-reduced-transparency:reduce){.ov{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgb(10 12 20/.6)}}
+
+/* ---------- Utkast ---------- */
+.draft{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;border:1px dashed color-mix(in srgb,var(--pri) 40%,var(--line));background:var(--card)}
+.draft .em{font-size:26px}
+.draft .grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.draft .grow strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- Kalender och tidshjul i Apple-stil ---------- */
+.cal{border-radius:24px;background:var(--card);border:1px solid var(--line);padding:14px 12px 12px;box-shadow:var(--sh)}
+.cal-h{display:flex;align-items:center;justify-content:space-between;padding:0 4px 8px}
+.cal-h strong{font-size:17px;font-weight:700;text-transform:capitalize}
+.cal-h .nav{display:flex;gap:6px}
+.cal-h button{width:40px;height:40px;border-radius:50%;border:0;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;cursor:pointer;font-size:20px;font-weight:700}
+.cal-h button[disabled]{opacity:.35;cursor:default}
+.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.cal-w span{font-size:12px;font-weight:600;color:var(--mute);padding:4px 0;text-transform:uppercase}
+.cal-g button,.cal-g span{justify-self:center;width:42px;height:42px;border-radius:50%;border:0;background:none;color:var(--ink);font:inherit;font-size:17px;font-variant-numeric:tabular-nums;cursor:pointer;display:grid;place-items:center;margin:1px 0}
+.cal-g button:hover{background:var(--pri-soft)}
+.cal-g button.today{color:var(--pri);font-weight:700}
+.cal-g button[aria-pressed=true]{background:var(--pri);color:var(--pri-ink,#fff);font-weight:700}
+.cal-g button[disabled]{color:var(--mute);opacity:.4;cursor:default;background:none}
+.cal-t{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:12px 6px 0;border-top:1px solid var(--line)}
+.cal-t>span{font-weight:650}
+.wheels{position:relative;display:flex;gap:2px;height:200px;border-radius:20px;background:var(--pri-soft);padding:0 6px;width:150px}
+.wheels::before{content:"";position:absolute;left:6px;right:6px;top:80px;height:40px;border-radius:12px;background:var(--card);box-shadow:var(--sh);pointer-events:none}
+.wheels::after{content:":";position:absolute;left:50%;top:80px;line-height:40px;transform:translateX(-50%);font-weight:700;font-size:20px;pointer-events:none}
+.wheel{position:relative;flex:1;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wheel::-webkit-scrollbar{display:none}
+.wheel .pad{height:80px}
+.wheel button{display:block;width:100%;height:40px;scroll-snap-align:center;border:0;background:none;color:var(--ink);font:inherit;font-size:21px;font-variant-numeric:tabular-nums;cursor:pointer}
+.wheel button[aria-selected=true]{font-weight:700}
+.calsum{margin:10px 2px 0;font-weight:650}
+.calsum.bad{color:var(--bad)}
+div.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+div.f .hint{font-weight:400;color:var(--mute);font-size:13px}
+label.f .hint,div.f .hint{display:block}
+/* Arket ska vara tydligt ovanpå den suddiga bakgrunden */
+.sheet.full{background:color-mix(in srgb,var(--bg) 96%,transparent)}
+/* Arkets rubrikrad följer arkets runda hörn i stället för att bli en fyrkant */
+#overlay-root .sheet-h{margin:0 -16px;padding-left:16px;padding-right:16px;border-radius:24px 24px 0 0}
+#overlay-root:not([data-app=ryckare]) .sheet-h{background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#overlay-root .sheet.full .sheet-h{border-radius:28px 28px 0 0}

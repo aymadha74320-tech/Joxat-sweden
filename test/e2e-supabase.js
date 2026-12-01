@@ -51,9 +51,13 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await A.click('form[data-form=regKund] button.pri'); await A.waitForSelector('text=Hej Anna!'); await A.screenshot({ path: '/tmp/s-02-khome.png', fullPage: true });
   });
   await step('kund lägger upp jobb (adress hamnar i privat dokument)', async () => {
-    await A.click('[data-act=newcat][data-cat=tradgard]'); await A.click('.cat[data-act=svcpick] >> text=Klippa gräs');
+    await A.click('[data-act=newcat][data-cat=tradgard]'); await A.waitForSelector('.sheet.full'); await A.waitForTimeout(500); await A.screenshot({ path: '/tmp/s-svc.png' }); await A.click('.cat[data-act=svcpick] >> text=Klippa gräs'); await A.waitForSelector('form[data-form=svcDesc]'); await A.waitForTimeout(500); await A.screenshot({ path: '/tmp/s-svcdesc.png' });
     await A.fill('form[data-form=svcDesc] [name=desc]', 'Gräsmattan behöver klippas.'); await A.click('form[data-form=svcDesc] button.pri'); await A.waitForSelector('form[data-form=nl3]');
-    await A.fill('[name=dur]', '2'); await A.click('form[data-form=nl3] button.pri'); await A.waitForSelector('.sheet >> text=Ingen har visat intresse');
+    await A.fill('[name=dur]', '2'); await A.click('form[data-form=nl3] button.pri'); await A.waitForSelector('form[data-form=nl3] .err >> text=bild på jobbet');
+    await A.setInputFiles('[data-change=nlimg]', '/tmp/p.png'); await A.waitForSelector('.imgpick img');
+    await A.click('[data-act=nlwhen][data-v=scheduled]'); await A.waitForSelector('.cal .wheel'); await A.screenshot({ path: '/tmp/s-new-cal.png', fullPage: true });
+    await A.click('[data-act=draftsave]'); await A.waitForSelector('.draft >> text=Klippa gräs'); await A.click('[data-act=draftopen]'); await A.waitForSelector('form[data-form=nl3] .imgpick img');
+    await A.click('[data-act=nlwhen][data-v=now]'); await A.click('form[data-form=nl3] button.pri'); await A.waitForSelector('.sheet >> text=Ingen har visat intresse');
     const chk = await A.evaluate(async () => { const sel = b => fetch('/fake/select', { method: 'POST', body: JSON.stringify(b) }).then(r => r.json());
       const l = await sel({ parent: 'listings' }); const s = await sel({ parent: 'lsecret' }); return { l: l[0] && l[0].data, s: s[0] && s[0].data }; });
     if (!chk.l || 'address' in chk.l || 'instr' in chk.l) throw new Error('adress ligger kvar i annonsen ' + JSON.stringify(chk.l));
