@@ -96,3 +96,7 @@ Logga in som admin och gå till **Admin → Inställningar → Importera data**.
 - Aktivera Google och sätt Site URL i Supabase (se ovan). Det görs i Supabases panel.
 - Statusflödet (på väg, framme, klar) sätts fortfarande av klienten. Servern skyddar kund, ryckare, pris och koder, men inte varje statusövergång.
 - `SKIP_EMAIL` i `app.js` används bara i Claude-versionen. I webbversionen styrs genvägen av testkontona.
+
+## E-postmallar (Supabase Auth)
+
+`supabase/templates/` innehåller svenska mejl i Joxats stil: `confirm-signup.html`, `reset-password.html`, `magic-link.html`, `change-email.html`. Klistra in dem i Supabase under **Authentication → Emails → Templates** (en mall per flik). Föreslagna ämnesrader: "Bekräfta ditt Joxat-konto", "Återställ ditt lösenord", "Din inloggningslänk till Joxat", "Bekräfta din nya e-postadress".

@@ -366,12 +366,19 @@ function kundView(r) {
 }
 const myListings = () => S.listings.filter(x => x.customerId === S.uid).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 function lateWarn(uid) { const n = events(uid, 'cancel'); return n >= 2 ? `<div class="note warn">Du har ${n} sena avbokningar. Upprepade sena avbokningar kan leda till att kontot spärras.</div>` : ''; }
+// Förslag efter säsong: vinter = snö först, sommar = trädgård först
+const POPULAR = () => { const m = new Date().getMonth(); const winter = m >= 10 || m <= 2; return (winter ? [['sno', 'Skotta snö']] : [['tradgard', 'Klippa gräs']]).concat([['arenden', 'Handla mat'], ['arenden', 'Hämta paket'], ['teknik', 'Hjälp med mobilen'], ['djur', 'Rasta hund'], ['bara', 'Bära möbler'], ['stad', 'Dammsuga & torka']]); };
+const HOW_STEPS = [['Lägg upp sysslan', 'Välj tjänst, tid och ungefär hur lång tid det tar.'], ['Ryckare visar intresse', 'Granskade studenter i Växjö som är online ser jobbet.'], ['Välj och chatta', 'Jämför profiler och betyg. Priset låses när du väljer.'], ['Koder vid dörren', 'Ni matar in varandras fyrsiffriga koder när ryckaren kommer.'], ['Godkänn och betala', 'Godkänn jobbet, swisha till Joxat och lämna ett betyg.']];
+const TRUST = [['🪪', 'Granskade ryckare', 'Joxat kontrollerar ID, skola och CV innan en ryckare får synas.'], ['🔢', 'Koder vid ankomst', 'Jobbet startar först när ni har bekräftat varandras koder.'], ['🔒', 'Fast pris', 'Priset låses när du väljer ryckare – inga överraskningar.'], ['⭐', 'Betyg åt båda håll', 'Kund och ryckare betygsätter varandra efter varje jobb.']];
 function kHome() {
   const me = S.d.customers[S.uid]; const live = myListings().filter(isNowJob).sort((a, b) => (a.startAt || 0) - (b.startAt || 0));
   return `<div class="stack"><h1>Hej ${esc(me.firstName)}!</h1><p class="mute">Vad behöver du hjälp med? Välj en tjänst.</p>
   ${live.length ? `<div class="sec" style="margin-top:4px"><h2>⚡ Pågående just nu</h2><div class="stack">${live.map(listingCard).join('')}</div></div>` : ''}
   ${lateWarn(S.uid)}
   <div class="sec"><h2>🧰 Tjänster</h2><div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}"><span class="em" aria-hidden="true">${c.em}</span>${c.name}<span class="small mute">${c.tpl.length ? c.tpl.length + ' val + övrigt' : 'Beskriv själv'}</span></button>`).join('')}</div></div>
+  <div class="sec"><h2>🔥 Vanligt just nu</h2><div class="chips">${POPULAR().map(([c, t]) => `<button class="chip" data-act="svcpick" data-cat="${c}" data-tpl="${esc(t)}"><span aria-hidden="true">${tplEm(catOf(c), t)}</span>${esc(t)}</button>`).join('')}</div></div>
+  ${myListings().length ? '' : `<div class="sec"><h2>Så funkar det</h2><ol class="howto">${HOW_STEPS.map(([h, b]) => `<li><strong>${h}</strong><span class="mute small">${b}</span></li>`).join('')}</ol></div>`}
+  <div class="trust"><h2>🛡️ Tryggt med Joxat</h2><ul>${TRUST.map(([e, h, b]) => `<li><span class="em" aria-hidden="true">${e}</span><div><strong>${h}</strong><span class="mute small">${b}</span></div></li>`).join('')}</ul></div>
   <p class="mute small">Schemalagda bokningar hittar du under Schema.</p></div>`;
 }
 function dayGroups(items) {
@@ -744,12 +751,12 @@ function payBlock(x, k) {
   if (paid) return `<div class="card stack"><h3>💰 Betalning</h3><p>✅ <strong>Betalning mottagen</strong> – ${kr(paid.amount)} den ${fmtD(paid.at)}.</p>${brk}</div>`;
   if (x.status === 'cancelled') return rep ? `<div class="note warn small">Du angav att du har swishat ${kr(p.price)} för en avbokad bokning. Kontakta kundtjänst (${esc(SUPPORT_EMAIL)}) med referens ${esc(p.ref)} för återbetalning.</div>` : '';
   const sw = swishInfo();
-  return `<div class="card stack"><h3>💰 Betala ${kr(p.price)}</h3>${brk}
+  return `<div class="card stack"><h3>💰 Att betala</h3><p class="bigamt">${kr(p.price)}</p><p class="mute small" style="margin-top:-6px">Fast pris för ${x.dur} h · betalas till Joxat med Swish</p>${brk}
    ${rep ? `<div class="note">⏳ Du angav ${fmtDT(rep.at)} att du har swishat. Joxat bekräftar när pengarna har kommit in – det syns här och i en notis.</div><button class="btn sm" data-act="payundo" data-id="${x.id}">Jag har inte swishat ändå</button>`
     : sw ? `<ol class="paysteps"><li>Öppna Swish-appen.</li><li>Swisha till <strong>${esc(sw.nr)}</strong> (${esc(sw.name)}) <button class="linkbtn" data-act="copy" data-text="${esc(sw.nr.replace(/\s/g, ''))}">kopiera</button></li><li>Belopp <strong>${p.price} kr</strong> <button class="linkbtn" data-act="copy" data-text="${p.price}">kopiera</button></li><li>Meddelande <strong>${esc(p.ref)}</strong> <button class="linkbtn" data-act="copy" data-text="${esc(p.ref)}">kopiera</button></li></ol>
      <button class="btn pri big" data-act="payrep" data-id="${x.id}">✅ Jag har swishat</button>`
     : '<div class="note warn">Swish är inte konfigurerat ännu – appens administratör behöver lägga in Joxats Swish-nummer under Admin → Betalningar.</div>'}
-   <button class="btn" disabled aria-describedby="cardwhy-${x.id}">💳 Betala med kort</button><p id="cardwhy-${x.id}" class="mute small">Kortbetalning kräver ett betalkonto (t.ex. Stripe) och en egen server, och kan inte köras inuti Claude. Betala med Swish så länge.</p></div>`;
+   <button class="btn" disabled aria-describedby="cardwhy-${x.id}">💳 Betala med kort</button><p id="cardwhy-${x.id}" class="mute small">${HOSTED ? 'Kortbetalning kommer senare. Betala med Swish så länge.' : 'Kortbetalning kräver ett betalkonto (t.ex. Stripe) och en egen server, och kan inte köras inuti Claude. Betala med Swish så länge.'}</p></div>`;
 }
 
 /* ---------- booking sheet (both roles) ---------- */
@@ -870,9 +877,14 @@ function codeBlock(x, k) {
   return s + '</div>';
 }
 const QUICK = { kund: ['Välkommen!', 'Ringer på dörren?', 'Nyckeln ligger under mattan', 'Tack så mycket!'], ryckare: ['Jag är på väg!', 'Framme om 5 min', 'Jag står utanför', 'Klart – kolla gärna!'] };
+// Bokningen överst i chatten, så samtal och avtal syns på samma ställe
+function bookingCard(x, role) {
+  const c = catOf(x.cat); const paid = x.pay && paidOf(x.id); const live = LIVE.includes(x.status);
+  return `<div class="bookcard${live ? ' live' : ''}"><span class="em" aria-hidden="true">${c.em}</span><div class="grow"><strong>${esc(x.tpl || c.name)}</strong><span class="small mute">${x.startAt ? fmtDT(x.startAt) : 'Så snart som möjligt'} · ${x.dur} h</span></div><div class="end">${x.pay ? `<strong class="amt">${kr(role === 'ryckare' ? x.pay.price - x.pay.fee : x.pay.price)}</strong><span class="small ${paid ? 'okc' : 'mute'}">${role === 'ryckare' ? 'din del av ' + kr(x.pay.price) : paid ? 'Betalt' : 'Ej betalt'}</span>` : ''}<span class="pill${live ? ' ok' : ''}">${live ? '● ' : ''}${STATUS[x.status]}</span></div></div>`;
+}
 function chatBlock(x, role) {
   const live = !['done', 'cancelled'].includes(x.status);
-  return `<div class="card stack"><h3>Chatt</h3><div class="chat" id="chatlist">${chatMsgs(x.id)}</div>
+  return `<div class="card stack"><h3>Chatt</h3>${bookingCard(x, role)}<div class="chat" id="chatlist">${chatMsgs(x.id)}</div>
    ${live ? `<div class="quick">${QUICK[role].map(q => `<button data-act="quick" data-id="${x.id}" data-text="${esc(q)}">${esc(q)}</button>`).join('')}</div>
    <form class="row" data-form="chat" data-id="${x.id}"><input class="i grow" name="text" maxlength="1000" placeholder="Skriv ett meddelande" aria-label="Meddelande" autocomplete="off"><label class="iconbtn" aria-label="Skicka bild">📷<input type="file" accept="image/*" data-change="chatimg" data-id="${x.id}" hidden></label><button class="btn pri">Skicka</button></form>` : '<p class="mute small">Chatten är stängd.</p>'}</div>`;
 }

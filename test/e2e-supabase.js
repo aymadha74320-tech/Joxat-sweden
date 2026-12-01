@@ -48,7 +48,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await signup(A, 'anna@x.se', 'hemligt12');
     if (!/\/kund$/.test(new URL(A.url()).pathname)) throw new Error('hamnade inte automatiskt på /kund: ' + A.url()); await A.waitForSelector('form[data-form=regKund]'); if (await A.locator('[name=pw]').count()) throw new Error('lösenordsfält visas');
     await A.fill('[name=firstName]', 'Anna'); await A.fill('[name=lastName]', 'Berg'); await A.fill('[name=address]', 'Storgatan 5, 352 31 Växjö'); await A.fill('[name=phone]', '070-123 45 67'); await A.check('[name=terms]');
-    await A.click('form[data-form=regKund] button.pri'); await A.waitForSelector('text=Hej Anna!'); await A.screenshot({ path: '/tmp/s-02-khome.png' });
+    await A.click('form[data-form=regKund] button.pri'); await A.waitForSelector('text=Hej Anna!'); await A.screenshot({ path: '/tmp/s-02-khome.png', fullPage: true });
   });
   await step('kund lägger upp jobb (adress hamnar i privat dokument)', async () => {
     await A.click('[data-act=newcat][data-cat=tradgard]'); await A.click('.cat[data-act=svcpick] >> text=Klippa gräs');
@@ -83,7 +83,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await A.goto(BASE + 'kund'); await A.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await A.click('.sheet >> text=Välj ryckare'); await A.waitForSelector('.swcard[data-swipe=pick]', { timeout: 15000 }); await A.click('.round.yes'); await A.waitForSelector('.sheet >> text=Din bokning');
   });
   await step('bokad ryckare ser adressen, på väg och framme', async () => {
-    await B.goto(BASE + 'ryckare/schema'); await B.reload(); await B.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await B.waitForSelector('text=Storgatan', { timeout: 10000 });
+    await B.goto(BASE + 'ryckare/schema'); await B.reload(); await B.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await B.waitForSelector('text=Storgatan', { timeout: 10000 }); await B.waitForSelector('.bookcard'); await (await B.$('.bookcard')).scrollIntoViewIfNeeded(); await B.screenshot({ path: '/tmp/s-bookcard.png' });
     await B.click('[data-act=onway]'); await B.waitForSelector('[data-act=arrived]'); await B.click('[data-act=arrived]'); await B.waitForSelector('form[data-form=code]');
   });
   await step('säkerhetskoder kontrolleras på servern', async () => {
@@ -95,7 +95,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await B.fill('input.code', kcode); await B.click('form[data-form=code] button'); await B.waitForSelector('.codebox', { timeout: 10000 });
     const wcode = (await B.textContent('.codebox')).trim();
     await A.waitForSelector('form[data-form=code]', { timeout: 10000 }); await A.fill('input.code', wcode); await A.click('form[data-form=code] button');
-    await A.waitForSelector('text=Välj bildregler', { timeout: 10000 }); await A.screenshot({ path: '/tmp/s-03-verified.png' }); await A.click('[data-act=setphoto][data-v=both]'); await A.waitForSelector('text=Välj bildregler', { state: 'hidden', timeout: 10000 });
+    await A.waitForSelector('text=Välj bildregler', { timeout: 10000 }); await A.screenshot({ path: '/tmp/s-03-verified.png', fullPage: true }); await A.click('[data-act=setphoto][data-v=both]'); await A.waitForSelector('text=Välj bildregler', { state: 'hidden', timeout: 10000 });
   });
   await step('admin får adminpanelen', async () => {
     await signup(C, 'admin@joxat.test', 'admin1234'); await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
