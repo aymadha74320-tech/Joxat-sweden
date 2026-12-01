@@ -58,6 +58,7 @@ Allt skydd ligger i databasen, inte i webbläsaren:
 | `20261130005406_joxat_import.sql` | Import från Claude-versionen, med konton som kopplas via e-post |
 | `20261130010001_joxat_test_accounts.sql` | Testkonton som admin hanterar själv |
 | `20261201181229_joxat_rename_joxare.sql` | Byter "ryckare" till "joxare" i databasfunktionerna (äldre omdömen godkänns fortfarande) |
+| `20261201182455_joxat_id_verification_files.sql` | Privat mapp för ID-bilder (bara joxaren och admin kan se dem) |
 
 Alla fem är körda i Supabase-projektet Joxat (`nkdbfssulryhhuiihfff`).
 

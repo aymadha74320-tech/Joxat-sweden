@@ -27,7 +27,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   const signup = async (P, email, pw) => {
     await P.goto(BASE); await P.waitForSelector('#jx-auth'); await P.click('#jx-switch');
     await P.fill('#jx-auth [name=email]', email); await P.fill('#jx-auth [name=pw]', pw); await P.fill('#jx-auth [name=pw2]', pw); await P.click('#jx-auth button.pri');
-    await P.waitForSelector('#app form[data-form=regKund]');
+    await P.waitForSelector('.start-choice.k'); await P.screenshot({ path: '/tmp/s-start.png' }); await P.click('.start-choice.k'); await P.waitForSelector('#app form[data-form=regKund]');
   };
 
   await step('inloggningssida med logga och Google-knapp', async () => {
@@ -76,6 +76,13 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await B.goto(BASE + 'joxare/profile'); await B.reload(); await B.waitForSelector('a.hint >> text=Visa nuvarande');
     await B.waitForFunction(() => /signed=1/.test(document.querySelector('a.hint').getAttribute('href')), null, { timeout: 5000 });
   });
+  await step('joxaren skickar in ID-bilder', async () => {
+    await B.goto(BASE + 'joxare/profile'); await B.waitForSelector('[data-k=idFront]', { state: 'attached' });
+    await B.setInputFiles('[data-k=idFront]', '/tmp/p.png'); await B.waitForSelector('.idsteps li.done');
+    await B.setInputFiles('[data-k=idSelfie]', '/tmp/p.png'); await B.waitForSelector('[data-act=idsend]:not([disabled])');
+    await B.screenshot({ path: '/tmp/s-id.png', fullPage: true });
+    await B.click('[data-act=idsend]'); await B.waitForSelector('text=Vi granskar ditt ID');
+  });
   await step('joxaren ser jobbet i realtid men inte adressen', async () => {
     await B.goto(BASE + 'joxare'); await B.waitForSelector('.online'); await B.click('.online .switch');
     await B.click('[data-act=rmode][data-v=list]').catch(() => {});
@@ -104,6 +111,10 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   await step('admin får adminpanelen', async () => {
     await signup(C, 'admin@joxat.test', 'admin1234'); await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
   });
+  await step('admin godkänner joxarens ID', async () => {
+    await C.click('[data-act=atab][data-v=verif]'); await C.click('[data-act=apnr]'); await C.waitForSelector('.idreview img');
+    await C.click('[data-act=aidok]'); await B.goto(BASE + 'joxare/profile'); await B.waitForSelector('text=Din identitet är verifierad', { timeout: 30000 });
+  });
   await step('admin lägger till och tar bort testkonton', async () => {
     await C.click('[data-act=atab][data-v=cfg]'); await C.waitForSelector('#tst-h');
     await C.fill('form[data-form=testerAdd] [name=email]', 'tester@x.se'); await C.click('form[data-form=testerAdd] button.pri');
@@ -115,7 +126,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await B.reload(); await B.waitForFunction(() => window.JOXAT_HOSTED && window.JOXAT_HOSTED.tester === true, null, { timeout: 10000 });
     await A.reload(); await A.waitForFunction(() => window.JOXAT_HOSTED && window.JOXAT_HOSTED.tester === false, null, { timeout: 10000 });
   });
-  await step('ingen startsida: roten skickar till rätt roll och djuplänkar fungerar', async () => {
+  await step('startsida för nya, en profil går direkt rätt och djuplänkar fungerar', async () => {
     await B.goto(BASE); await B.waitForFunction(() => location.pathname === '/joxare', null, { timeout: 10000 });
     await A.goto(BASE); await A.waitForFunction(() => location.pathname === '/kund', null, { timeout: 10000 });
     if (await A.locator('.door').count()) throw new Error('startsidan visas fortfarande');
@@ -142,7 +153,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     const D = await mkCtx('ny'); await signup(D, 'ny@x.se', 'hemligt34');
     await D.waitForSelector('text=Inloggad som ny@x.se'); D.on('dialog', d => d.accept()); await D.click('[data-act=logout]'); await D.waitForSelector('#jx-auth');
     await D.reload(); await D.waitForSelector('#jx-auth');   // utloggad även efter omladdning
-    await D.fill('#jx-auth [name=email]', 'ny@x.se'); await D.fill('#jx-auth [name=pw]', 'hemligt34'); await D.click('#jx-auth button.pri'); await D.waitForSelector('form[data-form=regKund]');
+    await D.fill('#jx-auth [name=email]', 'ny@x.se'); await D.fill('#jx-auth [name=pw]', 'hemligt34'); await D.click('#jx-auth button.pri'); await D.waitForSelector('.start-choice.k');
   });
   console.log(failed ? `FEL: ${failed} steg` : 'ALLA STEG OK');
   console.log('JS-FEL:', errors.length ? errors : 'inga');

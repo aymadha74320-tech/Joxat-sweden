@@ -255,13 +255,13 @@
     const user = { id: async () => me.id, canEdit: async () => me.admin, isOwner: async () => me.admin, email: async () => me.email };
     const bucket = CFG.bucket || 'uploads';
     const assets = {
-      // scope: 'public' (profilbild, jobbild, chattbild), 'cv' (alla inloggade), 'private' (bara ägaren och admin)
+      // scope: 'public' (profilbild, jobbild, chattbild), 'cv' (alla inloggade), 'private' och 'id' (bara ägaren och admin)
       async upload(blob, opts) {
         const type = blob.type || 'application/octet-stream';
         const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'application/pdf': 'pdf' }[type] || 'bin';
         const scope = (opts && opts.scope) || 'public';
-        if (scope === 'cv' || scope === 'private') {
-          const name = me.id + '/' + (scope === 'cv' ? 'cv' : 'job') + '/' + rid() + '.' + ext;
+        if (scope === 'cv' || scope === 'private' || scope === 'id') {
+          const name = me.id + '/' + (scope === 'cv' ? 'cv' : scope === 'id' ? 'id' : 'job') + '/' + rid() + '.' + ext;
           must(await sb.storage.from('private').upload(name, blob, { contentType: type, upsert: false }));
           return { id: 'private:' + name };
         }

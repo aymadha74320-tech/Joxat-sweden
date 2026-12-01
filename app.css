@@ -902,3 +902,50 @@ h3.sub{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--
 [data-app=joxare] .segopt:has(input:checked){background:var(--pri);color:#fff}
 .segopt:has(input:focus-visible){outline:2px solid var(--pri);outline-offset:2px}
 .lvl:has(input[value=gy]:checked) .sch-uni,.lvl:has(input[value=uni]:checked) .sch-gy{display:none}
+
+/* ---------- Startsida ---------- */
+.start{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:32px 20px;background:var(--bg)}
+.start-in{width:100%;max-width:420px;display:flex;flex-direction:column;gap:22px;text-align:center}
+.start-brand{display:flex;align-items:center;justify-content:center;gap:10px;font-family:var(--dfont);font-weight:800;font-size:22px}
+.start h1{font-size:clamp(30px,8vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.start-choices{display:flex;flex-direction:column;gap:12px}
+.start-choice{display:flex;align-items:center;gap:14px;padding:18px 18px 18px 16px;border-radius:26px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);color:var(--ink);text-decoration:none;text-align:left;transition:transform .12s ease-out}
+.start-choice:active{transform:scale(.98)}
+.start-choice:hover{border-color:color-mix(in srgb,var(--pri) 45%,var(--line))}
+.start-choice .em{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--pri-soft);font-size:26px;flex:none}
+.start-choice.j .em{background:color-mix(in srgb,#F5821F 18%,var(--card))}
+.start-choice .t{flex:1;display:flex;flex-direction:column;gap:2px}
+.start-choice strong{font-size:19px}
+.start-choice .t span{color:var(--mute);font-size:14.5px}
+.start-choice .go{font-size:28px;color:var(--mute);line-height:1}
+.start-foot{color:var(--mute);font-size:14px;margin:0}
+@media(prefers-reduced-motion:reduce){.start-choice{transition:none}}
+/* Inställningar: rader i iOS-stil */
+.setlist{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.setrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;text-decoration:none;cursor:pointer;width:100%}
+.setrow:last-child{border-bottom:0}
+.setrow:hover,.setrow:focus-visible{background:var(--pri-soft);outline:none}
+.setrow:active{background:color-mix(in srgb,var(--pri) 14%,var(--card))}
+.setrow .em{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--pri-soft);font-size:18px;flex:none}
+.setrow .t{flex:1;display:flex;flex-direction:column;min-width:0}
+.setrow .t strong{font-weight:650}
+.setrow .t span{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setrow .go{font-size:24px;color:var(--mute);line-height:1}
+[data-app=joxare] .setlist{background:rgb(0 0 0/.18);border-color:rgb(255 255 255/.1)}
+[data-app=joxare] .setrow{border-color:rgb(255 255 255/.08)}
+/* ID-verifiering */
+.idcard{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:22px;background:var(--pri-soft)}
+.idcard.ok{background:color-mix(in srgb,var(--ok) 16%,var(--card))}
+.idcard.wait{background:color-mix(in srgb,var(--warn) 14%,var(--card))}
+.idcard .em{font-size:28px;line-height:1.1}.idcard .grow{display:flex;flex-direction:column;gap:2px}
+.idsteps{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.idsteps li{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start}
+.idsteps .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--pri-soft);color:var(--pri);font-weight:800}
+.idsteps li.done .n{background:var(--ok);color:#fff}
+.idsteps .grow{display:flex;flex-direction:column;gap:6px}
+.drop.small{min-height:96px;font-size:14px}
+.idthumb{position:relative;border-radius:18px;overflow:hidden;max-width:260px}
+.idthumb img{width:100%;max-height:170px;object-fit:cover;display:block}
+.idthumb .btn{position:absolute;right:8px;bottom:8px}
+.idreview{display:flex;gap:8px;margin-top:8px}
+.idreview img{width:120px;height:84px;object-fit:cover;border-radius:12px;border:1px solid var(--gl,var(--line))}
