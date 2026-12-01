@@ -141,10 +141,18 @@ function gateFor(x, role) {
 const mustPay = x => x.status === 'done' && x.customerId === S.uid && x.pay && !paidOf(x.id) && !(S.myReports || {})[x.id] && !!swishInfo();
 // Öppnar Swish-appen med mottagare, belopp och meddelande ifyllda och låsta (Swish egna länkformat).
 // Swish dokumenterar inte formatet officiellt; manuella uppgifter visas alltid som reserv.
-function swishLink(x) { const sw = swishInfo(); return `https://app.swish.nu/1/p/sw/?sw=${encodeURIComponent(sw.nr.replace(/\D/g, ''))}&amt=${encodeURIComponent(String(x.pay.price))}&cur=SEK&msg=${encodeURIComponent(x.pay.ref)}`; }
+// Meddelandet i Swish: "Joxat (Elias N.) 280 kr JX1A2B3C". Swish tillåter max 50 tecken och bara
+// bokstäver, siffror, mellanslag och :;.,?!()- – referensen sist kopplar betalningen till bokningen.
+function swishMsg(x) {
+  const clean = t => String(t || '').replace(/[^0-9A-Za-zÅÄÖåäöÉéÜü :;.,?!()\-]/g, '').replace(/\s+/g, ' ').trim();
+  const tail = ` ${x.pay.price} kr ${x.pay.ref}`; const name = clean(pubName(S.d.workers[x.workerId]) || 'joxare');
+  let head = `Joxat (${name})`; if ((head + tail).length > 50) head = `Joxat (${name.slice(0, Math.max(1, 50 - tail.length - 8))})`;
+  return (head + tail).slice(0, 50);
+}
+function swishLink(x) { const sw = swishInfo(); return `https://app.swish.nu/1/p/sw/?sw=${encodeURIComponent(sw.nr.replace(/\D/g, ''))}&amt=${encodeURIComponent(String(x.pay.price))}&cur=SEK&msg=${encodeURIComponent(swishMsg(x))}`; }
 function swishButton(x) { return `<a class="btn big swishbtn" href="${swishLink(x)}" target="_blank" rel="noopener" data-act="swishopen" data-id="${x.id}"><span class="sw-logo" aria-hidden="true"></span>Swisha ${kr(x.pay.price)}</a>`; }
 function swishSteps(x) { const sw = swishInfo(); const p = x.pay;
-  return `<ol class="paysteps"><li>Öppna Swish-appen.</li><li>Swisha till <strong>${esc(sw.nr)}</strong> (${esc(sw.name)}) <button class="linkbtn" data-act="copy" data-text="${esc(sw.nr.replace(/\s/g, ''))}">kopiera</button></li><li>Belopp <strong>${p.price} kr</strong> <button class="linkbtn" data-act="copy" data-text="${p.price}">kopiera</button></li><li>Meddelande <strong>${esc(p.ref)}</strong> <button class="linkbtn" data-act="copy" data-text="${esc(p.ref)}">kopiera</button></li></ol>`; }
+  return `<ol class="paysteps"><li>Öppna Swish-appen.</li><li>Swisha till <strong>${esc(sw.nr)}</strong> (${esc(sw.name)}) <button class="linkbtn" data-act="copy" data-text="${esc(sw.nr.replace(/\s/g, ''))}">kopiera</button></li><li>Belopp <strong>${p.price} kr</strong> <button class="linkbtn" data-act="copy" data-text="${p.price}">kopiera</button></li><li>Meddelande <strong>${esc(swishMsg(x))}</strong> <button class="linkbtn" data-act="copy" data-text="${esc(swishMsg(x))}">kopiera</button></li></ol>`; }
 function myGate() {
   const app = appOf(route()); if ((app !== 'kund' && app !== 'joxare') || route().endsWith('-login') || !S.ready || !S.uid || !sess(app)) return null;
   if (!(app === 'kund' ? S.d.customers[S.uid] : S.d.workers[S.uid])) return null;
