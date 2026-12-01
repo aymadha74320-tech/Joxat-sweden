@@ -140,7 +140,7 @@ async function upload(file, kinds, scope) {
   const ok = kinds === 'image' ? /^image\/(png|jpe?g|webp|gif)$/.test(file.type) : file.type === 'application/pdf';
   if (!ok) throw { msg: kinds === 'image' ? 'Välj en bild (JPG, PNG eller WebP).' : 'CV måste vara en PDF.' };
   // webbversionen: CV och jobbfoton sparas privat (scope), övriga bilder publikt
-  const r = await S.assets.upload(file, { scope: scope || (kinds === 'pdf' ? 'cv' : 'public') }); return r.id;
+  const r = HOSTED ? await S.assets.upload(file, { scope: scope || (kinds === 'pdf' ? 'cv' : 'public') }) : await S.assets.upload(file); return r.id;
 }
 async function setListing(lid, patch, ev) {
   const x = L(lid); const body = { ...patch };
