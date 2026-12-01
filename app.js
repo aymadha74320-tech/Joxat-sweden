@@ -134,8 +134,13 @@ function gateFor(x, role) {
   if (x.status === 'verified' && needPhoto(x, role) && !hasPh(x, 'before', role)) return { t: 'camera', kind: 'before' };
   if (x.status === 'awaiting' && role === 'kund') return { t: 'decide' };
   if (x.status === 'after' && needPhoto(x, role) && !hasPh(x, 'after', role)) return { t: 'camera', kind: 'after' };
+  // När jobbet är helt klart måste kunden swisha innan appen går att använda vidare
+  if (role === 'kund' && mustPay(x)) return { t: 'pay' };
   return null;
 }
+const mustPay = x => x.status === 'done' && x.customerId === S.uid && x.pay && !paidOf(x.id) && !(S.myReports || {})[x.id] && !!swishInfo();
+function swishSteps(x) { const sw = swishInfo(); const p = x.pay;
+  return `<ol class="paysteps"><li>Öppna Swish-appen.</li><li>Swisha till <strong>${esc(sw.nr)}</strong> (${esc(sw.name)}) <button class="linkbtn" data-act="copy" data-text="${esc(sw.nr.replace(/\s/g, ''))}">kopiera</button></li><li>Belopp <strong>${p.price} kr</strong> <button class="linkbtn" data-act="copy" data-text="${p.price}">kopiera</button></li><li>Meddelande <strong>${esc(p.ref)}</strong> <button class="linkbtn" data-act="copy" data-text="${esc(p.ref)}">kopiera</button></li></ol>`; }
 function myGate() {
   const app = appOf(route()); if ((app !== 'kund' && app !== 'joxare') || route().endsWith('-login') || !S.ready || !S.uid || !sess(app)) return null;
   if (!(app === 'kund' ? S.d.customers[S.uid] : S.d.workers[S.uid])) return null;
@@ -792,6 +797,10 @@ const OV = {
     if (o.t === 'choice') return head('Välj bildregler') + `<div class="stack"><p>Koderna är verifierade ✅ för <strong>${title}</strong>. Välj hur jobbet ska dokumenteras innan det startar.</p>
       ${PHOTO_CHOICES.map(m => `<button class="card tap choice" data-act="setphoto" data-id="${x.id}" data-v="${m}"><strong>${m === 'both' ? '👥' : '🧑‍🔧'} ${PHOTO[m]}</strong><p class="mute small">${PHOTO_DESC[m]}</p></button>`).join('')}
       <p class="mute small">Bilderna är privata för den som tar dem och visas inte för den andra parten.</p>${skipBtn(x, o.role)}</div></div></div>`;
+    if (o.t === 'pay') return head('💰 Dags att betala') + `<div class="stack"><p>Jobbet <strong>${title}</strong> är klart. Swisha nu till Joxat för att avsluta bokningen.</p>
+      <div class="card stack" style="text-align:center"><p class="mute small">Att betala</p><p class="bigamt">${kr(x.pay.price)}</p><p class="mute small">Fast pris för ${x.dur} h</p></div>
+      ${swishSteps(x)}<button class="btn pri big" data-act="payrep" data-id="${x.id}">✅ Jag har swishat</button>
+      <p class="mute small">Glöm inte meddelandet – det kopplar betalningen till din bokning. Joxat bekräftar när pengarna har kommit in. Problem med betalningen? Mejla ${esc(SUPPORT_EMAIL)}.</p>${skipBtn(x, o.role)}</div></div></div>`;
     if (o.t === 'decide') return head('Vill du godkänna avslut?') + `<div class="stack"><p>Joxaren vill avsluta <strong>${title}</strong>.</p>
       <button class="btn pri big" data-act="decide" data-id="${x.id}" data-v="yes">✅ JA – godkänn avslut</button><button class="btn big" data-act="decide" data-id="${x.id}" data-v="no">❌ NEJ – inte klart</button>
       <p class="mute small">${x.photoMode && x.photoMode !== 'none' ? 'Vid JA öppnas kameran för efter-bild enligt bildvalet.' : 'Vid JA avslutas jobbet.'} Vid NEJ fortsätter joxaren arbeta.</p>${skipBtn(x, o.role)}</div></div></div>`;
@@ -869,11 +878,12 @@ function payBlock(x, k) {
   const brk = `<dl class="kv"><dt>Pris</dt><dd><strong>${kr(p.price)}</strong> <span class="mute small">(${p.rate} kr/h × ${x.dur} h)</span></dd><dt>Plattformsavgift ${Math.round(COMMISSION * 100)} %</dt><dd>${kr(p.fee)}</dd><dt>Till joxaren</dt><dd>${kr(p.payout)}</dd><dt>Referens</dt><dd><code>${esc(p.ref)}</code></dd></dl>`;
   if (!k) return `<div class="card stack"><h3>💰 Betalning</h3>${brk}<p class="small">${paid ? '✅ Kundens betalning är mottagen av Joxat.' : '⏳ Väntar på att kundens betalning bekräftas.'} ${x.status === 'done' && paid ? `<strong>${kr(paid.payout)} är tillagt i din plånbok.</strong>` : `${kr(p.payout)} läggs i din plånbok när jobbet är klart och betalningen bekräftad.`}</p></div>`;
   if (paid) return `<div class="card stack"><h3>💰 Betalning</h3><p>✅ <strong>Betalning mottagen</strong> – ${kr(paid.amount)} den ${fmtD(paid.at)}.</p>${brk}</div>`;
+  if (x.status !== 'done' && x.status !== 'cancelled' && !rep) return `<div class="card stack"><h3>💰 Betalning</h3><p class="bigamt">${kr(p.price)}</p><p class="mute small" style="margin-top:-6px">Fast pris för ${x.dur} h. <strong>Du swishar när jobbet är helt klart</strong> – då får du en betalningsförfrågan här i appen.</p>${brk}</div>`;
   if (x.status === 'cancelled') return rep ? `<div class="note warn small">Du angav att du har swishat ${kr(p.price)} för en avbokad bokning. Kontakta kundtjänst (${esc(SUPPORT_EMAIL)}) med referens ${esc(p.ref)} för återbetalning.</div>` : '';
   const sw = swishInfo();
   return `<div class="card stack"><h3>💰 Att betala</h3><p class="bigamt">${kr(p.price)}</p><p class="mute small" style="margin-top:-6px">Fast pris för ${x.dur} h · betalas till Joxat med Swish</p>${brk}
    ${rep ? `<div class="note">⏳ Du angav ${fmtDT(rep.at)} att du har swishat. Joxat bekräftar när pengarna har kommit in – det syns här och i en notis.</div><button class="btn sm" data-act="payundo" data-id="${x.id}">Jag har inte swishat ändå</button>`
-    : sw ? `<ol class="paysteps"><li>Öppna Swish-appen.</li><li>Swisha till <strong>${esc(sw.nr)}</strong> (${esc(sw.name)}) <button class="linkbtn" data-act="copy" data-text="${esc(sw.nr.replace(/\s/g, ''))}">kopiera</button></li><li>Belopp <strong>${p.price} kr</strong> <button class="linkbtn" data-act="copy" data-text="${p.price}">kopiera</button></li><li>Meddelande <strong>${esc(p.ref)}</strong> <button class="linkbtn" data-act="copy" data-text="${esc(p.ref)}">kopiera</button></li></ol>
+    : sw ? `${swishSteps(x)}
      <button class="btn pri big" data-act="payrep" data-id="${x.id}">✅ Jag har swishat</button>`
     : '<div class="note warn">Swish är inte konfigurerat ännu – appens administratör behöver lägga in Joxats Swish-nummer under Admin → Betalningar.</div>'}
    <button class="btn" disabled aria-describedby="cardwhy-${x.id}">💳 Betala med kort</button><p id="cardwhy-${x.id}" class="mute small">${HOSTED ? 'Kortbetalning kommer senare. Betala med Swish så länge.' : 'Kortbetalning kräver ett betalkonto (t.ex. Stripe) och en egen server, och kan inte köras inuti Claude. Betala med Swish så länge.'}</p></div>`;
@@ -1349,7 +1359,8 @@ function saveNl() { const f = $('form[data-form=nl3]') || $('form[data-form=nl2]
 async function cprivSet(patch) { const next = { ...(S.cpriv || {}), ...patch }; S.cpriv = next; await doc('cprivate/' + S.uid).set(next); }
 async function finishJob(x) {
   await setListing(x.id, { status: 'done', doneAt: now(), approvedAt: x.approvedAt || now(), loc: null, locC: null, trail: [] }, { kind: 'done', by: S.uid });
-  await notify(x.customerId === S.uid ? x.workerId : x.customerId, x.customerId === S.uid ? 'joxare' : 'kund', 'Jobbet är godkänt och klart. Tack!', x.id);
+  if (x.customerId === S.uid) await notify(x.workerId, 'joxare', 'Jobbet är godkänt och klart. Tack!', x.id);
+  else await notify(x.customerId, 'kund', x.pay ? `Jobbet är klart! Swisha ${kr(x.pay.price)} till Joxat – öppna appen för betalningsuppgifterna.` : 'Jobbet är godkänt och klart. Tack!', x.id);
 }
 /* ---------- camera: in-app capture, private storage ---------- */
 async function startCam() {
@@ -1516,6 +1527,7 @@ const forms = {
   async nl3(fd) {
     saveNl(); const n = S.ui.nl; const err = m => { S.ui.err.nl = m; render(true); };
     if (!(n.desc || '').trim()) return err('Skriv en beskrivning.');
+    if (myListings().some(mustPay)) return err('Du behöver swisha för ditt senaste jobb innan du kan lägga upp ett nytt.');
     if (S.assets && !n.img) return err('Lägg till en bild på jobbet. Den hjälper joxaren att förstå vad som ska göras.');
     if ((n.address || '').trim().length < 5) return err('Skriv adressen där jobbet ska göras.');
     const dur = +n.dur; if (!(dur >= 1 && dur <= 8)) return err('Uppskattad tid måste vara minst 1 och högst 8 timmar.');

@@ -149,6 +149,14 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   await step('inloggningen finns kvar efter omladdning', async () => {
     await A.reload(); await A.waitForFunction(() => !document.getElementById('jx-auth') && /Joxat|Hej/.test(document.getElementById('app').textContent) && !document.querySelector('#app .boot'), null, { timeout: 10000 });
   });
+  await step('kunden måste swisha när jobbet är klart', async () => {
+    const r = await A.evaluate(async () => { const sel = b => fetch('/fake/select', { method: 'POST', body: JSON.stringify(b) }).then(r => r.json());
+      const up = (path, data) => fetch('/fake/upsert', { method: 'POST', body: JSON.stringify({ path, data }) });
+      const cfg = (await sel({ path: 'config/app' }))[0]; await up('config/app', { ...(cfg ? cfg.data : {}), swishNumber: '123 456 78 90', swishName: 'Joxat Sweden' });
+      const l = (await sel({ parent: 'listings' }))[0]; await up(l.path, { ...l.data, status: 'done', doneAt: Date.now() }); return l.id; });
+    await A.goto(BASE + 'kund'); await A.waitForSelector('.sheet >> text=Dags att betala', { timeout: 15000 }); await A.waitForTimeout(700); await A.screenshot({ path: '/tmp/s-pay.png' });
+    await A.click('.sheet [data-act=payrep]'); await A.waitForSelector('text=Dags att betala', { state: 'detached', timeout: 15000 });
+  });
   await step('logga ut och in igen', async () => {
     const D = await mkCtx('ny'); await signup(D, 'ny@x.se', 'hemligt34');
     await D.waitForSelector('text=Inloggad som ny@x.se'); D.on('dialog', d => d.accept()); await D.click('[data-act=logout]'); await D.waitForSelector('#jx-auth');
