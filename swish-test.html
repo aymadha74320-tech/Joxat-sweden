@@ -19,7 +19,7 @@
 </head>
 <body>
 <h1>Swish-test</h1>
-<p>Skriv in Joxats Swish-nummer och tryck på varianterna en i taget. Skriv upp vilka bokstäver som öppnar Swish <strong>med nummer, belopp och meddelande ifyllt</strong>. Du behöver inte betala – avbryt i Swish.</p>
+<p>Skriv in Joxats Swish-nummer och tryck på varianterna en i taget. Börja med I–P (nya). Skriv upp vilka bokstäver som öppnar Swish <strong>med nummer, belopp och meddelande ifyllt</strong>. Du behöver inte betala – avbryt i Swish.</p>
 <label for="nr">Swish-nummer</label>
 <input id="nr" inputmode="tel" placeholder="073 123 45 67" autocomplete="off">
 <div id="list"></div>
@@ -32,6 +32,14 @@ const web = (sw, extra = '') => `https://app.swish.nu/1/p/sw/?sw=${encodeURIComp
 function variants() {
   const d = digits(), i = intl(d);
   return [
+    ['I', 'Webblänk, 07-nummer, meddelande ändringsbart (edit=msg)', web(d, '&edit=msg&src=qr')],
+    ['J', 'Webblänk, 46-nummer, meddelande ändringsbart (edit=msg)', web(i, '&edit=msg&src=qr')],
+    ['K', 'Webblänk, 07-nummer, belopp + meddelande ändringsbara', web(d, '&edit=amt,msg&src=qr')],
+    ['L', 'Webblänk, 07-nummer, belopp ändringsbart (edit=amt)', web(d, '&edit=amt&src=qr')],
+    ['M', 'App-länk, 46-nummer, meddelande ändringsbart', app({ version: 1, payee: { value: i }, amount: { value: AMT }, message: { value: MSG, editable: true } })],
+    ['N', 'App-länk, 07-nummer, meddelande ändringsbart', app({ version: 1, payee: { value: d }, amount: { value: AMT }, message: { value: MSG, editable: true } })],
+    ['O', 'Webblänk, 07-nummer, bara nummer och belopp', `https://app.swish.nu/1/p/sw/?sw=${encodeURIComponent(d)}&amt=${AMT}&cur=SEK&src=qr`],
+    ['P', 'Webblänk, 07-nummer, bara nummer', `https://app.swish.nu/1/p/sw/?sw=${encodeURIComponent(d)}&src=qr`],
     ['A', 'App-länk, 46-nummer, allt låst (nuvarande)', app({ version: 1, payee: { value: i }, amount: { value: AMT }, message: { value: MSG } })],
     ['B', 'App-länk, 46-nummer, editable:false på alla', app({ version: 1, payee: { value: i, editable: false }, amount: { value: AMT, editable: false }, message: { value: MSG, editable: false } })],
     ['C', 'App-länk, 07-nummer', app({ version: 1, payee: { value: d }, amount: { value: AMT }, message: { value: MSG } })],
