@@ -32,6 +32,7 @@ const web = (sw, extra = '') => `https://app.swish.nu/1/p/sw/?sw=${encodeURIComp
 function variants() {
   const d = digits(), i = intl(d);
   return [
+    ['Q', 'Bara öppna Swish (swish://)', 'swish://'],
     ['I', 'Webblänk, 07-nummer, meddelande ändringsbart (edit=msg)', web(d, '&edit=msg&src=qr')],
     ['J', 'Webblänk, 46-nummer, meddelande ändringsbart (edit=msg)', web(i, '&edit=msg&src=qr')],
     ['K', 'Webblänk, 07-nummer, belopp + meddelande ändringsbara', web(d, '&edit=amt,msg&src=qr')],

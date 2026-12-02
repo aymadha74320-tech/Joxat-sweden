@@ -152,8 +152,12 @@ function swishMsg(x) {
 function swishPayee() { const d = (swishInfo()?.nr || '').replace(/\D/g, ''); return /^0\d{8,9}$/.test(d) ? '46' + d.slice(1) : d; }
 function swishAppLink(x) { return 'swish://payment?data=' + encodeURIComponent(JSON.stringify({ version: 1, payee: { value: swishPayee() }, amount: { value: Number(x.pay.price) }, message: { value: swishMsg(x) } })); }
 function swishLink(x) { return `https://app.swish.nu/1/p/sw/?sw=${encodeURIComponent(swishPayee())}&amt=${encodeURIComponent(String(x.pay.price))}&cur=SEK&msg=${encodeURIComponent(swishMsg(x))}&src=qr`; }
-function swishButton(x) { const fail = S.ui.swFail?.[x.id];
-  return `<a class="btn big swishbtn" href="${swishAppLink(x)}" data-act="swishopen" data-id="${x.id}"><span class="sw-logo" aria-hidden="true"></span>Swisha ${kr(x.pay.price)}</a>${fail ? `<div class="note small swfail"><strong>Öppnades inte Swish?</strong> <a href="${swishLink(x)}" rel="noopener">Försök igen via Swish webblänk</a>, eller fyll i uppgifterna själv med stegen nedan. På en dator: öppna appen på mobilen i stället.</div>` : ''}`; }
+function swishButton(x) { const sw = swishInfo(); const p = x.pay; const msg = swishMsg(x); const nr = sw.nr.replace(/\D/g, '');
+  const row = (k, v, c, big) => `<div class="swrow"><span class="mute small">${k}</span><strong class="${big ? 'swbig' : ''}">${v}</strong><button class="btn sm" data-act="copy" data-text="${esc(c)}">Kopiera</button></div>`;
+  return `<div class="card swcard-pay"><p class="mute small" style="margin:0 0 6px">Fyll i det här i Swish:</p>
+   ${row('Till', `${esc(sw.nr)} <span class="mute small">(${esc(sw.name)})</span>`, nr)}${row('Belopp', `${p.price} kr`, String(p.price), true)}${row('Meddelande', esc(msg), msg)}</div>
+   <a class="btn big swishbtn" href="swish://" data-act="swishopen" data-id="${x.id}"><span class="sw-logo" aria-hidden="true"></span>Kopiera meddelandet och öppna Swish</a>
+   <p class="mute small" style="text-align:center;margin-top:-4px">Meddelandet kopieras automatiskt – klistra in det i Swish. Det kopplar betalningen till din bokning.</p>`; }
 function swishSteps(x) { const sw = swishInfo(); const p = x.pay;
   return `<ol class="paysteps"><li>Öppna Swish-appen.</li><li>Swisha till <strong>${esc(sw.nr)}</strong> (${esc(sw.name)}) <button class="linkbtn" data-act="copy" data-text="${esc(sw.nr.replace(/\s/g, ''))}">kopiera</button></li><li>Belopp <strong>${p.price} kr</strong> <button class="linkbtn" data-act="copy" data-text="${p.price}">kopiera</button></li><li>Meddelande <strong>${esc(swishMsg(x))}</strong> <button class="linkbtn" data-act="copy" data-text="${esc(swishMsg(x))}">kopiera</button></li></ol>`; }
 function myGate() {
@@ -846,9 +850,7 @@ const OV = {
     if (o.t === 'pay') return head('💰 Dags att betala') + `<div class="stack"><p>Jobbet <strong>${title}</strong> är klart. Swisha nu till Joxat för att avsluta bokningen.</p>
       <div class="card stack" style="text-align:center"><p class="mute small">Att betala</p><p class="bigamt">${kr(x.pay.price)}</p><p class="mute small">Fast pris för ${x.dur} h</p></div>
       ${swishButton(x)}
-      <p class="mute small" style="text-align:center;margin-top:-4px">Swish öppnas med mottagare, belopp och meddelande ifyllda. Godkänn betalningen i Swish och kom sedan tillbaka hit.</p>
       <button class="btn pri big" data-act="payrep" data-id="${x.id}">✅ Jag har swishat</button>
-      <details class="manual"><summary>Öppnas inte Swish? Swisha manuellt</summary>${swishSteps(x)}</details>
       <p class="mute small">Meddelandet kopplar betalningen till din bokning. Joxat bekräftar när pengarna har kommit in. Problem med betalningen? Mejla ${esc(SUPPORT_EMAIL)}.</p>${skipBtn(x, o.role)}</div></div></div>`;
     if (o.t === 'decide') return head('Vill du godkänna avslut?') + `<div class="stack"><p>Joxaren vill avsluta <strong>${title}</strong>.</p>
       <button class="btn pri big" data-act="decide" data-id="${x.id}" data-v="yes">✅ JA – godkänn avslut</button><button class="btn big" data-act="decide" data-id="${x.id}" data-v="no">❌ NEJ – inte klart</button>
@@ -932,7 +934,7 @@ function payBlock(x, k) {
   const sw = swishInfo();
   return `<div class="card stack"><h3>💰 Att betala</h3><p class="bigamt">${kr(p.price)}</p><p class="mute small" style="margin-top:-6px">Fast pris för ${x.dur} h · betalas till Joxat med Swish</p>${brk}
    ${rep ? `<div class="note">⏳ Du angav ${fmtDT(rep.at)} att du har swishat. Joxat bekräftar när pengarna har kommit in – det syns här och i en notis.</div><button class="btn sm" data-act="payundo" data-id="${x.id}">Jag har inte swishat ändå</button>`
-    : sw ? `${swishButton(x)}<details class="manual"><summary>Öppnas inte Swish? Swisha manuellt</summary>${swishSteps(x)}</details>
+    : sw ? `${swishButton(x)}
      <button class="btn pri big" data-act="payrep" data-id="${x.id}">✅ Jag har swishat</button>`
     : '<div class="note warn">Swish är inte konfigurerat ännu – appens administratör behöver lägga in Joxats Swish-nummer under Admin → Betalningar.</div>'}
    <button class="btn" disabled aria-describedby="cardwhy-${x.id}">💳 Betala med kort</button><p id="cardwhy-${x.id}" class="mute small">${HOSTED ? 'Kortbetalning kommer senare. Betala med Swish så länge.' : 'Kortbetalning kräver ett betalkonto (t.ex. Stripe) och en egen server, och kan inte köras inuti Claude. Betala med Swish så länge.'}</p></div>`;
@@ -1375,13 +1377,10 @@ const act = {
   arrived(d) { guard(async () => { const x = L(d.id); let code = (S.priv.codes || {})[x.id + '_joxare']; const patch = { status: 'arrived', arrivedAt: now() }; if (!code || !x.codeHashW) { code = code || rand4(); await privSet('codes', { [x.id + '_joxare']: code }); patch.codeHashW = await codeHash(x.id, code); } await setListing(x.id, patch); await notify(x.customerId, 'kund', `${pubName(S.d.workers[S.uid])} är framme. Visa din säkerhetskod.`, x.id); }); },
   loc(d) { toast('Hämtar position…'); shareLoc(d.id, true).catch(e => toast(dbErr(e))); },
   locc(d) { shareCustLoc(d.id); },
-  swishopen(d) { const x = L(d.id); if (!x || !x.pay || !swishInfo()) return;
-    S.ui.swOpened = { ...(S.ui.swOpened || {}), [d.id]: now() }; if (S.ui.swFail) delete S.ui.swFail[d.id];
-    const t0 = Date.now(); let left = false; const off = () => { if (document.visibilityState === 'hidden') left = true; };
-    document.addEventListener('visibilitychange', off); window.addEventListener('pagehide', off);
-    location.href = swishAppLink(x);
-    setTimeout(() => { document.removeEventListener('visibilitychange', off); window.removeEventListener('pagehide', off);
-      if (!left && document.visibilityState === 'visible' && Date.now() - t0 < 4000) { S.ui.swFail = { ...(S.ui.swFail || {}), [d.id]: true }; render(true); } }, 1800); },
+  async swishopen(d) { const x = L(d.id); if (!x || !x.pay || !swishInfo()) return;
+    S.ui.swOpened = { ...(S.ui.swOpened || {}), [d.id]: now() };
+    try { await navigator.clipboard.writeText(swishMsg(x)); toast('Meddelandet är kopierat – klistra in det i Swish'); } catch (e) { toast('Kopiera meddelandet med knappen ovan'); }
+    location.href = 'swish://'; },
   payrep(d) { guard(async () => { const x = L(d.id); if (!x || !x.pay || x.customerId !== S.uid) return; await doc(`payreports/${S.uid}/items/${x.id}`).set({ lid: x.id, amount: x.pay.price, ref: x.pay.ref, method: 'swish', at: now() }); toast('Tack! Joxat bekräftar betalningen när den kommit in.'); }); },
   payundo(d) { guard(async () => { await doc(`payreports/${S.uid}/items/${d.id}`).delete(); }); },
   apaid(d) { guard(async () => { const x = L(d.id); if (!x || !x.pay) return; if (S.d.paid[x.id]) return; await doc('paid/' + x.id).set({ lid: x.id, customerId: x.customerId, workerId: x.workerId, amount: x.pay.price, fee: x.pay.fee, payout: x.pay.payout, ref: x.pay.ref, method: 'swish', at: now(), by: S.uid }); await notify(x.customerId, 'kund', `Din betalning på ${kr(x.pay.price)} (${x.pay.ref}) är mottagen. Tack!`, x.id); await notify(x.workerId, 'joxare', `Kundens betalning är mottagen. ${kr(x.pay.payout)} läggs i din plånbok när jobbet är klart.`, x.id); toast('Betalningen är bekräftad'); }); },
