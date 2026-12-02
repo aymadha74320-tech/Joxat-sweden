@@ -4,5 +4,5 @@
 set -e
 rm -rf public
 mkdir -p public
-cp index.html app.js app.css config.js supabase-shim.js _headers public/
+cp index.html app.js app.css config.js supabase-shim.js swish-test.html _headers public/
 echo "Klart: $(ls public | wc -l) filer i public/"
