@@ -149,8 +149,11 @@ function swishMsg(x) {
   let head = `Joxat (${name})`; if ((head + tail).length > 50) head = `Joxat (${name.slice(0, Math.max(1, 50 - tail.length - 8))})`;
   return (head + tail).slice(0, 50);
 }
-function swishLink(x) { const sw = swishInfo(); return `https://app.swish.nu/1/p/sw/?sw=${encodeURIComponent(sw.nr.replace(/\D/g, ''))}&amt=${encodeURIComponent(String(x.pay.price))}&cur=SEK&msg=${encodeURIComponent(swishMsg(x))}`; }
-function swishButton(x) { return `<a class="btn big swishbtn" href="${swishLink(x)}" target="_blank" rel="noopener" data-act="swishopen" data-id="${x.id}"><span class="sw-logo" aria-hidden="true"></span>Swisha ${kr(x.pay.price)}</a>`; }
+function swishPayee() { const d = (swishInfo()?.nr || '').replace(/\D/g, ''); return /^0\d{8,9}$/.test(d) ? '46' + d.slice(1) : d; }
+function swishAppLink(x) { return 'swish://payment?data=' + encodeURIComponent(JSON.stringify({ version: 1, payee: { value: swishPayee() }, amount: { value: Number(x.pay.price) }, message: { value: swishMsg(x) } })); }
+function swishLink(x) { return `https://app.swish.nu/1/p/sw/?sw=${encodeURIComponent(swishPayee())}&amt=${encodeURIComponent(String(x.pay.price))}&cur=SEK&msg=${encodeURIComponent(swishMsg(x))}&src=qr`; }
+function swishButton(x) { const fail = S.ui.swFail?.[x.id];
+  return `<a class="btn big swishbtn" href="${swishAppLink(x)}" data-act="swishopen" data-id="${x.id}"><span class="sw-logo" aria-hidden="true"></span>Swisha ${kr(x.pay.price)}</a>${fail ? `<div class="note small swfail"><strong>Öppnades inte Swish?</strong> <a href="${swishLink(x)}" rel="noopener">Försök igen via Swish webblänk</a>, eller fyll i uppgifterna själv med stegen nedan. På en dator: öppna appen på mobilen i stället.</div>` : ''}`; }
 function swishSteps(x) { const sw = swishInfo(); const p = x.pay;
   return `<ol class="paysteps"><li>Öppna Swish-appen.</li><li>Swisha till <strong>${esc(sw.nr)}</strong> (${esc(sw.name)}) <button class="linkbtn" data-act="copy" data-text="${esc(sw.nr.replace(/\s/g, ''))}">kopiera</button></li><li>Belopp <strong>${p.price} kr</strong> <button class="linkbtn" data-act="copy" data-text="${p.price}">kopiera</button></li><li>Meddelande <strong>${esc(swishMsg(x))}</strong> <button class="linkbtn" data-act="copy" data-text="${esc(swishMsg(x))}">kopiera</button></li></ol>`; }
 function myGate() {
@@ -1372,7 +1375,13 @@ const act = {
   arrived(d) { guard(async () => { const x = L(d.id); let code = (S.priv.codes || {})[x.id + '_joxare']; const patch = { status: 'arrived', arrivedAt: now() }; if (!code || !x.codeHashW) { code = code || rand4(); await privSet('codes', { [x.id + '_joxare']: code }); patch.codeHashW = await codeHash(x.id, code); } await setListing(x.id, patch); await notify(x.customerId, 'kund', `${pubName(S.d.workers[S.uid])} är framme. Visa din säkerhetskod.`, x.id); }); },
   loc(d) { toast('Hämtar position…'); shareLoc(d.id, true).catch(e => toast(dbErr(e))); },
   locc(d) { shareCustLoc(d.id); },
-  swishopen(d) { S.ui.swOpened = { ...(S.ui.swOpened || {}), [d.id]: now() }; },
+  swishopen(d) { const x = L(d.id); if (!x || !x.pay || !swishInfo()) return;
+    S.ui.swOpened = { ...(S.ui.swOpened || {}), [d.id]: now() }; if (S.ui.swFail) delete S.ui.swFail[d.id];
+    const t0 = Date.now(); let left = false; const off = () => { if (document.visibilityState === 'hidden') left = true; };
+    document.addEventListener('visibilitychange', off); window.addEventListener('pagehide', off);
+    location.href = swishAppLink(x);
+    setTimeout(() => { document.removeEventListener('visibilitychange', off); window.removeEventListener('pagehide', off);
+      if (!left && document.visibilityState === 'visible' && Date.now() - t0 < 4000) { S.ui.swFail = { ...(S.ui.swFail || {}), [d.id]: true }; render(true); } }, 1800); },
   payrep(d) { guard(async () => { const x = L(d.id); if (!x || !x.pay || x.customerId !== S.uid) return; await doc(`payreports/${S.uid}/items/${x.id}`).set({ lid: x.id, amount: x.pay.price, ref: x.pay.ref, method: 'swish', at: now() }); toast('Tack! Joxat bekräftar betalningen när den kommit in.'); }); },
   payundo(d) { guard(async () => { await doc(`payreports/${S.uid}/items/${d.id}`).delete(); }); },
   apaid(d) { guard(async () => { const x = L(d.id); if (!x || !x.pay) return; if (S.d.paid[x.id]) return; await doc('paid/' + x.id).set({ lid: x.id, customerId: x.customerId, workerId: x.workerId, amount: x.pay.price, fee: x.pay.fee, payout: x.pay.payout, ref: x.pay.ref, method: 'swish', at: now(), by: S.uid }); await notify(x.customerId, 'kund', `Din betalning på ${kr(x.pay.price)} (${x.pay.ref}) är mottagen. Tack!`, x.id); await notify(x.workerId, 'joxare', `Kundens betalning är mottagen. ${kr(x.pay.payout)} läggs i din plånbok när jobbet är klart.`, x.id); toast('Betalningen är bekräftad'); }); },

@@ -161,7 +161,9 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
       const cfg = (await sel({ path: 'config/app' }))[0]; await up('config/app', { ...(cfg ? cfg.data : {}), swishNumber: '123 456 78 90', swishName: 'Joxat Sweden' });
       const l = (await sel({ parent: 'listings' }))[0]; await up(l.path, { ...l.data, status: 'done', doneAt: Date.now() }); return l.id; });
     await A.goto(BASE + 'kund'); await A.waitForSelector('.sheet >> text=Dags att betala', { timeout: 15000 }); await A.waitForTimeout(700); await A.screenshot({ path: '/tmp/s-pay.png' });
-    const href = await A.getAttribute('.sheet a.swishbtn', 'href'); if (!/^https:\/\/app\.swish\.nu\/1\/p\/sw\/\?sw=1234567890&amt=280&cur=SEK&msg=Joxat%20\(Elias%20N\.\)%20280%20kr%20JX/.test(href)) throw new Error('fel Swish-länk ' + href); await A.click('.sheet [data-act=payrep]'); await A.waitForSelector('text=Dags att betala', { state: 'detached', timeout: 15000 });
+    const href = await A.getAttribute('.sheet a.swishbtn', 'href'); const dj = href.startsWith('swish://payment?data=') && JSON.parse(decodeURIComponent(href.slice(21)));
+    if (!dj || dj.version !== 1 || dj.payee.value !== '1234567890' || dj.amount.value !== 280 || !/^Joxat \(Elias N\.\) 280 kr JX/.test(dj.message.value)) throw new Error('fel Swish-länk ' + href);
+    await A.click('.sheet a.swishbtn'); await A.waitForSelector('.swfail a[href^="https://app.swish.nu/1/p/sw/?sw=1234567890&amt=280&cur=SEK&msg=Joxat"]', { timeout: 6000 });
   });
   await step('logga ut och in igen', async () => {
     const D = await mkCtx('ny'); await signup(D, 'ny@x.se', 'hemligt34');
