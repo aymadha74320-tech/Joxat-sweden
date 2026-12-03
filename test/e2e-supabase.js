@@ -89,6 +89,15 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await B.screenshot({ path: '/tmp/s-id.png', fullPage: true });
     await B.click('[data-act=idsend]'); await B.waitForSelector('text=Vi granskar ditt ID');
   });
+  await step('overifierad joxare kan inte börja jobba', async () => {
+    await B.goto(BASE + 'joxare'); await B.waitForSelector('.vgate'); if (await B.$('.radar')) throw new Error('radarn syns trots att joxaren inte är verifierad');
+    await B.screenshot({ path: '/tmp/s-gate.png' });
+    await signup(C, 'admin@joxat.test', 'admin1234'); await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
+    await C.click('[data-act=atab][data-v=verif]'); await C.click('[data-act=averif][data-f=schoolVerified]'); await B.waitForTimeout(800);
+    if (await B.$('.radar')) throw new Error('radarn syns med bara skolan verifierad');
+    await C.click('[data-act=apnr]'); await C.waitForSelector('.idreview img'); await C.click('[data-act=aidok]');
+    await B.waitForSelector('.radar', { timeout: 15000 });
+  });
   await step('joxaren ser jobbet i realtid men inte adressen', async () => {
     await B.goto(BASE + 'joxare'); await B.waitForSelector('.radar'); await B.screenshot({ path: '/tmp/s-radar-off.png' }); await B.click('.radar'); await B.waitForSelector('.radarbox.on');
     await B.click('[data-act=rmode][data-v=list]').catch(() => {});
@@ -115,11 +124,10 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await A.waitForSelector('text=Välj bildregler', { timeout: 10000 }); await A.screenshot({ path: '/tmp/s-03-verified.png', fullPage: true }); await A.click('[data-act=setphoto][data-v=both]'); await A.waitForSelector('text=Välj bildregler', { state: 'hidden', timeout: 10000 });
   });
   await step('admin får adminpanelen', async () => {
-    await signup(C, 'admin@joxat.test', 'admin1234'); await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
+    await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
   });
   await step('admin godkänner joxarens ID', async () => {
-    await C.click('[data-act=atab][data-v=verif]'); await C.click('[data-act=apnr]'); await C.waitForSelector('.idreview img');
-    await C.click('[data-act=aidok]'); await B.goto(BASE + 'joxare/profile'); await B.waitForSelector('text=Din identitet är verifierad', { timeout: 30000 });
+    await B.goto(BASE + 'joxare/profile'); await B.waitForSelector('text=Din identitet är verifierad', { timeout: 30000 });
   });
   await step('admin lägger till och tar bort testkonton', async () => {
     await C.click('[data-act=atab][data-v=cfg]'); await C.waitForSelector('#tst-h');
