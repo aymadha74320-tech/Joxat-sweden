@@ -143,8 +143,13 @@ function inSchool(w, t = now()) {
   if (!w) return false; const d = new Date(t); const ds = d.toISOString().slice(0, 10);
   if ((w.holidays || []).some(h => ds >= h.from && ds <= h.to)) return false;
   const hm = d.toTimeString().slice(0, 5);
-  return (w.schedule || []).some(s => +s.d === d.getDay() && hm >= s.f && hm < s.t);
+  const day = (w.schedule || []).filter(s => +s.d === d.getDay()).sort((a, b) => a.f.localeCompare(b.f));
+  if (day.some(s => hm >= s.f && hm < s.t)) return true;
+  // En rast mellan två lektioner måste vara minst 1,5 timme för att man ska kunna jobba – annars räknas den som skoltid.
+  const mins = v => +v.slice(0, 2) * 60 + +v.slice(3, 5);
+  return day.some((s, i) => { const n = day[i + 1]; return n && hm >= s.t && hm < n.f && mins(n.f) - mins(s.t) < MIN_BREAK; });
 }
+const MIN_BREAK = 90; // minuter
 const endOf = x => (x.startAt || x.createdAt) + (x.dur || 1) * 3600e3;
 const overlaps = (a, b) => (a.startAt || 0) < endOf(b) && (b.startAt || 0) < endOf(a);
 function myRole(x) { const c = x.customerId === S.uid, w = x.workerId === S.uid; if (c && w) { const a = appOf(route()); return a === 'joxare' ? 'joxare' : 'kund'; } return c ? 'kund' : w ? 'joxare' : null; }
@@ -630,7 +635,7 @@ function radarHTML(on, school, jobs) {
   const ph = Date.now() % 3200; const hash = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
   const blips = on ? jobs.slice(0, 7).map(x => { const h = hash(x.id); const a = h % 360; const r = 22 + (h >> 9) % 18;
     return `<i class="blip" style="left:${(50 + r * Math.sin(a * Math.PI / 180)).toFixed(1)}%;top:${(50 - r * Math.cos(a * Math.PI / 180)).toFixed(1)}%;animation-delay:${(a / 360 * 3.2 - ph / 1000).toFixed(2)}s"></i>`; }).join('') : '';
-  const sub = school ? 'Skoltid enligt ditt schema – du kan inte gå online nu.' : on ? (jobs.length ? `${jobs.length} jobb nära dig just nu – se nedan.` : 'Du ser nya jobb i Växjö så fort de läggs upp.') : 'Tryck på radarn för att gå online och se jobb som ska göras nu.';
+  const sub = school ? 'Lektion eller rast under 1,5 timme enligt ditt schema – du kan inte gå online nu.' : on ? (jobs.length ? `${jobs.length} jobb nära dig just nu – se nedan.` : 'Du ser nya jobb i Växjö så fort de läggs upp.') : 'Tryck på radarn för att gå online och se jobb som ska göras nu.';
   return `<div class="radarbox${on ? ' on' : ''}${school ? ' locked' : ''}${fxc}" style="--fxd:-${Math.min(el, 1200)}ms;--ph:-${ph}ms">
    <button class="radar" data-act="radar" aria-pressed="${on}" ${school ? 'disabled' : ''} aria-label="${on ? 'Du är online. Tryck för att gå offline' : 'Du är offline. Tryck för att gå online'}">
     <span class="rr r1"></span><span class="rr r2"></span><span class="rr r3"></span><span class="cross"></span>
@@ -1406,7 +1411,7 @@ const act = {
     S.ui.err.nl = null; S.ov = null; go('kund-new'); },
   leditcancel() { const id = S.ui.nl?.editId; S.ui.nl = null; if (id) S.nextOv = { type: 'job', id }; go('kund'); },
   async radar(d, el) { const me = S.d.workers[S.uid]; if (!me || S.ui.radarBusy) return; const want = !(me.online && !inSchool(me));
-    if (want && !workerOk(S.uid)) return toast(NOT_OK_MSG); if (want && inSchool(me)) return toast('Du kan inte gå online under skoltid.');
+    if (want && !workerOk(S.uid)) return toast(NOT_OK_MSG); if (want && inSchool(me)) return toast('Du kan inte gå online under lektion eller en rast kortare än 1,5 timme.');
     S.ui.radarBusy = true; S.ui.radarFx = { k: want ? 'on' : 'off', at: Date.now() };
     try { navigator.vibrate?.(want ? [14, 50, 22] : 12); } catch (e) {}
     const box = el.closest('.radarbox'); if (box) { box.classList.remove('fx-on', 'fx-off'); void box.offsetWidth; box.classList.toggle('on', want); box.classList.add('fx-' + (want ? 'on' : 'off')); box.style.setProperty('--fxd', '0ms'); }
@@ -1765,7 +1770,7 @@ const forms = {
   async areply(fd, f) { const text = (fd.get('text') || '').trim(); if (!text) return; await guard(async () => { const t = S.adminTickets.find(x => x.id === f.dataset.id); const replies = [...(t.replies || []), { by: 'admin', text: text.slice(0, 2000), at: now() }]; await doc(`tickets/${f.dataset.uid}/items/${f.dataset.id}`).update({ replies, status: 'answered' }); t.replies = replies; t.status = 'answered'; await notify(f.dataset.uid, t.app, `Support har svarat på "${t.subject}".`, null); }); }
 };
 const changes = {
-  async online(el) { const me = S.d.workers[S.uid]; if (el.checked && inSchool(me)) { el.checked = false; return toast('Du kan inte gå online under skoltid.'); } await guard(async () => { await doc('workers/' + S.uid).update({ online: el.checked }); }); },
+  async online(el) { const me = S.d.workers[S.uid]; if (el.checked && inSchool(me)) { el.checked = false; return toast('Du kan inte gå online under lektion eller en rast kortare än 1,5 timme.'); } await guard(async () => { await doc('workers/' + S.uid).update({ online: el.checked }); }); },
   async schedimg(el) { const f = el.files && el.files[0]; if (!f || !HOSTED || !HOSTED.scanSchedule) return;
     if (!/^image\//.test(f.type)) { S.ui.scan = { err: 'Välj en bild.' }; return render(true); }
     S.ui.scan = { busy: true }; render(true);
