@@ -156,8 +156,7 @@ function swishButton(x) { const sw = swishInfo(); const p = x.pay; const msg = s
   const row = (k, v, c, big) => `<div class="swrow"><span class="mute small">${k}</span><strong class="${big ? 'swbig' : ''}">${v}</strong><button class="btn sm" data-act="copy" data-text="${esc(c)}">Kopiera</button></div>`;
   return `<div class="card swcard-pay"><p class="mute small" style="margin:0 0 6px">Fyll i det här i Swish:</p>
    ${row('Till', `${esc(sw.nr)} <span class="mute small">(${esc(sw.name)})</span>`, nr)}${row('Belopp', `${p.price} kr`, String(p.price), true)}${row('Meddelande', esc(msg), msg)}</div>
-   <a class="btn big swishbtn" href="swish://" data-act="swishopen" data-id="${x.id}"><span class="sw-logo" aria-hidden="true"></span>Kopiera meddelandet och öppna Swish</a>
-   <p class="mute small" style="text-align:center;margin-top:-4px">Meddelandet kopieras automatiskt – klistra in det i Swish. Det kopplar betalningen till din bokning.</p>`; }
+   <a class="btn big swishbtn" href="swish://" data-act="swishopen" data-id="${x.id}"><span class="sw-logo" aria-hidden="true"></span>Öppna Swish</a>`; }
 function swishSteps(x) { const sw = swishInfo(); const p = x.pay;
   return `<ol class="paysteps"><li>Öppna Swish-appen.</li><li>Swisha till <strong>${esc(sw.nr)}</strong> (${esc(sw.name)}) <button class="linkbtn" data-act="copy" data-text="${esc(sw.nr.replace(/\s/g, ''))}">kopiera</button></li><li>Belopp <strong>${p.price} kr</strong> <button class="linkbtn" data-act="copy" data-text="${p.price}">kopiera</button></li><li>Meddelande <strong>${esc(swishMsg(x))}</strong> <button class="linkbtn" data-act="copy" data-text="${esc(swishMsg(x))}">kopiera</button></li></ol>`; }
 function myGate() {
@@ -621,6 +620,7 @@ function wRadar() {
       <div class="actions">${actBtn('no', 'wswipe', 'left', x.id, '', I.x, '← Svep vänster', 'Hoppa över')}${actBtn('up', 'wswipe', 'up', x.id, '', I.up, '↑ Svep upp', 'Spara till väntelistan')}${actBtn('yes', 'wswipe', 'right', x.id, '', I.check, '→ Svep höger', 'Visa intresse')}</div>
       <p class="mute small" style="text-align:center;margin-top:8px">Tryck på kortet för att se alla detaljer.</p>`; }
   }
+  if (!workerOk(S.uid)) return `<div class="stack"><h1>Hej ${esc(me.firstName)} 👋</h1>${verifyGate()}</div>`;
   return `<div class="stack"><h1>Hej ${esc(me.firstName)} 👋</h1>
   ${myActive().length ? `<a class="note tap" href="#joxare-schema" style="text-decoration:none">🟢 Du har ${myActive().length === 1 ? 'ett aktivt jobb' : myActive().length + ' aktiva jobb'} – se det under <strong>Schema</strong> ›</a>` : ''}
   ${events(S.uid, 'cancel') >= 2 ? `<div class="note warn">Du har ${events(S.uid, 'cancel')} sena avbokningar. Fler kan leda till avstängning.</div>` : ''}
@@ -705,6 +705,13 @@ function wWallet() {
 }
 // ID-verifiering: joxaren fotar sin ID-handling och tar en selfie med den. Bilderna sparas privat
 // (bara joxaren och admin kan se dem) och admin godkänner eller nekar med en förklaring.
+const workerOk = uid => { const v = S.d.verifications[uid] || {}; return !!(v.idVerified && v.schoolVerified); };
+const NOT_OK_MSG = 'Du kan börja jobba när Joxat har verifierat din skola och ditt ID. Se Profil.';
+function verifyGate() { const v = S.d.verifications[S.uid] || {}; const id = idState(S.uid);
+  const row = (ok, t, sub) => `<li class="${ok ? 'done' : ''}"><span class="n">${ok ? '✓' : '…'}</span><div class="grow"><strong>${t}</strong><span class="mute small">${sub}</span></div></li>`;
+  return `<div class="card stack vgate"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:34px" aria-hidden="true">🔒</span><div class="grow"><h2 style="margin:0">Snart kan du börja jobba</h2><p class="mute small" style="margin:4px 0 0">Innan du kan gå online, visa intresse och bli bokad måste Joxat verifiera din skola och ditt ID. Det skyddar både dig och kunderna.</p></div></div>
+   <ol class="idsteps">${row(v.schoolVerified, 'Skola verifierad', v.schoolVerified ? 'Klart' : 'Joxat kontrollerar att du går på skolan du har angett.')}${row(id === 'ok', 'ID verifierat', id === 'ok' ? 'Klart' : id === 'pending' ? 'Vi granskar dina bilder.' : id === 'rejected' ? 'Nekades – skicka nya bilder under Profil.' : 'Fota ditt ID och ta en selfie under Profil.')}</ol>
+   <a class="btn pri big" href="#joxare-profile">Gå till Profil</a></div>`; }
 function idState(uid) { const v = S.d.verifications[uid] || {}; const c = uid === S.uid ? (S.idcheck || {}) : ((S.ui.pnr || {})[uid] || {});
   if (v.idVerified) return 'ok'; if (v.idRejectedAt && (!c.idSentAt || v.idRejectedAt > c.idSentAt)) return 'rejected'; if (c.idSentAt) return 'pending'; return 'todo'; }
 function idCard() {
@@ -809,7 +816,7 @@ const OV = {
      ${x.status !== 'open' ? '<div class="note">Jobbet är inte längre öppet.</div>'
       : it && it.state !== 'rejected' ? `<div class="note">${it.state === 'waitlist' ? 'Kunden har satt dig på väntelistan.' : 'Du har visat intresse. Kunden väljer bland de intresserade.'}</div><button class="btn" data-act="withdraw" data-id="${x.id}">Ta tillbaka intresse</button>`
       : it ? '<div class="note">Kunden valde någon annan den här gången.</div>'
-      : `<button class="btn pri big" data-act="interest" data-id="${x.id}" ${S.busy ? 'disabled' : ''}>Visa intresse</button><button class="btn" data-act="save" data-id="${x.id}">${saved ? 'Ta bort från väntelistan' : 'Spara till väntelistan'}</button>`}</div>`);
+      : !workerOk(S.uid) ? `<div class="note">🔒 ${NOT_OK_MSG}</div>` : `<button class="btn pri big" data-act="interest" data-id="${x.id}" ${S.busy ? 'disabled' : ''}>Visa intresse</button><button class="btn" data-act="save" data-id="${x.id}">${saved ? 'Ta bort från väntelistan' : 'Spara till väntelistan'}</button>`}</div>`);
   },
   choose(o) {
     const x = L(o.id); if (!x) return sheet('Välj joxare', '');
@@ -1345,7 +1352,7 @@ const act = {
     S.ui.err.nl = null; S.ov = null; go('kund-new'); },
   leditcancel() { const id = S.ui.nl?.editId; S.ui.nl = null; if (id) S.nextOv = { type: 'job', id }; go('kund'); },
   async radar(d, el) { const me = S.d.workers[S.uid]; if (!me || S.ui.radarBusy) return; const want = !(me.online && !inSchool(me));
-    if (want && inSchool(me)) return toast('Du kan inte gå online under skoltid.');
+    if (want && !workerOk(S.uid)) return toast(NOT_OK_MSG); if (want && inSchool(me)) return toast('Du kan inte gå online under skoltid.');
     S.ui.radarBusy = true; S.ui.radarFx = { k: want ? 'on' : 'off', at: Date.now() };
     try { navigator.vibrate?.(want ? [14, 50, 22] : 12); } catch (e) {}
     const box = el.closest('.radarbox'); if (box) { box.classList.remove('fx-on', 'fx-off'); void box.offsetWidth; box.classList.toggle('on', want); box.classList.add('fx-' + (want ? 'on' : 'off')); box.style.setProperty('--fxd', '0ms'); }
@@ -1360,6 +1367,7 @@ const act = {
   interest(d) {
     return guard(async () => {
       const x = L(d.id); const me = S.d.workers[S.uid];
+      if (!workerOk(S.uid)) return toast(NOT_OK_MSG);
       if (!x || x.status !== 'open') return toast('Jobbet är inte längre öppet.');
       if (x.when === 'now' && (!me.online || inSchool(me))) return toast('Gå online för att visa intresse för direktjobb.');
       const ref = doc(`interests/${x.id}_${S.uid}`); const ex = await ref.get();
@@ -1377,10 +1385,7 @@ const act = {
   arrived(d) { guard(async () => { const x = L(d.id); let code = (S.priv.codes || {})[x.id + '_joxare']; const patch = { status: 'arrived', arrivedAt: now() }; if (!code || !x.codeHashW) { code = code || rand4(); await privSet('codes', { [x.id + '_joxare']: code }); patch.codeHashW = await codeHash(x.id, code); } await setListing(x.id, patch); await notify(x.customerId, 'kund', `${pubName(S.d.workers[S.uid])} är framme. Visa din säkerhetskod.`, x.id); }); },
   loc(d) { toast('Hämtar position…'); shareLoc(d.id, true).catch(e => toast(dbErr(e))); },
   locc(d) { shareCustLoc(d.id); },
-  async swishopen(d) { const x = L(d.id); if (!x || !x.pay || !swishInfo()) return;
-    S.ui.swOpened = { ...(S.ui.swOpened || {}), [d.id]: now() };
-    try { await navigator.clipboard.writeText(swishMsg(x)); toast('Meddelandet är kopierat – klistra in det i Swish'); } catch (e) { toast('Kopiera meddelandet med knappen ovan'); }
-    location.href = 'swish://'; },
+  swishopen(d) { S.ui.swOpened = { ...(S.ui.swOpened || {}), [d.id]: now() }; location.href = 'swish://'; },
   payrep(d) { guard(async () => { const x = L(d.id); if (!x || !x.pay || x.customerId !== S.uid) return; await doc(`payreports/${S.uid}/items/${x.id}`).set({ lid: x.id, amount: x.pay.price, ref: x.pay.ref, method: 'swish', at: now() }); toast('Tack! Joxat bekräftar betalningen när den kommit in.'); }); },
   payundo(d) { guard(async () => { await doc(`payreports/${S.uid}/items/${d.id}`).delete(); }); },
   apaid(d) { guard(async () => { const x = L(d.id); if (!x || !x.pay) return; if (S.d.paid[x.id]) return; await doc('paid/' + x.id).set({ lid: x.id, customerId: x.customerId, workerId: x.workerId, amount: x.pay.price, fee: x.pay.fee, payout: x.pay.payout, ref: x.pay.ref, method: 'swish', at: now(), by: S.uid }); await notify(x.customerId, 'kund', `Din betalning på ${kr(x.pay.price)} (${x.pay.ref}) är mottagen. Tack!`, x.id); await notify(x.workerId, 'joxare', `Kundens betalning är mottagen. ${kr(x.pay.payout)} läggs i din plånbok när jobbet är klart.`, x.id); toast('Betalningen är bekräftad'); }); },
