@@ -13,8 +13,8 @@ const LIMIT = 8;
 const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const PROMPT = `Bilden ska vara ett skolschema för en elev (t.ex. från Skola24, SchoolSoft, Vklass, InfoMentor eller ett foto av ett papper).
-Ta reda på, för varje veckodag måndag–fredag, när elevens första lektion börjar och när sista lektionen slutar.
-Räkna raster och håltimmar som skoltid (bara första start och sista slut per dag). Ignorera lunch som egen post.
+Lista varje lektion/block för måndag–fredag som en egen post med start och slut. Slå inte ihop lektioner med håltimmar emellan.
+Lektioner som ligger direkt efter varandra får vara separata poster. Ignorera lunch som egen post.
 Om en dag saknar lektioner: utelämna den. Skriv tider som HH:MM (24-timmars).
 Om bilden inte är ett skolschema, eller är för suddig för att läsas säkert: sätt ok=false och förklara kort på svenska i reason.
 Svara bara genom verktyget save_schedule.`;
@@ -78,11 +78,17 @@ Deno.serve(async (req) => {
   const use = (out.content || []).find((c: { type: string }) => c.type === 'tool_use');
   const res = use?.input || {};
   if (!res.ok) return json(200, { ok: false, reason: String(res.reason || 'Det gick inte att läsa schemat. Ta en tydligare bild.').slice(0, 200), blocks: [] });
-  const seen = new Set<number>();
-  const blocks = (Array.isArray(res.days) ? res.days : [])
+  type B = { d: number; f: string; t: string };
+  const raw: B[] = (Array.isArray(res.days) ? res.days : [])
     .map((x: { day: number; start: string; end: string }) => ({ d: Number(x.day), f: String(x.start), t: String(x.end) }))
-    .filter((x: { d: number; f: string; t: string }) => x.d >= 1 && x.d <= 5 && HM.test(x.f) && HM.test(x.t) && x.f < x.t && !seen.has(x.d) && seen.add(x.d))
-    .sort((a: { d: number }, b: { d: number }) => a.d - b.d);
+    .filter((x: B) => x.d >= 1 && x.d <= 5 && HM.test(x.f) && HM.test(x.t) && x.f < x.t)
+    .sort((a: B, b: B) => a.d - b.d || a.f.localeCompare(b.f));
+  const mins = (v: string) => +v.slice(0, 2) * 60 + +v.slice(3);
+  const blocks: B[] = [];
+  for (const x of raw.slice(0, 60)) {   // lektioner med under 15 min emellan slås ihop
+    const l = blocks[blocks.length - 1];
+    if (l && l.d === x.d && mins(x.f) - mins(l.t) < 15) { if (x.t > l.t) l.t = x.t; } else blocks.push({ ...x });
+  }
   if (!blocks.length) return json(200, { ok: false, reason: 'Hittade inga lektioner i bilden. Ta en tydligare bild av hela veckan.', blocks: [] });
   return json(200, { ok: true, blocks });
 });
