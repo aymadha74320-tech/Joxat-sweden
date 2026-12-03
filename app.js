@@ -705,13 +705,38 @@ function wWallet() {
 }
 // ID-verifiering: joxaren fotar sin ID-handling och tar en selfie med den. Bilderna sparas privat
 // (bara joxaren och admin kan se dem) och admin godkänner eller nekar med en förklaring.
-const workerOk = uid => { const v = S.d.verifications[uid] || {}; return !!(v.idVerified && v.schoolVerified); };
-const NOT_OK_MSG = 'Du kan börja jobba när Joxat har verifierat din skola och ditt ID. Se Profil.';
+const hasSched = uid => ((S.d.workers[uid] || {}).schedule || []).length > 0;
+const workerOk = uid => { const v = S.d.verifications[uid] || {}; return !!(v.idVerified && v.schoolVerified) && hasSched(uid); };
+const NOT_OK_MSG = 'Du kan börja jobba när ditt skolschema är inlagt och Joxat har verifierat din skola och ditt ID.';
+async function shrinkImage(file, max) {
+  const url = URL.createObjectURL(file);
+  try { const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return { b64: c.toDataURL('image/jpeg', 0.85).split(',')[1], mime: 'image/jpeg' };
+  } finally { URL.revokeObjectURL(url); }
+}
+const SDAY = { 1: 'Mån', 2: 'Tis', 3: 'Ons', 4: 'Tor', 5: 'Fre', 6: 'Lör', 0: 'Sön' };
+function schedCard(gate) {
+  const me = S.d.workers[S.uid] || {}; const sc = S.ui.scan || {}; const list = me.schedule || [];
+  const chips = arr => `<div class="schips">${arr.map(b => `<span class="schip"><b>${SDAY[b.d]}</b>${esc(b.f)}–${esc(b.t)}</span>`).join('')}</div>`;
+  const pick = (label, cls = 'btn pri big') => HOSTED ? `<label class="${cls} spick">${label}<input type="file" accept="image/*" data-change="schedimg" hidden></label>` : '';
+  let body;
+  if (sc.busy) body = `<div class="sscan"><span class="spin" aria-hidden="true"></span><strong>Läser ditt schema…</strong><span class="mute small">Det tar några sekunder.</span></div>`;
+  else if (sc.blocks) body = `<p class="mute small" style="margin:0">Stämmer det här?</p>${chips(sc.blocks)}<button class="btn pri big" data-act="schedsave">Spara schemat</button>${pick('Ta en ny bild', 'btn big')}`;
+  else if (list.length) body = `${chips(list.slice().sort((a, b) => ((+a.d + 6) % 7) - ((+b.d + 6) % 7)))}${pick('📷 Ladda upp nytt schema', 'btn big')}`;
+  else body = `${HOSTED ? '' : '<p class="mute small">Fyll i dina skoltider nedan.</p>'}${pick('📷 Fota ditt skolschema')}`;
+  return `<div class="${gate ? '' : 'card '}stack schedcard">${gate ? '' : '<h2>Skolschema</h2>'}${sc.err ? `<div class="note warn">${esc(sc.err)}</div>` : ''}
+   ${!list.length && !sc.blocks && !sc.busy && HOSTED ? '<p class="mute small" style="margin:0">Ta en bild eller skärmbild av veckoschemat. Vi lägger in tiderna åt dig – du kan inte gå online under skoltid.</p>' : ''}${body}
+   <details class="manual"><summary>Ändra tider själv</summary><div class="stack" style="margin-top:8px">
+    ${list.map((x, i) => `<div class="row between"><span>${DAYS[x.d]} ${esc(x.f)}–${esc(x.t)}</span><button class="btn sm bad" data-act="schdel" data-i="${i}">Ta bort</button></div>`).join('')}
+    <form class="row" data-form="schAdd"><select class="i" name="d" style="width:auto" aria-label="Dag">${[1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}">${DAYS[d]}</option>`).join('')}</select><input class="i" type="time" name="f" value="08:00" style="width:auto" aria-label="Från"><input class="i" type="time" name="t" value="15:00" style="width:auto" aria-label="Till"><button class="btn">Lägg till</button></form></div></details></div>`;
+}
 function verifyGate() { const v = S.d.verifications[S.uid] || {}; const id = idState(S.uid);
   const row = (ok, t, sub) => `<li class="${ok ? 'done' : ''}"><span class="n">${ok ? '✓' : '…'}</span><div class="grow"><strong>${t}</strong><span class="mute small">${sub}</span></div></li>`;
-  return `<div class="card stack vgate"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:34px" aria-hidden="true">🔒</span><div class="grow"><h2 style="margin:0">Snart kan du börja jobba</h2><p class="mute small" style="margin:4px 0 0">Innan du kan gå online, visa intresse och bli bokad måste Joxat verifiera din skola och ditt ID. Det skyddar både dig och kunderna.</p></div></div>
-   <ol class="idsteps">${row(v.schoolVerified, 'Skola verifierad', v.schoolVerified ? 'Klart' : 'Joxat kontrollerar att du går på skolan du har angett.')}${row(id === 'ok', 'ID verifierat', id === 'ok' ? 'Klart' : id === 'pending' ? 'Vi granskar dina bilder.' : id === 'rejected' ? 'Nekades – skicka nya bilder under Profil.' : 'Fota ditt ID och ta en selfie under Profil.')}</ol>
-   <a class="btn pri big" href="#joxare-profile">Gå till Profil</a></div>`; }
+  return `<div class="card stack vgate"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:34px" aria-hidden="true">🔒</span><div class="grow"><h2 style="margin:0">Snart kan du börja jobba</h2><p class="mute small" style="margin:4px 0 0">Innan du kan gå online, visa intresse och bli bokad behöver du lägga in ditt skolschema, och Joxat verifierar din skola och ditt ID. Det skyddar både dig och kunderna.</p></div></div>
+   <ol class="idsteps">${row(hasSched(S.uid), 'Skolschema inlagt', hasSched(S.uid) ? 'Klart' : 'Ladda upp en bild av ditt schema här nedanför.')}${row(v.schoolVerified, 'Skola verifierad', v.schoolVerified ? 'Klart' : 'Joxat kontrollerar att du går på skolan du har angett.')}${row(id === 'ok', 'ID verifierat', id === 'ok' ? 'Klart' : id === 'pending' ? 'Vi granskar dina bilder.' : id === 'rejected' ? 'Nekades – skicka nya bilder under Profil.' : 'Fota ditt ID och ta en selfie under Profil.')}</ol>
+   ${hasSched(S.uid) ? '' : schedCard(true)}${v.schoolVerified && idState(S.uid) === 'ok' ? '' : `<a class="btn ${hasSched(S.uid) ? 'pri ' : ''}big" href="#joxare-profile">Gå till Profil</a>`}</div>`; }
 function idState(uid) { const v = S.d.verifications[uid] || {}; const c = uid === S.uid ? (S.idcheck || {}) : ((S.ui.pnr || {})[uid] || {});
   if (v.idVerified) return 'ok'; if (v.idRejectedAt && (!c.idSentAt || v.idRejectedAt > c.idSentAt)) return 'rejected'; if (c.idSentAt) return 'pending'; return 'todo'; }
 function idCard() {
@@ -754,9 +779,7 @@ function reviewList(list) { return list.length ? list.sort((a, b) => b.at - a.at
 function wSettings() {
   const me = S.d.workers[S.uid]; const pm = modePref('joxare');
   return `<div class="stack"><h1>Inställningar</h1>
-  <div class="card stack"><h2>Skolschema</h2><p class="mute small">Du kan inte gå online under dessa tider. Ingen automatisk synk med skolor finns ännu – fyll i själv.</p>
-   ${(me.schedule || []).map((s, i) => `<div class="row between"><span>${DAYS[s.d]} ${esc(s.f)}–${esc(s.t)}</span><button class="btn sm bad" data-act="schdel" data-i="${i}">Ta bort</button></div>`).join('') || '<p class="mute">Inget schema inlagt.</p>'}
-   <form class="row" data-form="schAdd"><select class="i" name="d" style="width:auto" aria-label="Dag">${[1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}">${DAYS[d]}</option>`).join('')}</select><input class="i" type="time" name="f" value="08:00" style="width:auto" aria-label="Från"><input class="i" type="time" name="t" value="15:00" style="width:auto" aria-label="Till"><button class="btn">Lägg till</button></form></div>
+  ${schedCard()}
   <div class="card stack"><h2>Lov</h2>${(me.holidays || []).map((h, i) => `<div class="row between"><span>${esc(h.from)} – ${esc(h.to)}</span><button class="btn sm bad" data-act="holdel" data-i="${i}">Ta bort</button></div>`).join('') || '<p class="mute">Inga lov inlagda.</p>'}
    <form class="row" data-form="holAdd"><input class="i" type="date" name="from" style="width:auto" aria-label="Från" required><input class="i" type="date" name="to" style="width:auto" aria-label="Till" required><button class="btn">Lägg till</button></form></div>
   <div class="card stack"><h2>Avstånd</h2><label class="f">Max avstånd: <output>${me.distance || 10} km</output><input type="range" min="1" max="30" value="${me.distance || 10}" data-change="distance" aria-label="Max avstånd i km"></label><p class="mute small">Alla jobb ligger i Växjö. Avståndsfiltrering kräver platsdata som inte samlas in ännu, så inställningen sparas men filtrerar inte.</p></div>
@@ -1418,6 +1441,8 @@ const act = {
   quick(d) { sendMsg(d.id, d.text); },
   addrdel(d) { guard(async () => { const cp = S.cpriv || {}; const a = [...(cp.addresses || [])]; const [rm] = a.splice(+d.i, 1); await cprivSet({ addresses: a, address: cp.address === rm ? (a[0] || '') : cp.address }); }); },
   addrdef(d) { guard(async () => { await cprivSet({ address: (S.cpriv.addresses || [])[+d.i] }); }); },
+  schedsave() { const b = S.ui.scan && S.ui.scan.blocks; if (!b) return;
+    guard(async () => { await doc('workers/' + S.uid).update({ schedule: b.map(x => ({ d: +x.d, f: x.f, t: x.t })), scheduleAt: now() }); S.ui.scan = null; toast('Ditt skolschema är sparat.'); }); },
   schdel(d) { guard(async () => { const s = [...(S.d.workers[S.uid].schedule || [])]; s.splice(+d.i, 1); await doc('workers/' + S.uid).update({ schedule: s }); }); },
   holdel(d) { guard(async () => { const s = [...(S.d.workers[S.uid].holidays || [])]; s.splice(+d.i, 1); await doc('workers/' + S.uid).update({ holidays: s }); }); },
   idsend() { const c = S.idcheck || {}; if (!c.idFront || !c.idSelfie) return toast('Ta båda bilderna först.');
@@ -1710,6 +1735,13 @@ const forms = {
 };
 const changes = {
   async online(el) { const me = S.d.workers[S.uid]; if (el.checked && inSchool(me)) { el.checked = false; return toast('Du kan inte gå online under skoltid.'); } await guard(async () => { await doc('workers/' + S.uid).update({ online: el.checked }); }); },
+  async schedimg(el) { const f = el.files && el.files[0]; if (!f || !HOSTED || !HOSTED.scanSchedule) return;
+    if (!/^image\//.test(f.type)) { S.ui.scan = { err: 'Välj en bild.' }; return render(true); }
+    S.ui.scan = { busy: true }; render(true);
+    try { const { b64, mime } = await shrinkImage(f, 1800); const r = await HOSTED.scanSchedule(b64, mime);
+      S.ui.scan = r && r.ok && r.blocks && r.blocks.length ? { blocks: r.blocks } : { err: (r && r.reason) || 'Det gick inte att läsa schemat. Ta en tydligare bild av hela veckan.' };
+    } catch (e) { S.ui.scan = { err: e.message || 'Kunde inte läsa schemat just nu.' }; }
+    render(true); },
   distance(el) { el.previousElementSibling && (el.closest('label').querySelector('output').textContent = el.value + ' km'); clearTimeout(changes.dt); changes.dt = setTimeout(() => doc('workers/' + S.uid).update({ distance: +el.value }).catch(e => toast(dbErr(e))), 600); },
   async camfile(el) { const f = el.files[0]; if (!f) return; if (f.lastModified && now() - f.lastModified > 10 * 60e3) { el.value = ''; return toast('Bilden måste tas nu med kameran – äldre bilder från galleriet godtas inte.'); } await savePhoto(el.dataset.id, el.dataset.kind, f); },
   async wphoto(el) { const f = el.files[0]; if (!f) return; try { toast('Laddar upp…'); const id = await upload(f, 'image'); await doc('workers/' + S.uid).update({ photo: id }); toast('Profilbilden är uppdaterad'); } catch (e) { toast(e.msg || dbErr(e)); } render(true); },

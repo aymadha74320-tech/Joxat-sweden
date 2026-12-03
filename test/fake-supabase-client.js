@@ -35,6 +35,7 @@
       return {
         from: () => q(),
         rpc: (name, args) => call('rpc/' + name, args),
+        functions: { invoke: (name, o) => call('fn/' + name, (o || {}).body) },
         storage: { from: () => ({
           upload: (name, blob, o) => fetch('/fake/upload?name=' + encodeURIComponent(name), { method: 'POST', headers: { 'content-type': o.contentType }, body: blob }).then(r => r.ok ? { data: { path: name }, error: null } : { data: null, error: { message: 'upload' } }),
           getPublicUrl: name => ({ data: { publicUrl: '/fake/file/' + encodeURIComponent(name) } }),

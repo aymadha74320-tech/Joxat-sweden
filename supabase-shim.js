@@ -293,7 +293,12 @@
       async setTester(email, on) { must(await sb.rpc('joxat_set_tester', { p_email: email, p_on: !!on })); },
       async logout() { await sb.auth.signOut(); location.replace(BASE); },
       async changePassword(oldPw, newPw) { must(await sb.auth.updateUser({ password: newPw })); },
-      async importData(data) { return must(await sb.rpc('joxat_import', { payload: data })); }
+      async importData(data) { return must(await sb.rpc('joxat_import', { payload: data })); },
+      async scanSchedule(image, mime) {
+        const { data, error } = await sb.functions.invoke('schedule-scan', { body: { image, mime } });
+        if (error) { let m = 'Kunde inte läsa schemat just nu.'; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (e) {} throw new Error(m); }
+        return data;
+      }
     };
     window.claude = { use: async n => ({ db, user, assets }[n] || null) };
 

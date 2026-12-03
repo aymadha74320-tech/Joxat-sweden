@@ -6,7 +6,7 @@ const SB = 'https://nkdbfssulryhhuiihfff.supabase.co';
 const FAKE = fs.readFileSync(__dirname + '/fake-supabase-client.js', 'utf8');
 const errors = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-fs.writeFileSync('/tmp/p.png', Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex'));
+fs.writeFileSync('/tmp/p.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64'));
 fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
 (async () => {
   const b = await chromium.launch();
@@ -92,6 +92,8 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   await step('overifierad joxare kan inte börja jobba', async () => {
     await B.goto(BASE + 'joxare'); await B.waitForSelector('.vgate'); if (await B.$('.radar')) throw new Error('radarn syns trots att joxaren inte är verifierad');
     await B.screenshot({ path: '/tmp/s-gate.png' });
+    await B.setInputFiles('.vgate input[data-change=schedimg]', '/tmp/p.png');  await B.waitForSelector('.schip'); await B.screenshot({ path: '/tmp/s-sched.png' });
+    await B.click('[data-act=schedsave]'); await B.waitForSelector('.idsteps li.done >> text=Skolschema inlagt');
     await signup(C, 'admin@joxat.test', 'admin1234'); await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
     await C.click('[data-act=atab][data-v=verif]'); await C.click('[data-act=averif][data-f=schoolVerified]'); await B.waitForTimeout(800);
     if (await B.$('.radar')) throw new Error('radarn syns med bara skolan verifierad');
