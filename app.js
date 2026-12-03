@@ -69,6 +69,37 @@ const CATS = [
   { id: 'djur', em: '🐕', name: 'Djur', q: 'Vilket djur och hur många?', tpl: ['Rasta hund', 'Mata katt', 'Gå ut med hunden i helgen', 'Byta kattsand', 'Rengöra bur eller akvarium', 'Mata smådjur', 'Leka med och sällskapa djur', 'Borsta pälsen', 'Följa med till veterinär', 'Passa djur över dagen'] },
   { id: 'annat', em: '✏️', name: 'Annat', q: '', tpl: [] }
 ];
+/* ---------- figurer: enkel 3D-tecknad stil (lera/cartoon), ritade som SVG ---------- */
+const shade = (h, a) => { const n = parseInt(h.slice(1), 16); const f = c => Math.max(0, Math.min(255, Math.round(a < 0 ? c * (1 + a) : c + (255 - c) * a))); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(f).map(v => v.toString(16).padStart(2, '0')).join(''); };
+const gid = c => 'g' + c.slice(1);
+const grad = c => `<radialGradient id="${gid(c)}" cx=".34" cy=".26" r=".9"><stop offset="0" stop-color="${shade(c, .38)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -.3)}"/></radialGradient>`;
+const ball = (c, shape) => shape.replace('/>', ` fill="url(#${gid(c)})"/>`);
+const FIG = {
+  tradgard: { sk: '#F2C29B', ou: '#4FB06D', hat: ['straw', '#E9C46A'], hair: '#7B4B2A', prop: c => `${ball('#B9784A', '<path d="M68 70h20l-3 15H71z"/>')}${ball('#4FB06D', '<path d="M78 70c-9-1-12-9-10-14 8 0 12 5 10 14z"/>')}${ball('#6CCB86', '<path d="M79 70c1-9 7-13 13-12 0 7-5 12-13 12z"/>')}`, c: ['#B9784A', '#4FB06D', '#6CCB86'] },
+  sno: { sk: '#F6D0B0', ou: '#3E8BE0', hat: ['beanie', '#F5821F'], hair: '#4A3426', prop: () => `<rect x="76" y="48" width="4" height="38" rx="2" fill="#9A7650"/>${ball('#9FD3F5', '<path d="M68 38h20l-2 14H70z"/>')}<circle cx="64" cy="44" r="1.8" fill="#fff"/><circle cx="92" cy="40" r="1.6" fill="#fff"/><circle cx="60" cy="56" r="1.4" fill="#fff"/>`, c: ['#9FD3F5'] },
+  stad: { sk: '#E9B58A', ou: '#E0569B', hat: ['band', '#fff'], hair: '#2E2A28', prop: () => `${ball('#58B7E8', '<path d="M66 66h22l-3 20H69z"/>')}<ellipse cx="77" cy="66" rx="11" ry="3.4" fill="#BFE7FA"/><circle cx="72" cy="58" r="3.4" fill="#E8F6FD" opacity=".9"/><circle cx="82" cy="53" r="2.6" fill="#E8F6FD" opacity=".9"/><circle cx="78" cy="61" r="1.8" fill="#E8F6FD" opacity=".9"/>`, c: ['#58B7E8'] },
+  arenden: { sk: '#F6D0B0', ou: '#8E6CE0', hat: ['hair', '#C9732F'], hair: '#C9732F', prop: () => `${ball('#F5821F', '<rect x="66" y="62" width="24" height="24" rx="5"/>')}<path d="M72 62c0-9 12-9 12 0" fill="none" stroke="#C4650F" stroke-width="3" stroke-linecap="round"/><circle cx="78" cy="74" r="3" fill="#FFE2C2" opacity=".85"/>`, c: ['#F5821F'] },
+  bara: { sk: '#D9A178', ou: '#E2564C', hat: ['cap', '#2E3A59'], hair: '#2E2A28', prop: () => `${ball('#D9A25E', '<rect x="62" y="60" width="30" height="26" rx="4"/>')}<rect x="73" y="60" width="8" height="26" fill="#EBC184" opacity=".85"/>`, c: ['#D9A25E'] },
+  teknik: { sk: '#F6D0B0', ou: '#34B3A0', hat: ['hair', '#3A2A20'], hair: '#3A2A20', prop: () => `${ball('#2F3B52', '<rect x="70" y="52" width="16" height="30" rx="4"/>')}<rect x="72.5" y="55" width="11" height="22" rx="2" fill="#7FD4F0"/><circle cx="78" cy="79.5" r="1.2" fill="#8FA0BD"/>`, c: ['#2F3B52'] },
+  djur: { sk: '#F2C29B', ou: '#F0B429', hat: ['hair', '#8A5A33'], hair: '#8A5A33', prop: () => `${ball('#C99A63', '<ellipse cx="76" cy="76" rx="12" ry="10"/>')}${ball('#8A5A33', '<ellipse cx="66" cy="70" rx="4" ry="7"/>')}${ball('#8A5A33', '<ellipse cx="86" cy="70" rx="4" ry="7"/>')}<circle cx="72" cy="75" r="1.7" fill="#2b2118"/><circle cx="80" cy="75" r="1.7" fill="#2b2118"/><ellipse cx="76" cy="80" rx="3" ry="2.2" fill="#3A2A20"/>`, c: ['#C99A63', '#8A5A33'] },
+  annat: { sk: '#E9B58A', ou: '#5A6B8C', hat: ['hair', '#2E2A28'], hair: '#2E2A28', prop: () => `${ball('#FFC93C', '<path d="M78 50l4.2 8.6 9.4 1.2-6.9 6.5 1.8 9.3-8.5-4.6-8.5 4.6 1.8-9.3-6.9-6.5 9.4-1.2z"/>')}`, c: ['#FFC93C'] },
+  kund: { sk: '#F6D0B0', ou: '#3E7BE0', hat: ['hair', '#7B4B2A'], hair: '#7B4B2A', prop: () => `${ball('#F2E3C8', '<rect x="62" y="64" width="28" height="22" rx="3"/>')}${ball('#E2564C', '<path d="M59 66l19-17 19 17z"/>')}<rect x="73" y="73" width="8" height="13" rx="2" fill="#9A6A3E"/>`, c: ['#F2E3C8', '#E2564C'] },
+  joxare: { sk: '#F2C29B', ou: '#F5821F', hat: ['cap', '#F5821F'], hair: '#3A2A20', prop: () => `${ball('#FFC93C', '<path d="M78 48l3.4 7 7.6 1-5.6 5.3 1.5 7.5-6.9-3.8-6.9 3.8 1.5-7.5-5.6-5.3 7.6-1z"/>')}`, c: ['#FFC93C'] },
+};
+function fig(kind, px = 48) {
+  const f = FIG[kind] || FIG.annat; const cols = [f.sk, f.ou, f.hat[1], f.hair, ...(f.c || [])];
+  const head = `<circle cx="42" cy="38" r="19" fill="url(#${gid(f.sk)})"/>`;
+  const H = f.hat[0], hc = f.hat[1];
+  const hat = H === 'straw' ? `${ball(hc, '<ellipse cx="42" cy="26" rx="26" ry="6.5"/>')}${ball(hc, '<path d="M28 26c0-14 28-14 28 0z"/>')}<path d="M29 24h26" stroke="#C0392B" stroke-width="3"/>`
+    : H === 'beanie' ? `${ball(hc, '<path d="M23 31c0-20 38-20 38 0z"/>')}<rect x="23" y="28" width="38" height="6" rx="3" fill="${shade(hc, .25)}"/><circle cx="42" cy="12" r="4.5" fill="#fff"/>`
+    : H === 'cap' ? `${ball(hc, '<path d="M24 30c0-18 36-18 36 0z"/>')}${ball(shade(hc, -.1), '<path d="M44 28h22c0 4-9 6-22 5z"/>')}`
+    : H === 'band' ? `${ball(f.hair, '<path d="M23 34c-2-22 40-22 38 0-8-8-30-8-38 0z"/>')}<rect x="24" y="23" width="36" height="4.5" rx="2.2" fill="${hc}"/>`
+    : `${ball(f.hair, '<path d="M23 36c-4-24 42-26 38 0-4-9-10-12-19-12s-15 3-19 12z"/>')}`;
+  const face = '<circle cx="35.5" cy="40" r="2.5" fill="#2b2118"/><circle cx="48.5" cy="40" r="2.5" fill="#2b2118"/><circle cx="36.3" cy="39.2" r=".9" fill="#fff"/><circle cx="49.3" cy="39.2" r=".9" fill="#fff"/><path d="M37 46c2.5 3 7.5 3 10 0" fill="none" stroke="#2b2118" stroke-width="1.9" stroke-linecap="round"/><circle cx="30" cy="45" r="3" fill="#F08A7A" opacity=".45"/><circle cx="54" cy="45" r="3" fill="#F08A7A" opacity=".45"/>';
+  const body = `${ball(f.ou, '<path d="M22 86c0-16 8-26 20-26s20 10 20 26z"/>')}<path d="M28 68c4-5 10-7 14-7" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`;
+  const arms = `${ball(f.sk, '<circle cx="21" cy="72" r="5"/>')}${ball(f.sk, '<circle cx="63" cy="68" r="5"/>')}`;
+  return `<svg class="fig" viewBox="0 0 96 96" width="${px}" height="${px}" aria-hidden="true" focusable="false"><defs>${[...new Set(cols)].map(grad).join('')}<radialGradient id="gShadow"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="48" cy="89" rx="34" ry="5" fill="url(#gShadow)"/>${f.prop()}${body}${arms}${head}${hat}${face}</svg>`;
+}
 const TPL_EM = { 'Klippa gräs': '🌱', 'Kratta löv': '🍂', 'Rensa ogräs': '🌾', 'Vattna blommor och rabatter': '💧', 'Klippa häck': '✂️', 'Plantera blommor': '🌷', 'Beskära buskar': '🌳', 'Rensa rabatter': '🪴', 'Sopa gångar och altan': '🧹', 'Tömma och rengöra krukor': '🏺', 'Kratta grus': '🪨', 'Samla ihop trädgårdsavfall': '🗑️', 'Plocka frukt och bär': '🍎', 'Ställa undan utemöbler': '🪑',
   'Skotta snö': '❄️', 'Sanda uppfart': '🧂', 'Skotta tak/altan': '🏠', 'Skotta trappa och entré': '🚪', 'Skotta brevlådan fri': '📬', 'Borsta snö av bilen': '🚗', 'Skrapa isfläckar': '🧊', 'Salta gångväg': '🧂', 'Skotta fram soptunnor': '🗑️', 'Skotta altan och balkong': '🌨️',
   'Dammsuga & torka': '🧹', 'Putsa fönster': '🪟', 'Diska & plocka undan': '🍽️', 'Städa badrum': '🛁', 'Städa kök': '🍳', 'Våttorka golv': '🧽', 'Byta sängkläder': '🛏️', 'Tvätta och vika kläder': '👕', 'Rensa kylskåpet': '🧊', 'Damma av hyllor': '📚', 'Städa balkong': '🌇', 'Städa efter fest': '🎉', 'Städa trapphus/hall': '🚪',
@@ -302,8 +333,8 @@ function startPage() {
    <div class="start-brand">${logo('lg')}<span>Joxat</span></div>
    <h1>Vad vill du göra?</h1>
    <div class="start-choices">
-    <a class="start-choice k" href="#kund"><span class="em" aria-hidden="true">🏡</span><span class="t"><strong>Få hjälp</strong><span>Jag är kund</span></span><span class="go" aria-hidden="true">›</span></a>
-    <a class="start-choice j" href="#joxare"><span class="em" aria-hidden="true">💪</span><span class="t"><strong>Jobba extra</strong><span>Jag är joxare</span></span><span class="go" aria-hidden="true">›</span></a>
+    <a class="start-choice k" href="#kund"><span class="em fig-em" aria-hidden="true">${fig('kund', 64)}</span><span class="t"><strong>Få hjälp</strong><span>Jag är kund</span></span><span class="go" aria-hidden="true">›</span></a>
+    <a class="start-choice j" href="#joxare"><span class="em fig-em" aria-hidden="true">${fig('joxare', 64)}</span><span class="t"><strong>Jobba extra</strong><span>Jag är joxare</span></span><span class="go" aria-hidden="true">›</span></a>
    </div>
    <p class="start-foot">Du kan byta när du vill. <a href="#faq">Vanliga frågor</a></p>
   </div></main>`;
@@ -432,7 +463,7 @@ function kHome() {
   return `<div class="stack"><h1>Hej ${esc(me.firstName)}!</h1><p class="mute">Vad behöver du hjälp med? Välj en tjänst.</p>
   ${live.length ? `<div class="sec" style="margin-top:4px"><h2>⚡ Pågående just nu</h2><div class="stack">${live.map(listingCard).join('')}</div></div>` : ''}
   ${lateWarn(S.uid)}
-  <div class="sec"><h2>🧰 Tjänster</h2><div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}"><span class="em" aria-hidden="true">${c.em}</span>${c.name}<span class="small mute">${c.tpl.length ? c.tpl.length + ' val + övrigt' : 'Beskriv själv'}</span></button>`).join('')}</div></div>
+  <div class="sec"><h2>🧰 Tjänster</h2><div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}"><span class="em fig-em" aria-hidden="true">${fig(c.id, 54)}</span>${c.name}<span class="small mute">${c.tpl.length ? c.tpl.length + ' val + övrigt' : 'Beskriv själv'}</span></button>`).join('')}</div></div>
   <div class="sec"><h2>🔥 Vanligt just nu</h2><div class="chips">${POPULAR().map(([c, t]) => `<button class="chip" data-act="svcpick" data-cat="${c}" data-tpl="${esc(t)}"><span aria-hidden="true">${tplEm(catOf(c), t)}</span>${esc(t)}</button>`).join('')}</div></div>
   ${myListings().length ? '' : `<div class="sec"><h2>Så funkar det</h2><ol class="howto">${HOW_STEPS.map(([h, b]) => `<li><strong>${h}</strong><span class="mute small">${b}</span></li>`).join('')}</ol></div>`}
   <div class="trust"><h2>🛡️ Tryggt med Joxat</h2><ul>${TRUST.map(([e, h, b]) => `<li><span class="em" aria-hidden="true">${e}</span><div><strong>${h}</strong><span class="mute small">${b}</span></div></li>`).join('')}</ul></div>
@@ -482,7 +513,7 @@ function kNew() {
   const n = S.ui.nl || (S.ui.nl = { step: 1 }); const e = S.ui.err.nl;
   const steps = `<div class="steps" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${n.step >= i ? 'on' : ''}"></i>`).join('')}</div>`;
   if (n.step === 1 || !n.tpl) return `<div class="stack"><h1>Ny annons</h1>${steps}${draftsHTML()}<h2>Vad behöver du hjälp med?</h2>
-    <div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}" aria-pressed="${n.cat === c.id}"><span class="em" aria-hidden="true">${c.em}</span>${c.name}</button>`).join('')}</div>
+    <div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}" aria-pressed="${n.cat === c.id}"><span class="em fig-em" aria-hidden="true">${fig(c.id, 54)}</span>${c.name}</button>`).join('')}</div>
     <p class="mute small">Tryck på en tjänst så öppnas en lista med vanliga jobb. Hittar du inget som passar väljer du Övrigt och skriver själv.</p></div>`;
   const c = catOf(n.cat);
   const cp = S.cpriv || {}; const addrs = cp.addresses || [];

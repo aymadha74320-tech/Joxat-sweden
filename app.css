@@ -1211,3 +1211,8 @@ details.manual[open] summary{margin-bottom:8px}
 .schedcard details.manual summary{font-size:13.5px;color:var(--mute);cursor:pointer}
 .vgate .schedcard{padding-top:4px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.sscan .spin{animation-duration:2.4s}}
+/* 3D-tecknade figurer */
+.fig{display:block;overflow:visible;filter:drop-shadow(0 3px 4px rgb(0 0 0/.12))}
+.cat .em.fig-em{font-size:0;line-height:0;margin:-4px 0 -2px -4px}
+.start-choice .em.fig-em{width:68px;height:68px;border-radius:22px;font-size:0}
+@media(prefers-reduced-motion:no-preference){.cat:hover .fig,.start-choice:hover .fig{transform:translateY(-2px) scale(1.04);transition:transform .25s var(--ease-out,ease)}}
