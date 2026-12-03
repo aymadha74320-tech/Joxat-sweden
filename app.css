@@ -1199,3 +1199,20 @@ details.manual[open] summary{margin-bottom:8px}
 .swrow:first-of-type{border-top:0}
 .swrow strong{font-size:15px;word-break:break-word}
 .swrow .swbig{font-family:var(--dfont);font-size:22px;color:var(--or-txt)}
+
+/* ---------- Skolschema från bild ---------- */
+.schips{display:flex;flex-wrap:wrap;gap:8px}
+.schip{display:inline-flex;align-items:baseline;gap:6px;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,var(--or) 10%,transparent);font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.schip b{color:var(--or-txt);font-weight:700}
+.spick{cursor:pointer;justify-content:center;text-align:center}
+.sscan{display:grid;justify-items:center;gap:6px;padding:18px 0;text-align:center}
+.sscan .spin{width:30px;height:30px;border-radius:50%;border:3px solid color-mix(in srgb,var(--or) 25%,transparent);border-top-color:var(--or);animation:sspin .8s linear infinite}
+@keyframes sspin{to{transform:rotate(360deg)}}
+.schedcard details.manual summary{font-size:13.5px;color:var(--mute);cursor:pointer}
+.vgate .schedcard{padding-top:4px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.sscan .spin{animation-duration:2.4s}}
+/* 3D-tecknade figurer */
+.fig{display:block;overflow:visible;filter:drop-shadow(0 3px 4px rgb(0 0 0/.12))}
+.cat .em.fig-em{font-size:0;line-height:0;margin:-4px 0 -2px -4px}
+.start-choice .em.fig-em{width:68px;height:68px;border-radius:22px;font-size:0}
+@media(prefers-reduced-motion:no-preference){.cat:hover .fig,.start-choice:hover .fig{transform:translateY(-2px) scale(1.04);transition:transform .25s var(--ease-out,ease)}}

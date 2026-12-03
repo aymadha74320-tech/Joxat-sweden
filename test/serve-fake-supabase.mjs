@@ -52,6 +52,7 @@ http.createServer(async (req, res) => {
     if (op === 'changes') { const since = +u.searchParams.get('since'); return send(200, { seq, paths: changes.filter(c => c.seq > since).map(c => c.path) }); }
     if (op === 'upload') { files.set(u.searchParams.get('name'), { type: req.headers['content-type'], raw }); return send(200, { path: u.searchParams.get('name') }); }
     if (op.startsWith('file/')) { const f = files.get(decodeURIComponent(op.slice(5))); return f ? send(200, f.raw, f.type) : send(404, 'nope', 'text/plain'); }
+    if (op === 'fn/schedule-scan') { const b = body(); if (!b.image || !/^image\//.test(b.mime || '')) return send(400, { error: 'Välj en bild.' }); return send(200, { ok: true, blocks: [1, 2, 3, 4, 5].map(d => ({ d, f: '08:10', t: d === 5 ? '13:00' : '15:30' })) }); }
     if (op === 'rpc/is_admin') return send(200, ADMINS.includes(email));
     if (op === 'rpc/joxat_am_tester') return send(200, testers.has(email));
     if (op === 'rpc/joxat_testers') { if (!ADMINS.includes(email)) return send(403, { message: 'Bara admin.', code: '42501' }); return send(200, [...testers].map(e => ({ email: e, at: new Date().toISOString(), registered: users.has(e) }))); }

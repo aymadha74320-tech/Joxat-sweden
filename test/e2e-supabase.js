@@ -6,7 +6,7 @@ const SB = 'https://nkdbfssulryhhuiihfff.supabase.co';
 const FAKE = fs.readFileSync(__dirname + '/fake-supabase-client.js', 'utf8');
 const errors = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-fs.writeFileSync('/tmp/p.png', Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex'));
+fs.writeFileSync('/tmp/p.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64'));
 fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
 (async () => {
   const b = await chromium.launch();
@@ -39,6 +39,17 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   await step('Google avstängd i Supabase → knappen är inaktiv med förklaring', async () => {
     const P = await mkCtx('nog', false); await P.goto(BASE); await P.waitForSelector('#jx-auth');
     if (!(await P.isDisabled('#jx-google'))) throw new Error('knappen borde vara inaktiv'); await P.waitForSelector('text=Google-inloggning är inte aktiverad ännu');
+  });
+  await step('glömt lösenord kräver bekräftelse (e-post två gånger + ja-steg)', async () => {
+    const P = await mkCtx('forgot'); await P.goto(BASE); await P.waitForSelector('#jx-auth'); await P.click('#jx-forgot');
+    await P.fill('#jx-auth [name=email]', 'a@x.se'); await P.fill('#jx-auth [name=email2]', 'b@x.se'); await P.click('#jx-auth button.pri');
+    await P.waitForSelector('text=E-postadresserna matchar inte');
+    await P.fill('#jx-auth [name=email2]', 'a@x.se'); await P.click('#jx-auth button.pri'); await P.waitForSelector('#jx-confirm');
+    if (await P.evaluate(() => !!window.__reset)) throw new Error('länk skickades före bekräftelse');
+    await P.click('#jx-no'); await P.waitForSelector('#jx-auth [name=email2]');
+    await P.fill('#jx-auth [name=email]', 'a@x.se'); await P.fill('#jx-auth [name=email2]', 'a@x.se'); await P.click('#jx-auth button.pri'); await P.waitForSelector('#jx-confirm'); await P.screenshot({ path: '/tmp/s-forgot-confirm.png' });
+    await P.click('#jx-yes'); await P.waitForSelector('text=har vi skickat en länk');
+    await P.click('#jx-forgot'); await P.fill('#jx-auth [name=email]', 'a@x.se'); await P.fill('#jx-auth [name=email2]', 'a@x.se'); await P.click('#jx-auth button.pri'); await P.click('#jx-yes'); await P.waitForSelector('text=Vänta en minut');
   });
   await step('felaktig inloggning och för kort lösenord', async () => {
     await A.fill('#jx-auth [name=email]', 'nobody@x.se'); await A.fill('#jx-auth [name=pw]', 'fel12345'); await A.click('#jx-auth button.pri'); await A.waitForSelector('#jx-auth .err >> text=Fel e-post');
@@ -92,6 +103,8 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   await step('overifierad joxare kan inte börja jobba', async () => {
     await B.goto(BASE + 'joxare'); await B.waitForSelector('.vgate'); if (await B.$('.radar')) throw new Error('radarn syns trots att joxaren inte är verifierad');
     await B.screenshot({ path: '/tmp/s-gate.png' });
+    await B.setInputFiles('.vgate input[data-change=schedimg]', '/tmp/p.png');  await B.waitForSelector('.schip'); await B.screenshot({ path: '/tmp/s-sched.png' });
+    await B.click('[data-act=schedsave]'); await B.waitForSelector('.idsteps li.done >> text=Skolschema inlagt');
     await signup(C, 'admin@joxat.test', 'admin1234'); await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
     await C.click('[data-act=atab][data-v=verif]'); await C.click('[data-act=averif][data-f=schoolVerified]'); await B.waitForTimeout(800);
     if (await B.$('.radar')) throw new Error('radarn syns med bara skolan verifierad');
@@ -179,6 +192,13 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await D.waitForSelector('text=Inloggad som ny@x.se'); D.on('dialog', d => d.accept()); await D.click('[data-act=logout]'); await D.waitForSelector('#jx-auth');
     await D.reload(); await D.waitForSelector('#jx-auth');   // utloggad även efter omladdning
     await D.fill('#jx-auth [name=email]', 'ny@x.se'); await D.fill('#jx-auth [name=pw]', 'hemligt34'); await D.click('#jx-auth button.pri'); await D.waitForSelector('.start-choice.k');
+  });
+  await step('lösenordsbyte kräver rätt nuvarande lösenord', async () => {
+    const t = (cur, nw) => A.evaluate(([c, n]) => window.JOXAT_HOSTED.changePassword(c, n).then(() => 'ok', e => e.message), [cur, nw]);
+    let r = await t('', 'Nytt12345'); if (!/nuvarande/i.test(r)) throw new Error('tomt nuvarande godtogs: ' + r);
+    r = await t('fel-losen1', 'Nytt12345'); if (!/stämmer inte/.test(r)) throw new Error('fel nuvarande godtogs: ' + r);
+    r = await t('hemligt12', 'hemligt12'); if (!/skilja sig/.test(r)) throw new Error('samma lösenord godtogs: ' + r);
+    r = await t('hemligt12', 'Nytt12345'); if (r !== 'ok') throw new Error('korrekt byte misslyckades: ' + r);
   });
   console.log(failed ? `FEL: ${failed} steg` : 'ALLA STEG OK');
   console.log('JS-FEL:', errors.length ? errors : 'inga');

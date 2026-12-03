@@ -69,6 +69,37 @@ const CATS = [
   { id: 'djur', em: '🐕', name: 'Djur', q: 'Vilket djur och hur många?', tpl: ['Rasta hund', 'Mata katt', 'Gå ut med hunden i helgen', 'Byta kattsand', 'Rengöra bur eller akvarium', 'Mata smådjur', 'Leka med och sällskapa djur', 'Borsta pälsen', 'Följa med till veterinär', 'Passa djur över dagen'] },
   { id: 'annat', em: '✏️', name: 'Annat', q: '', tpl: [] }
 ];
+/* ---------- figurer: enkel 3D-tecknad stil (lera/cartoon), ritade som SVG ---------- */
+const shade = (h, a) => { const n = parseInt(h.slice(1), 16); const f = c => Math.max(0, Math.min(255, Math.round(a < 0 ? c * (1 + a) : c + (255 - c) * a))); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(f).map(v => v.toString(16).padStart(2, '0')).join(''); };
+const gid = c => 'g' + c.slice(1);
+const grad = c => `<radialGradient id="${gid(c)}" cx=".34" cy=".26" r=".9"><stop offset="0" stop-color="${shade(c, .38)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -.3)}"/></radialGradient>`;
+const ball = (c, shape) => shape.replace('/>', ` fill="url(#${gid(c)})"/>`);
+const FIG = {
+  tradgard: { sk: '#F2C29B', ou: '#4FB06D', hat: ['straw', '#E9C46A'], hair: '#7B4B2A', prop: c => `${ball('#B9784A', '<path d="M68 70h20l-3 15H71z"/>')}${ball('#4FB06D', '<path d="M78 70c-9-1-12-9-10-14 8 0 12 5 10 14z"/>')}${ball('#6CCB86', '<path d="M79 70c1-9 7-13 13-12 0 7-5 12-13 12z"/>')}`, c: ['#B9784A', '#4FB06D', '#6CCB86'] },
+  sno: { sk: '#F6D0B0', ou: '#3E8BE0', hat: ['beanie', '#F5821F'], hair: '#4A3426', prop: () => `<rect x="76" y="48" width="4" height="38" rx="2" fill="#9A7650"/>${ball('#9FD3F5', '<path d="M68 38h20l-2 14H70z"/>')}<circle cx="64" cy="44" r="1.8" fill="#fff"/><circle cx="92" cy="40" r="1.6" fill="#fff"/><circle cx="60" cy="56" r="1.4" fill="#fff"/>`, c: ['#9FD3F5'] },
+  stad: { sk: '#E9B58A', ou: '#E0569B', hat: ['band', '#fff'], hair: '#2E2A28', prop: () => `${ball('#58B7E8', '<path d="M66 66h22l-3 20H69z"/>')}<ellipse cx="77" cy="66" rx="11" ry="3.4" fill="#BFE7FA"/><circle cx="72" cy="58" r="3.4" fill="#E8F6FD" opacity=".9"/><circle cx="82" cy="53" r="2.6" fill="#E8F6FD" opacity=".9"/><circle cx="78" cy="61" r="1.8" fill="#E8F6FD" opacity=".9"/>`, c: ['#58B7E8'] },
+  arenden: { sk: '#F6D0B0', ou: '#8E6CE0', hat: ['hair', '#C9732F'], hair: '#C9732F', prop: () => `${ball('#F5821F', '<rect x="66" y="62" width="24" height="24" rx="5"/>')}<path d="M72 62c0-9 12-9 12 0" fill="none" stroke="#C4650F" stroke-width="3" stroke-linecap="round"/><circle cx="78" cy="74" r="3" fill="#FFE2C2" opacity=".85"/>`, c: ['#F5821F'] },
+  bara: { sk: '#D9A178', ou: '#E2564C', hat: ['cap', '#2E3A59'], hair: '#2E2A28', prop: () => `${ball('#D9A25E', '<rect x="62" y="60" width="30" height="26" rx="4"/>')}<rect x="73" y="60" width="8" height="26" fill="#EBC184" opacity=".85"/>`, c: ['#D9A25E'] },
+  teknik: { sk: '#F6D0B0', ou: '#34B3A0', hat: ['hair', '#3A2A20'], hair: '#3A2A20', prop: () => `${ball('#2F3B52', '<rect x="70" y="52" width="16" height="30" rx="4"/>')}<rect x="72.5" y="55" width="11" height="22" rx="2" fill="#7FD4F0"/><circle cx="78" cy="79.5" r="1.2" fill="#8FA0BD"/>`, c: ['#2F3B52'] },
+  djur: { sk: '#F2C29B', ou: '#F0B429', hat: ['hair', '#8A5A33'], hair: '#8A5A33', prop: () => `${ball('#C99A63', '<ellipse cx="76" cy="76" rx="12" ry="10"/>')}${ball('#8A5A33', '<ellipse cx="66" cy="70" rx="4" ry="7"/>')}${ball('#8A5A33', '<ellipse cx="86" cy="70" rx="4" ry="7"/>')}<circle cx="72" cy="75" r="1.7" fill="#2b2118"/><circle cx="80" cy="75" r="1.7" fill="#2b2118"/><ellipse cx="76" cy="80" rx="3" ry="2.2" fill="#3A2A20"/>`, c: ['#C99A63', '#8A5A33'] },
+  annat: { sk: '#E9B58A', ou: '#5A6B8C', hat: ['hair', '#2E2A28'], hair: '#2E2A28', prop: () => `${ball('#FFC93C', '<path d="M78 50l4.2 8.6 9.4 1.2-6.9 6.5 1.8 9.3-8.5-4.6-8.5 4.6 1.8-9.3-6.9-6.5 9.4-1.2z"/>')}`, c: ['#FFC93C'] },
+  kund: { sk: '#F6D0B0', ou: '#3E7BE0', hat: ['hair', '#7B4B2A'], hair: '#7B4B2A', prop: () => `${ball('#F2E3C8', '<rect x="62" y="64" width="28" height="22" rx="3"/>')}${ball('#E2564C', '<path d="M59 66l19-17 19 17z"/>')}<rect x="73" y="73" width="8" height="13" rx="2" fill="#9A6A3E"/>`, c: ['#F2E3C8', '#E2564C'] },
+  joxare: { sk: '#F2C29B', ou: '#F5821F', hat: ['cap', '#F5821F'], hair: '#3A2A20', prop: () => `${ball('#FFC93C', '<path d="M78 48l3.4 7 7.6 1-5.6 5.3 1.5 7.5-6.9-3.8-6.9 3.8 1.5-7.5-5.6-5.3 7.6-1z"/>')}`, c: ['#FFC93C'] },
+};
+function fig(kind, px = 48) {
+  const f = FIG[kind] || FIG.annat; const cols = [f.sk, f.ou, f.hat[1], f.hair, ...(f.c || [])];
+  const head = `<circle cx="42" cy="38" r="19" fill="url(#${gid(f.sk)})"/>`;
+  const H = f.hat[0], hc = f.hat[1];
+  const hat = H === 'straw' ? `${ball(hc, '<ellipse cx="42" cy="26" rx="26" ry="6.5"/>')}${ball(hc, '<path d="M28 26c0-14 28-14 28 0z"/>')}<path d="M29 24h26" stroke="#C0392B" stroke-width="3"/>`
+    : H === 'beanie' ? `${ball(hc, '<path d="M23 31c0-20 38-20 38 0z"/>')}<rect x="23" y="28" width="38" height="6" rx="3" fill="${shade(hc, .25)}"/><circle cx="42" cy="12" r="4.5" fill="#fff"/>`
+    : H === 'cap' ? `${ball(hc, '<path d="M24 30c0-18 36-18 36 0z"/>')}${ball(shade(hc, -.1), '<path d="M44 28h22c0 4-9 6-22 5z"/>')}`
+    : H === 'band' ? `${ball(f.hair, '<path d="M23 34c-2-22 40-22 38 0-8-8-30-8-38 0z"/>')}<rect x="24" y="23" width="36" height="4.5" rx="2.2" fill="${hc}"/>`
+    : `${ball(f.hair, '<path d="M23 36c-4-24 42-26 38 0-4-9-10-12-19-12s-15 3-19 12z"/>')}`;
+  const face = '<circle cx="35.5" cy="40" r="2.5" fill="#2b2118"/><circle cx="48.5" cy="40" r="2.5" fill="#2b2118"/><circle cx="36.3" cy="39.2" r=".9" fill="#fff"/><circle cx="49.3" cy="39.2" r=".9" fill="#fff"/><path d="M37 46c2.5 3 7.5 3 10 0" fill="none" stroke="#2b2118" stroke-width="1.9" stroke-linecap="round"/><circle cx="30" cy="45" r="3" fill="#F08A7A" opacity=".45"/><circle cx="54" cy="45" r="3" fill="#F08A7A" opacity=".45"/>';
+  const body = `${ball(f.ou, '<path d="M22 86c0-16 8-26 20-26s20 10 20 26z"/>')}<path d="M28 68c4-5 10-7 14-7" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`;
+  const arms = `${ball(f.sk, '<circle cx="21" cy="72" r="5"/>')}${ball(f.sk, '<circle cx="63" cy="68" r="5"/>')}`;
+  return `<svg class="fig" viewBox="0 0 96 96" width="${px}" height="${px}" aria-hidden="true" focusable="false"><defs>${[...new Set(cols)].map(grad).join('')}<radialGradient id="gShadow"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="48" cy="89" rx="34" ry="5" fill="url(#gShadow)"/>${f.prop()}${body}${arms}${head}${hat}${face}</svg>`;
+}
 const TPL_EM = { 'Klippa gräs': '🌱', 'Kratta löv': '🍂', 'Rensa ogräs': '🌾', 'Vattna blommor och rabatter': '💧', 'Klippa häck': '✂️', 'Plantera blommor': '🌷', 'Beskära buskar': '🌳', 'Rensa rabatter': '🪴', 'Sopa gångar och altan': '🧹', 'Tömma och rengöra krukor': '🏺', 'Kratta grus': '🪨', 'Samla ihop trädgårdsavfall': '🗑️', 'Plocka frukt och bär': '🍎', 'Ställa undan utemöbler': '🪑',
   'Skotta snö': '❄️', 'Sanda uppfart': '🧂', 'Skotta tak/altan': '🏠', 'Skotta trappa och entré': '🚪', 'Skotta brevlådan fri': '📬', 'Borsta snö av bilen': '🚗', 'Skrapa isfläckar': '🧊', 'Salta gångväg': '🧂', 'Skotta fram soptunnor': '🗑️', 'Skotta altan och balkong': '🌨️',
   'Dammsuga & torka': '🧹', 'Putsa fönster': '🪟', 'Diska & plocka undan': '🍽️', 'Städa badrum': '🛁', 'Städa kök': '🍳', 'Våttorka golv': '🧽', 'Byta sängkläder': '🛏️', 'Tvätta och vika kläder': '👕', 'Rensa kylskåpet': '🧊', 'Damma av hyllor': '📚', 'Städa balkong': '🌇', 'Städa efter fest': '🎉', 'Städa trapphus/hall': '🚪',
@@ -112,8 +143,13 @@ function inSchool(w, t = now()) {
   if (!w) return false; const d = new Date(t); const ds = d.toISOString().slice(0, 10);
   if ((w.holidays || []).some(h => ds >= h.from && ds <= h.to)) return false;
   const hm = d.toTimeString().slice(0, 5);
-  return (w.schedule || []).some(s => +s.d === d.getDay() && hm >= s.f && hm < s.t);
+  const day = (w.schedule || []).filter(s => +s.d === d.getDay()).sort((a, b) => a.f.localeCompare(b.f));
+  if (day.some(s => hm >= s.f && hm < s.t)) return true;
+  // En rast mellan två lektioner måste vara minst 1,5 timme för att man ska kunna jobba – annars räknas den som skoltid.
+  const mins = v => +v.slice(0, 2) * 60 + +v.slice(3, 5);
+  return day.some((s, i) => { const n = day[i + 1]; return n && hm >= s.t && hm < n.f && mins(n.f) - mins(s.t) < MIN_BREAK; });
 }
+const MIN_BREAK = 90; // minuter
 const endOf = x => (x.startAt || x.createdAt) + (x.dur || 1) * 3600e3;
 const overlaps = (a, b) => (a.startAt || 0) < endOf(b) && (b.startAt || 0) < endOf(a);
 function myRole(x) { const c = x.customerId === S.uid, w = x.workerId === S.uid; if (c && w) { const a = appOf(route()); return a === 'joxare' ? 'joxare' : 'kund'; } return c ? 'kund' : w ? 'joxare' : null; }
@@ -302,8 +338,8 @@ function startPage() {
    <div class="start-brand">${logo('lg')}<span>Joxat</span></div>
    <h1>Vad vill du göra?</h1>
    <div class="start-choices">
-    <a class="start-choice k" href="#kund"><span class="em" aria-hidden="true">🏡</span><span class="t"><strong>Få hjälp</strong><span>Jag är kund</span></span><span class="go" aria-hidden="true">›</span></a>
-    <a class="start-choice j" href="#joxare"><span class="em" aria-hidden="true">💪</span><span class="t"><strong>Jobba extra</strong><span>Jag är joxare</span></span><span class="go" aria-hidden="true">›</span></a>
+    <a class="start-choice k" href="#kund"><span class="em fig-em" aria-hidden="true">${fig('kund', 64)}</span><span class="t"><strong>Få hjälp</strong><span>Jag är kund</span></span><span class="go" aria-hidden="true">›</span></a>
+    <a class="start-choice j" href="#joxare"><span class="em fig-em" aria-hidden="true">${fig('joxare', 64)}</span><span class="t"><strong>Jobba extra</strong><span>Jag är joxare</span></span><span class="go" aria-hidden="true">›</span></a>
    </div>
    <p class="start-foot">Du kan byta när du vill. <a href="#faq">Vanliga frågor</a></p>
   </div></main>`;
@@ -432,7 +468,7 @@ function kHome() {
   return `<div class="stack"><h1>Hej ${esc(me.firstName)}!</h1><p class="mute">Vad behöver du hjälp med? Välj en tjänst.</p>
   ${live.length ? `<div class="sec" style="margin-top:4px"><h2>⚡ Pågående just nu</h2><div class="stack">${live.map(listingCard).join('')}</div></div>` : ''}
   ${lateWarn(S.uid)}
-  <div class="sec"><h2>🧰 Tjänster</h2><div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}"><span class="em" aria-hidden="true">${c.em}</span>${c.name}<span class="small mute">${c.tpl.length ? c.tpl.length + ' val + övrigt' : 'Beskriv själv'}</span></button>`).join('')}</div></div>
+  <div class="sec"><h2>🧰 Tjänster</h2><div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}"><span class="em fig-em" aria-hidden="true">${fig(c.id, 54)}</span>${c.name}<span class="small mute">${c.tpl.length ? c.tpl.length + ' val + övrigt' : 'Beskriv själv'}</span></button>`).join('')}</div></div>
   <div class="sec"><h2>🔥 Vanligt just nu</h2><div class="chips">${POPULAR().map(([c, t]) => `<button class="chip" data-act="svcpick" data-cat="${c}" data-tpl="${esc(t)}"><span aria-hidden="true">${tplEm(catOf(c), t)}</span>${esc(t)}</button>`).join('')}</div></div>
   ${myListings().length ? '' : `<div class="sec"><h2>Så funkar det</h2><ol class="howto">${HOW_STEPS.map(([h, b]) => `<li><strong>${h}</strong><span class="mute small">${b}</span></li>`).join('')}</ol></div>`}
   <div class="trust"><h2>🛡️ Tryggt med Joxat</h2><ul>${TRUST.map(([e, h, b]) => `<li><span class="em" aria-hidden="true">${e}</span><div><strong>${h}</strong><span class="mute small">${b}</span></div></li>`).join('')}</ul></div>
@@ -482,7 +518,7 @@ function kNew() {
   const n = S.ui.nl || (S.ui.nl = { step: 1 }); const e = S.ui.err.nl;
   const steps = `<div class="steps" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${n.step >= i ? 'on' : ''}"></i>`).join('')}</div>`;
   if (n.step === 1 || !n.tpl) return `<div class="stack"><h1>Ny annons</h1>${steps}${draftsHTML()}<h2>Vad behöver du hjälp med?</h2>
-    <div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}" aria-pressed="${n.cat === c.id}"><span class="em" aria-hidden="true">${c.em}</span>${c.name}</button>`).join('')}</div>
+    <div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}" aria-pressed="${n.cat === c.id}"><span class="em fig-em" aria-hidden="true">${fig(c.id, 54)}</span>${c.name}</button>`).join('')}</div>
     <p class="mute small">Tryck på en tjänst så öppnas en lista med vanliga jobb. Hittar du inget som passar väljer du Övrigt och skriver själv.</p></div>`;
   const c = catOf(n.cat);
   const cp = S.cpriv || {}; const addrs = cp.addresses || [];
@@ -599,7 +635,7 @@ function radarHTML(on, school, jobs) {
   const ph = Date.now() % 3200; const hash = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
   const blips = on ? jobs.slice(0, 7).map(x => { const h = hash(x.id); const a = h % 360; const r = 22 + (h >> 9) % 18;
     return `<i class="blip" style="left:${(50 + r * Math.sin(a * Math.PI / 180)).toFixed(1)}%;top:${(50 - r * Math.cos(a * Math.PI / 180)).toFixed(1)}%;animation-delay:${(a / 360 * 3.2 - ph / 1000).toFixed(2)}s"></i>`; }).join('') : '';
-  const sub = school ? 'Skoltid enligt ditt schema – du kan inte gå online nu.' : on ? (jobs.length ? `${jobs.length} jobb nära dig just nu – se nedan.` : 'Du ser nya jobb i Växjö så fort de läggs upp.') : 'Tryck på radarn för att gå online och se jobb som ska göras nu.';
+  const sub = school ? 'Lektion eller rast under 1,5 timme enligt ditt schema – du kan inte gå online nu.' : on ? (jobs.length ? `${jobs.length} jobb nära dig just nu – se nedan.` : 'Du ser nya jobb i Växjö så fort de läggs upp.') : 'Tryck på radarn för att gå online och se jobb som ska göras nu.';
   return `<div class="radarbox${on ? ' on' : ''}${school ? ' locked' : ''}${fxc}" style="--fxd:-${Math.min(el, 1200)}ms;--ph:-${ph}ms">
    <button class="radar" data-act="radar" aria-pressed="${on}" ${school ? 'disabled' : ''} aria-label="${on ? 'Du är online. Tryck för att gå offline' : 'Du är offline. Tryck för att gå online'}">
     <span class="rr r1"></span><span class="rr r2"></span><span class="rr r3"></span><span class="cross"></span>
@@ -705,13 +741,38 @@ function wWallet() {
 }
 // ID-verifiering: joxaren fotar sin ID-handling och tar en selfie med den. Bilderna sparas privat
 // (bara joxaren och admin kan se dem) och admin godkänner eller nekar med en förklaring.
-const workerOk = uid => { const v = S.d.verifications[uid] || {}; return !!(v.idVerified && v.schoolVerified); };
-const NOT_OK_MSG = 'Du kan börja jobba när Joxat har verifierat din skola och ditt ID. Se Profil.';
+const hasSched = uid => ((S.d.workers[uid] || {}).schedule || []).length > 0;
+const workerOk = uid => { const v = S.d.verifications[uid] || {}; return !!(v.idVerified && v.schoolVerified) && hasSched(uid); };
+const NOT_OK_MSG = 'Du kan börja jobba när ditt skolschema är inlagt och Joxat har verifierat din skola och ditt ID.';
+async function shrinkImage(file, max) {
+  const url = URL.createObjectURL(file);
+  try { const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return { b64: c.toDataURL('image/jpeg', 0.85).split(',')[1], mime: 'image/jpeg' };
+  } finally { URL.revokeObjectURL(url); }
+}
+const SDAY = { 1: 'Mån', 2: 'Tis', 3: 'Ons', 4: 'Tor', 5: 'Fre', 6: 'Lör', 0: 'Sön' };
+function schedCard(gate) {
+  const me = S.d.workers[S.uid] || {}; const sc = S.ui.scan || {}; const list = me.schedule || [];
+  const chips = arr => `<div class="schips">${arr.map(b => `<span class="schip"><b>${SDAY[b.d]}</b>${esc(b.f)}–${esc(b.t)}</span>`).join('')}</div>`;
+  const pick = (label, cls = 'btn pri big') => HOSTED ? `<label class="${cls} spick">${label}<input type="file" accept="image/*" data-change="schedimg" hidden></label>` : '';
+  let body;
+  if (sc.busy) body = `<div class="sscan"><span class="spin" aria-hidden="true"></span><strong>Läser ditt schema…</strong><span class="mute small">Det tar några sekunder.</span></div>`;
+  else if (sc.blocks) body = `<p class="mute small" style="margin:0">Stämmer det här?</p>${chips(sc.blocks)}<button class="btn pri big" data-act="schedsave">Spara schemat</button>${pick('Ta en ny bild', 'btn big')}`;
+  else if (list.length) body = `${chips(list.slice().sort((a, b) => ((+a.d + 6) % 7) - ((+b.d + 6) % 7)))}${pick('📷 Ladda upp nytt schema', 'btn big')}`;
+  else body = `${HOSTED ? '' : '<p class="mute small">Fyll i dina skoltider nedan.</p>'}${pick('📷 Fota ditt skolschema')}`;
+  return `<div class="${gate ? '' : 'card '}stack schedcard">${gate ? '' : '<h2>Skolschema</h2>'}${sc.err ? `<div class="note warn">${esc(sc.err)}</div>` : ''}
+   ${!list.length && !sc.blocks && !sc.busy && HOSTED ? '<p class="mute small" style="margin:0">Ta en bild eller skärmbild av veckoschemat. Vi lägger in tiderna åt dig – du kan inte gå online under skoltid.</p>' : ''}${body}
+   <details class="manual"><summary>Ändra tider själv</summary><div class="stack" style="margin-top:8px">
+    ${list.map((x, i) => `<div class="row between"><span>${DAYS[x.d]} ${esc(x.f)}–${esc(x.t)}</span><button class="btn sm bad" data-act="schdel" data-i="${i}">Ta bort</button></div>`).join('')}
+    <form class="row" data-form="schAdd"><select class="i" name="d" style="width:auto" aria-label="Dag">${[1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}">${DAYS[d]}</option>`).join('')}</select><input class="i" type="time" name="f" value="08:00" style="width:auto" aria-label="Från"><input class="i" type="time" name="t" value="15:00" style="width:auto" aria-label="Till"><button class="btn">Lägg till</button></form></div></details></div>`;
+}
 function verifyGate() { const v = S.d.verifications[S.uid] || {}; const id = idState(S.uid);
   const row = (ok, t, sub) => `<li class="${ok ? 'done' : ''}"><span class="n">${ok ? '✓' : '…'}</span><div class="grow"><strong>${t}</strong><span class="mute small">${sub}</span></div></li>`;
-  return `<div class="card stack vgate"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:34px" aria-hidden="true">🔒</span><div class="grow"><h2 style="margin:0">Snart kan du börja jobba</h2><p class="mute small" style="margin:4px 0 0">Innan du kan gå online, visa intresse och bli bokad måste Joxat verifiera din skola och ditt ID. Det skyddar både dig och kunderna.</p></div></div>
-   <ol class="idsteps">${row(v.schoolVerified, 'Skola verifierad', v.schoolVerified ? 'Klart' : 'Joxat kontrollerar att du går på skolan du har angett.')}${row(id === 'ok', 'ID verifierat', id === 'ok' ? 'Klart' : id === 'pending' ? 'Vi granskar dina bilder.' : id === 'rejected' ? 'Nekades – skicka nya bilder under Profil.' : 'Fota ditt ID och ta en selfie under Profil.')}</ol>
-   <a class="btn pri big" href="#joxare-profile">Gå till Profil</a></div>`; }
+  return `<div class="card stack vgate"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:34px" aria-hidden="true">🔒</span><div class="grow"><h2 style="margin:0">Snart kan du börja jobba</h2><p class="mute small" style="margin:4px 0 0">Innan du kan gå online, visa intresse och bli bokad behöver du lägga in ditt skolschema, och Joxat verifierar din skola och ditt ID. Det skyddar både dig och kunderna.</p></div></div>
+   <ol class="idsteps">${row(hasSched(S.uid), 'Skolschema inlagt', hasSched(S.uid) ? 'Klart' : 'Ladda upp en bild av ditt schema här nedanför.')}${row(v.schoolVerified, 'Skola verifierad', v.schoolVerified ? 'Klart' : 'Joxat kontrollerar att du går på skolan du har angett.')}${row(id === 'ok', 'ID verifierat', id === 'ok' ? 'Klart' : id === 'pending' ? 'Vi granskar dina bilder.' : id === 'rejected' ? 'Nekades – skicka nya bilder under Profil.' : 'Fota ditt ID och ta en selfie under Profil.')}</ol>
+   ${hasSched(S.uid) ? '' : schedCard(true)}${v.schoolVerified && idState(S.uid) === 'ok' ? '' : `<a class="btn ${hasSched(S.uid) ? 'pri ' : ''}big" href="#joxare-profile">Gå till Profil</a>`}</div>`; }
 function idState(uid) { const v = S.d.verifications[uid] || {}; const c = uid === S.uid ? (S.idcheck || {}) : ((S.ui.pnr || {})[uid] || {});
   if (v.idVerified) return 'ok'; if (v.idRejectedAt && (!c.idSentAt || v.idRejectedAt > c.idSentAt)) return 'rejected'; if (c.idSentAt) return 'pending'; return 'todo'; }
 function idCard() {
@@ -754,9 +815,7 @@ function reviewList(list) { return list.length ? list.sort((a, b) => b.at - a.at
 function wSettings() {
   const me = S.d.workers[S.uid]; const pm = modePref('joxare');
   return `<div class="stack"><h1>Inställningar</h1>
-  <div class="card stack"><h2>Skolschema</h2><p class="mute small">Du kan inte gå online under dessa tider. Ingen automatisk synk med skolor finns ännu – fyll i själv.</p>
-   ${(me.schedule || []).map((s, i) => `<div class="row between"><span>${DAYS[s.d]} ${esc(s.f)}–${esc(s.t)}</span><button class="btn sm bad" data-act="schdel" data-i="${i}">Ta bort</button></div>`).join('') || '<p class="mute">Inget schema inlagt.</p>'}
-   <form class="row" data-form="schAdd"><select class="i" name="d" style="width:auto" aria-label="Dag">${[1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}">${DAYS[d]}</option>`).join('')}</select><input class="i" type="time" name="f" value="08:00" style="width:auto" aria-label="Från"><input class="i" type="time" name="t" value="15:00" style="width:auto" aria-label="Till"><button class="btn">Lägg till</button></form></div>
+  ${schedCard()}
   <div class="card stack"><h2>Lov</h2>${(me.holidays || []).map((h, i) => `<div class="row between"><span>${esc(h.from)} – ${esc(h.to)}</span><button class="btn sm bad" data-act="holdel" data-i="${i}">Ta bort</button></div>`).join('') || '<p class="mute">Inga lov inlagda.</p>'}
    <form class="row" data-form="holAdd"><input class="i" type="date" name="from" style="width:auto" aria-label="Från" required><input class="i" type="date" name="to" style="width:auto" aria-label="Till" required><button class="btn">Lägg till</button></form></div>
   <div class="card stack"><h2>Avstånd</h2><label class="f">Max avstånd: <output>${me.distance || 10} km</output><input type="range" min="1" max="30" value="${me.distance || 10}" data-change="distance" aria-label="Max avstånd i km"></label><p class="mute small">Alla jobb ligger i Växjö. Avståndsfiltrering kräver platsdata som inte samlas in ännu, så inställningen sparas men filtrerar inte.</p></div>
@@ -1352,7 +1411,7 @@ const act = {
     S.ui.err.nl = null; S.ov = null; go('kund-new'); },
   leditcancel() { const id = S.ui.nl?.editId; S.ui.nl = null; if (id) S.nextOv = { type: 'job', id }; go('kund'); },
   async radar(d, el) { const me = S.d.workers[S.uid]; if (!me || S.ui.radarBusy) return; const want = !(me.online && !inSchool(me));
-    if (want && !workerOk(S.uid)) return toast(NOT_OK_MSG); if (want && inSchool(me)) return toast('Du kan inte gå online under skoltid.');
+    if (want && !workerOk(S.uid)) return toast(NOT_OK_MSG); if (want && inSchool(me)) return toast('Du kan inte gå online under lektion eller en rast kortare än 1,5 timme.');
     S.ui.radarBusy = true; S.ui.radarFx = { k: want ? 'on' : 'off', at: Date.now() };
     try { navigator.vibrate?.(want ? [14, 50, 22] : 12); } catch (e) {}
     const box = el.closest('.radarbox'); if (box) { box.classList.remove('fx-on', 'fx-off'); void box.offsetWidth; box.classList.toggle('on', want); box.classList.add('fx-' + (want ? 'on' : 'off')); box.style.setProperty('--fxd', '0ms'); }
@@ -1418,6 +1477,8 @@ const act = {
   quick(d) { sendMsg(d.id, d.text); },
   addrdel(d) { guard(async () => { const cp = S.cpriv || {}; const a = [...(cp.addresses || [])]; const [rm] = a.splice(+d.i, 1); await cprivSet({ addresses: a, address: cp.address === rm ? (a[0] || '') : cp.address }); }); },
   addrdef(d) { guard(async () => { await cprivSet({ address: (S.cpriv.addresses || [])[+d.i] }); }); },
+  schedsave() { const b = S.ui.scan && S.ui.scan.blocks; if (!b) return;
+    guard(async () => { await doc('workers/' + S.uid).update({ schedule: b.map(x => ({ d: +x.d, f: x.f, t: x.t })), scheduleAt: now() }); S.ui.scan = null; toast('Ditt skolschema är sparat.'); }); },
   schdel(d) { guard(async () => { const s = [...(S.d.workers[S.uid].schedule || [])]; s.splice(+d.i, 1); await doc('workers/' + S.uid).update({ schedule: s }); }); },
   holdel(d) { guard(async () => { const s = [...(S.d.workers[S.uid].holidays || [])]; s.splice(+d.i, 1); await doc('workers/' + S.uid).update({ holidays: s }); }); },
   idsend() { const c = S.idcheck || {}; if (!c.idFront || !c.idSelfie) return toast('Ta båda bilderna först.');
@@ -1709,7 +1770,14 @@ const forms = {
   async areply(fd, f) { const text = (fd.get('text') || '').trim(); if (!text) return; await guard(async () => { const t = S.adminTickets.find(x => x.id === f.dataset.id); const replies = [...(t.replies || []), { by: 'admin', text: text.slice(0, 2000), at: now() }]; await doc(`tickets/${f.dataset.uid}/items/${f.dataset.id}`).update({ replies, status: 'answered' }); t.replies = replies; t.status = 'answered'; await notify(f.dataset.uid, t.app, `Support har svarat på "${t.subject}".`, null); }); }
 };
 const changes = {
-  async online(el) { const me = S.d.workers[S.uid]; if (el.checked && inSchool(me)) { el.checked = false; return toast('Du kan inte gå online under skoltid.'); } await guard(async () => { await doc('workers/' + S.uid).update({ online: el.checked }); }); },
+  async online(el) { const me = S.d.workers[S.uid]; if (el.checked && inSchool(me)) { el.checked = false; return toast('Du kan inte gå online under lektion eller en rast kortare än 1,5 timme.'); } await guard(async () => { await doc('workers/' + S.uid).update({ online: el.checked }); }); },
+  async schedimg(el) { const f = el.files && el.files[0]; if (!f || !HOSTED || !HOSTED.scanSchedule) return;
+    if (!/^image\//.test(f.type)) { S.ui.scan = { err: 'Välj en bild.' }; return render(true); }
+    S.ui.scan = { busy: true }; render(true);
+    try { const { b64, mime } = await shrinkImage(f, 1800); const r = await HOSTED.scanSchedule(b64, mime);
+      S.ui.scan = r && r.ok && r.blocks && r.blocks.length ? { blocks: r.blocks } : { err: (r && r.reason) || 'Det gick inte att läsa schemat. Ta en tydligare bild av hela veckan.' };
+    } catch (e) { S.ui.scan = { err: e.message || 'Kunde inte läsa schemat just nu.' }; }
+    render(true); },
   distance(el) { el.previousElementSibling && (el.closest('label').querySelector('output').textContent = el.value + ' km'); clearTimeout(changes.dt); changes.dt = setTimeout(() => doc('workers/' + S.uid).update({ distance: +el.value }).catch(e => toast(dbErr(e))), 600); },
   async camfile(el) { const f = el.files[0]; if (!f) return; if (f.lastModified && now() - f.lastModified > 10 * 60e3) { el.value = ''; return toast('Bilden måste tas nu med kameran – äldre bilder från galleriet godtas inte.'); } await savePhoto(el.dataset.id, el.dataset.kind, f); },
   async wphoto(el) { const f = el.files[0]; if (!f) return; try { toast('Laddar upp…'); const id = await upload(f, 'image'); await doc('workers/' + S.uid).update({ photo: id }); toast('Profilbilden är uppdaterad'); } catch (e) { toast(e.msg || dbErr(e)); } render(true); },

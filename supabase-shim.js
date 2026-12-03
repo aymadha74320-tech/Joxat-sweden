@@ -169,8 +169,31 @@
     return 'Inloggningen avbröts eller misslyckades. Försök igen.';
   }
 
+  let forgotEmail = '';
   function screen(mode = 'login', msg = '', info = '') {
     const r = root(); r.dataset.app = 'portal';
+    if (mode === 'confirm') {   // bekräfta innan en återställningslänk skickas
+      r.innerHTML = `<div class="shell"><main class="page stack" style="max-width:460px;margin:0 auto">
+      <div class="stack" style="align-items:center;text-align:center;margin:28px 0 8px">${LOGO}<h1>Joxat Sweden</h1></div>
+      <section class="card stack" id="jx-confirm"><h2>🔑 Bekräfta</h2>
+        <p>Vill du byta lösenord för kontot <strong>${esc(forgotEmail)}</strong>?</p>
+        <p class="mute small">Vi skickar en länk till den adressen. Länken är personlig och gäller en begränsad tid. När du har valt nytt lösenord loggas du ut på alla andra enheter. Har du inte begärt detta kan du strunta i mejlet.</p>
+        <p class="err" role="alert" data-err>${esc(msg)}</p>
+        <button class="btn pri big" id="jx-yes" type="button">Ja, skicka länken</button>
+        <button class="btn" id="jx-no" type="button">Nej, tillbaka</button></section></main></div>`;
+      document.getElementById('jx-no').onclick = () => screen('forgot');
+      document.getElementById('jx-yes').onclick = async e => {
+        const er = r.querySelector('[data-err]'); er.textContent = '';
+        let last = 0; try { last = +localStorage.getItem('jx_fg') || 0; } catch (x) {}
+        if (Date.now() - last < 60000) { er.textContent = 'Vänta en minut innan du begär en ny länk.'; return; }
+        e.target.disabled = true;
+        try { must(await sb.auth.resetPasswordForEmail(forgotEmail, { redirectTo: BASE })); try { localStorage.setItem('jx_fg', String(Date.now())); } catch (x) {} }
+        catch (x) { e.target.disabled = false; er.textContent = toErr(x).message || x.message; return; }
+        const em = forgotEmail; forgotEmail = '';
+        screen('login', '', 'Om det finns ett konto för ' + em + ' har vi skickat en länk för att välja nytt lösenord.');
+      };
+      return;
+    }
     const reg = mode === 'register', forgot = mode === 'forgot', reset = mode === 'reset';
     const title = reg ? '👋 Skapa konto' : forgot ? '🔑 Glömt lösenord' : reset ? '🔑 Välj nytt lösenord' : '🔐 Logga in';
     r.innerHTML = `<div class="shell"><main class="page stack" style="max-width:460px;margin:0 auto">
@@ -182,11 +205,12 @@
       <form class="card stack" id="jx-auth" novalidate>
         <h2>${title}</h2>
         ${reset ? '' : '<label class="f">E-post<input class="i" name="email" type="email" autocomplete="email" required></label>'}
+        ${forgot ? '<label class="f">Bekräfta e-post<input class="i" name="email2" type="email" autocomplete="off" required></label>' : ''}
         ${forgot ? '' : `<label class="f">${reset ? 'Nytt lösenord' : 'Lösenord'}<input class="i" name="pw" type="password" autocomplete="${reg || reset ? 'new-password' : 'current-password'}" required></label>`}
         ${reg || reset ? '<label class="f">Bekräfta lösenord<input class="i" name="pw2" type="password" autocomplete="new-password" required></label><p class="mute small">Minst 8 tecken med både bokstav och siffra.</p>' : ''}
         <p class="err" role="alert" data-err>${esc(msg)}</p>
         ${info ? `<p class="note" role="status">${esc(info)}</p>` : ''}
-        <button class="btn pri big">${reg ? 'Skapa konto' : forgot ? 'Skicka återställningslänk' : reset ? 'Spara lösenord' : 'Logga in'}</button>
+        <button class="btn pri big">${reg ? 'Skapa konto' : forgot ? 'Fortsätt' : reset ? 'Spara lösenord' : 'Logga in'}</button>
         ${mode === 'login' ? '<button class="btn ghost" id="jx-forgot" type="button">Glömt lösenord?</button>' : ''}
       </form>
       ${reset ? '' : `<div class="newacc"><span>${reg || forgot ? 'Har du redan ett konto?' : '👋 Är du ny?'}</span><button class="btn" id="jx-switch" type="button">${reg || forgot ? 'Logga in' : 'Skapa konto'}</button></div>`}
@@ -217,10 +241,11 @@
             return screen('login', 'Det finns redan ett konto med ' + email + '. Logga in – med Google om du skapade kontot så – eller välj "Glömt lösenord?" för att sätta ett lösenord.');
           if (!d.session) return screen('login', '', 'Vi har skickat ett mejl till ' + email + '. Klicka på länken i mejlet för att bekräfta kontot och logga sedan in.');
         } else if (forgot) {
-          must(await sb.auth.resetPasswordForEmail(email, { redirectTo: BASE }));
-          return screen('login', '', 'Om det finns ett konto för ' + email + ' har vi skickat en länk för att välja nytt lösenord.');
+          if (email.toLowerCase() !== f.email2.value.trim().toLowerCase()) { er.textContent = 'E-postadresserna matchar inte.'; b.disabled = false; return; }
+          forgotEmail = email; return screen('confirm');
         } else if (reset) {
           must(await sb.auth.updateUser({ password: pw }));
+          try { await sb.auth.signOut({ scope: 'others' }); } catch (x) {}   // andra enheter loggas ut
         } else {
           must(await sb.auth.signInWithPassword({ email, password: pw }));
         }
@@ -292,8 +317,23 @@
       async listTesters() { return must(await sb.rpc('joxat_testers')); },
       async setTester(email, on) { must(await sb.rpc('joxat_set_tester', { p_email: email, p_on: !!on })); },
       async logout() { await sb.auth.signOut(); location.replace(BASE); },
-      async changePassword(oldPw, newPw) { must(await sb.auth.updateUser({ password: newPw })); },
-      async importData(data) { return must(await sb.rpc('joxat_import', { payload: data })); }
+      async changePassword(oldPw, newPw) {
+        const { data } = await sb.auth.getSession(); const u = (data.session || {}).user || {};
+        const provs = (u.app_metadata && u.app_metadata.providers) || ['email'];
+        if (!provs.includes('email')) throw new Error('Du loggar in med Google. Logga ut och välj "Glömt lösenord?" för att sätta ett lösenord.');
+        if (!oldPw) throw new Error('Skriv ditt nuvarande lösenord.');
+        const chk = await sb.auth.signInWithPassword({ email: me.email, password: oldPw });   // bekräfta att det är rätt person
+        if (chk.error) throw new Error('Nuvarande lösenord stämmer inte.');
+        if (oldPw === newPw) throw new Error('Det nya lösenordet måste skilja sig från det nuvarande.');
+        must(await sb.auth.updateUser({ password: newPw }));
+        try { await sb.auth.signOut({ scope: 'others' }); } catch (e) {}   // andra enheter loggas ut
+      },
+      async importData(data) { return must(await sb.rpc('joxat_import', { payload: data })); },
+      async scanSchedule(image, mime) {
+        const { data, error } = await sb.functions.invoke('schedule-scan', { body: { image, mime } });
+        if (error) { let m = 'Kunde inte läsa schemat just nu.'; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (e) {} throw new Error(m); }
+        return data;
+      }
     };
     window.claude = { use: async n => ({ db, user, assets }[n] || null) };
 
