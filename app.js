@@ -765,8 +765,8 @@ function schedCard(gate) {
   return `<div class="${gate ? '' : 'card '}stack schedcard">${gate ? '' : '<h2>Skolschema</h2>'}${sc.err ? `<div class="note warn">${esc(sc.err)}</div>` : ''}
    ${!list.length && !sc.blocks && !sc.busy && HOSTED ? '<p class="mute small" style="margin:0">Ta en bild eller skärmbild av veckoschemat. Vi lägger in tiderna åt dig – du kan inte gå online under skoltid.</p>' : ''}${body}
    <details class="manual"><summary>Ändra tider själv</summary><div class="stack" style="margin-top:8px">
-    ${list.map((x, i) => `<div class="row between"><span>${DAYS[x.d]} ${esc(x.f)}–${esc(x.t)}</span><button class="btn sm bad" data-act="schdel" data-i="${i}">Ta bort</button></div>`).join('')}
-    <form class="row" data-form="schAdd"><select class="i" name="d" style="width:auto" aria-label="Dag">${[1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}">${DAYS[d]}</option>`).join('')}</select><input class="i" type="time" name="f" value="08:00" style="width:auto" aria-label="Från"><input class="i" type="time" name="t" value="15:00" style="width:auto" aria-label="Till"><button class="btn">Lägg till</button></form></div></details></div>`;
+    ${list.map((x, i) => [x, i]).sort((p, q) => ((+p[0].d + 6) % 7) - ((+q[0].d + 6) % 7) || p[0].f.localeCompare(q[0].f)).map(([x, i]) => `<div class="row between"><span>${DAYS[x.d]} ${esc(x.f)}–${esc(x.t)}</span><button class="btn sm bad" data-act="schdel" data-i="${i}">Ta bort</button></div>`).join('')}
+    <form class="stack" data-form="schAdd"><div class="dpick" role="group" aria-label="Dagar">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="dchip"><input type="checkbox" name="d" value="${d}"${d >= 1 && d <= 5 ? ' checked' : ''}><span>${DAYS[d]}</span></label>`).join('')}</div><div class="row"><input class="i" type="time" name="f" value="08:00" style="width:auto" aria-label="Från"><input class="i" type="time" name="t" value="15:00" style="width:auto" aria-label="Till"><button class="btn">Lägg till</button></div></form></div></details></div>`;
 }
 function verifyGate() { const v = S.d.verifications[S.uid] || {}; const id = idState(S.uid);
   const row = (ok, t, sub) => `<li class="${ok ? 'done' : ''}"><span class="n">${ok ? '✓' : '…'}</span><div class="grow"><strong>${t}</strong><span class="mute small">${sub}</span></div></li>`;
@@ -1702,7 +1702,7 @@ const forms = {
       if (v.photo && v.photo.size) patch.photo = await upload(v.photo, 'image'); if (v.cv && v.cv.size) patch.cv = await upload(v.cv, 'pdf');
       await doc('workers/' + S.uid).update(patch); toast('Profilen är sparad'); } catch (e) { toast(e.msg || dbErr(e)); } finally { S.busy = false; render(true); }
   },
-  async schAdd(fd) { const v = Object.fromEntries(fd); if (!v.f || !v.t || v.f >= v.t) return toast('Sluttiden måste vara efter starttiden.'); await guard(async () => { await doc('workers/' + S.uid).update({ schedule: [...(S.d.workers[S.uid].schedule || []), { d: +v.d, f: v.f, t: v.t }] }); toast('Schemat är uppdaterat'); }); },
+  async schAdd(fd) { const v = Object.fromEntries(fd); const ds = fd.getAll('d').map(Number); if (!ds.length) return toast('Välj minst en dag.'); if (!v.f || !v.t || v.f >= v.t) return toast('Sluttiden måste vara efter starttiden.'); await guard(async () => { await doc('workers/' + S.uid).update({ schedule: [...(S.d.workers[S.uid].schedule || []), ...ds.map(d => ({ d, f: v.f, t: v.t }))] }); toast('Schemat är uppdaterat'); }); },
   async holAdd(fd) { const v = Object.fromEntries(fd); if (!v.from || !v.to || v.from > v.to) return toast('Kontrollera datumen.'); await guard(async () => { await doc('workers/' + S.uid).update({ holidays: [...(S.d.workers[S.uid].holidays || []), { from: v.from, to: v.to }] }); }); },
   async chat(fd, f) { const t = fd.get('text'); f.reset(); await sendMsg(f.dataset.id, t); f.querySelector('input').focus(); },
   async code(fd, f) {
