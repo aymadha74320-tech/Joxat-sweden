@@ -1216,3 +1216,4 @@ details.manual[open] summary{margin-bottom:8px}
 .cat .em.fig-em{font-size:0;line-height:0;margin:-4px 0 -2px -4px}
 .start-choice .em.fig-em{width:68px;height:68px;border-radius:22px;font-size:0}
 @media(prefers-reduced-motion:no-preference){.cat:hover .fig,.start-choice:hover .fig{transform:translateY(-2px) scale(1.04);transition:transform .25s var(--ease-out,ease)}}
+.dpick{display:flex;flex-wrap:wrap;gap:6px}.dchip{position:relative}.dchip input{position:absolute;opacity:0;pointer-events:none}.dchip span{display:inline-block;padding:7px 12px;border-radius:999px;border:1px solid var(--line,#ddd);font-weight:600;font-size:14px;cursor:pointer}.dchip input:checked+span{background:var(--or,#F5821F);border-color:var(--or,#F5821F);color:#fff}.dchip input:focus-visible+span{outline:2px solid var(--or,#F5821F);outline-offset:2px}
