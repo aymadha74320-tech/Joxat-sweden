@@ -960,7 +960,7 @@ const OV = {
     return sheet('CV från jobb', `<pre class="card" style="white-space:pre-wrap;font:15px/1.5 Inter,sans-serif">${esc(txt)}</pre><button class="btn pri big" data-act="copy" data-text="${esc(txt)}">Kopiera CV-text</button><p class="mute small">Nedladdning av fil stöds inte i den här miljön – klistra in texten i ditt dokument.</p>`);
   },
   cancel(o) {
-    const x = L(o.id); const role = myRole(x); const info = cancelInfo(x, role);
+    const x = L(o.id); if (!x) return sheet('Avboka', '<div class="empty">Annonsen finns inte längre.</div>'); const role = myRole(x); const info = cancelInfo(x, role);
     return sheet('Avboka', `<form class="stack" data-form="cancel" data-id="${x.id}"><div class="note ${info.late ? 'warn' : ''}">${esc(info.text)}</div>
      ${info.late ? '<label class="f">Orsak (krävs)<textarea class="i" name="reason" required maxlength="300"></textarea></label>' : ''}
      <button class="btn big bad">Bekräfta avbokning</button><button type="button" class="btn" data-act="close">Avbryt</button></form>`);
@@ -1018,7 +1018,7 @@ function jobSheet(o) {
   if (x.status === 'open' && k) {
     const n = S.interests.filter(i => i.listingId === x.id && ['interested', 'waitlist'].includes(i.state)).length;
     parts.push(n ? `<div class="waitcard ok"><span class="em" aria-hidden="true">🙋</span><div class="grow"><strong>${n === 1 ? 'En joxare vill ta jobbet' : n + ' joxare vill ta jobbet'}</strong><span class="mute small">Titta på profilerna och välj den du vill ha.</span></div></div><button class="btn pri big" data-act="ov" data-type="choose" data-id="${x.id}">Välj joxare</button>`
-      : `<div class="waitcard"><span class="em" aria-hidden="true">⏳</span><div class="grow"><strong>Väntar på joxare</strong><span class="mute small">Ingen har visat intresse än. Du får en notis så fort någon vill ta jobbet.</span></div></div><button class="btn big" data-act="ledit" data-id="${x.id}">✏️ Redigera annonsen</button><p class="mute small" style="margin-top:-4px">Du kan ändra annonsen tills någon har visat intresse.</p><button class="btn big bad" data-act="ldel" data-id="${x.id}">🗑 Ta bort annonsen</button>`);
+      : `<div class="waitcard"><span class="em" aria-hidden="true">⏳</span><div class="grow"><strong>Väntar på joxare</strong><span class="mute small">Ingen har visat intresse än. Du får en notis så fort någon vill ta jobbet.</span></div></div><button class="btn big" data-act="ledit" data-id="${x.id}">✏️ Redigera annonsen</button><p class="mute small" style="margin-top:-4px">Du kan ändra annonsen tills en joxare är vald.</p>`);
   }
   if (x.status !== 'open' && x.status !== 'cancelled' && stepOf(x.status) >= 0) parts.push(`<div class="card">${stepper(x)}</div>`);
   if (other && x.status !== 'open') parts.push(`<button class="card tap" data-act="ov" data-type="${k ? 'worker' : 'customer'}" data-id="${esc(k ? x.workerId : x.customerId)}"><div class="row">${avatar(other)}<div class="grow"><strong>${esc(pubName(other))}</strong><p class="mute small">${k ? esc(w.school) + ' · ' + workerRate(x.workerId).rate + ' kr/h' : 'Kund'}</p></div></div></button>`);
@@ -1405,14 +1405,11 @@ const act = {
   nlwhen(d) { saveNl(); S.ui.nl.when = d.v; if (d.v === 'scheduled' && !S.ui.nl.startAt) S.ui.nl.startAt = defaultStart(); render(true); },
   booktab(d) { S.ui.bookTab = d.v; render(true); },
   rmode(d) { S.ui.radarMode = d.v; render(true); },
-  ledit(d) { const x = L(d.id); if (!x || x.status !== 'open' || x.customerId !== S.uid) return; if (activeInts(x).length) return toast('Någon har redan visat intresse – annonsen kan inte ändras.');
+  ledit(d) { const x = L(d.id); if (!x || x.status !== 'open' || x.customerId !== S.uid) return;
     const sd = new Date(x.startAt || now()); const c = catOf(x.cat);
     S.ui.nl = { step: 3, editId: x.id, cat: x.cat, tpl: x.tpl || c.name, other: !c.tpl.includes(x.tpl), desc: x.desc || '', follow: x.follow || '', address: x.address || '', instr: x.instr || '', when: x.when, startAt: x.when === 'scheduled' ? `${ymd(sd)}T${pad2(sd.getHours())}:${pad2(sd.getMinutes())}` : null, dur: x.dur, img: x.img || null };
     S.ui.err.nl = null; S.ov = null; go('kund-new'); },
   plusnew() { if (S.ui.nl && S.ui.nl.editId) S.ui.nl = null; S.ov = null; S.ui.err.nl = null; if (route() === 'kund-new') { render(true); scrollTo(0, 0); } else go('kund-new'); },
-  ldel(d) { const x = L(d.id); if (!x || x.customerId !== S.uid || x.status !== 'open' || x.workerId) return; if (activeInts(x).length) return toast('Någon har redan visat intresse – annonsen kan inte tas bort.');
-    if (!confirm('Ta bort annonsen? Det går inte att ångra.')) return;
-    guard(async () => { await doc('listings/' + x.id).delete(); S.ov = null; openOv(null); toast('Annonsen är borttagen'); go('kund'); }); },
   leditcancel() { const id = S.ui.nl?.editId; S.ui.nl = null; if (id) S.nextOv = { type: 'job', id }; go('kund'); },
   async radar(d, el) { const me = S.d.workers[S.uid]; if (!me || S.ui.radarBusy) return; const want = !(me.online && !inSchool(me));
     if (want && !workerOk(S.uid)) return toast(NOT_OK_MSG); if (want && inSchool(me)) return toast('Du kan inte gå online under lektion eller en rast kortare än 1,5 timme.');
@@ -1680,10 +1677,9 @@ const forms = {
     S.ui.err.nl = null;
     if (n.editId) { const x = L(n.editId);
       if (!x || x.status !== 'open' || x.customerId !== S.uid) return err('Annonsen kan inte längre ändras.');
-      if (activeInts(x).length) return err('Någon har redan visat intresse, så annonsen kan inte ändras längre. Ta bort den och lägg upp en ny om något är fel.');
       return guard(async () => {
         await doc('listings/' + x.id).update({ cat: n.cat, tpl: n.tpl || null, follow: n.follow || '', desc: n.desc.trim().slice(0, 800), address: n.address.trim().slice(0, 160), instr: (n.instr || '').trim().slice(0, 400), when: n.when === 'scheduled' ? 'scheduled' : 'now', startAt, dur, img: n.img || null, editedAt: now() });
-        S.ui.nl = null; S.ui.calView = null; toast('Ändringarna är sparade.'); S.nextOv = { type: 'job', id: x.id }; go('kund');
+        for (const i of activeInts(x)) await notify(i.workerId, 'joxare', `Annonsen "${x.tpl || catOf(x.cat).name}" har ändrats. Titta igenom den igen.`, x.id); S.ui.nl = null; S.ui.calView = null; toast('Ändringarna är sparade.'); S.nextOv = { type: 'job', id: x.id }; go('kund');
       }); }
     await guard(async () => {
       const id = nid();
@@ -1756,6 +1752,7 @@ const forms = {
     if (info.late && reason.length < 3) return toast('Ange en orsak.');
     if (!['open', 'booked', 'onway'].includes(x.status)) return toast('Bokningen kan inte avbokas i det här läget.');
     await guard(async () => {
+      if (role === 'kund' && x.status === 'open' && !x.workerId) { const ints = activeInts(x); openOv(null); await doc('listings/' + x.id).delete(); for (const i of ints) { await doc(`interests/${x.id}_${i.workerId}`).update({ state: 'cancelled' }).catch(() => {}); await notify(i.workerId, 'joxare', `Annonsen "${x.tpl || catOf(x.cat).name}" har tagits bort.`, x.id); } toast('Annonsen är borttagen'); openOv(null); return; }
       if (role === 'kund') { await setListing(x.id, { status: 'cancelled', loc: null, locC: null, trail: [] }, { kind: 'cancel', by: S.uid, late: !!info.late, regret: !!info.regret, reason: reason || (info.regret ? 'Ånger' : 'Avbokad av kund') }); if (x.workerId) await notify(x.workerId, 'joxare', `Kunden har avbokat "${x.tpl || catOf(x.cat).name}".`, x.id); }
       else { await setListing(x.id, { status: 'open', workerId: null, codeHashC: null, codeHashW: null, codeStep: 0, loc: null, bookedAt: null }, { kind: 'cancel', by: S.uid, late: !!info.late, reason: reason || 'Avbokad av joxare' }); await doc(`interests/${x.id}_${S.uid}`).update({ state: 'cancelled' }); await notify(x.customerId, 'kund', `Joxaren avbokade "${x.tpl || catOf(x.cat).name}". Annonsen är öppen igen.`, x.id); }
       toast('Avbokat'); openOv(null);
