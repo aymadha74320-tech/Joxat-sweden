@@ -102,9 +102,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   });
   await step('overifierad joxare kan inte börja jobba', async () => {
     await B.goto(BASE + 'joxare'); await B.waitForSelector('.vgate'); if (await B.$('.radar')) throw new Error('radarn syns trots att joxaren inte är verifierad');
-    await B.screenshot({ path: '/tmp/s-gate.png' });
-    await B.setInputFiles('.vgate input[data-change=schedimg]', '/tmp/p.png');  await B.waitForSelector('.schip'); await B.screenshot({ path: '/tmp/s-sched.png' });
-    await B.click('[data-act=schedsave]'); await B.waitForSelector('.idsteps li.done >> text=Skolschema inlagt');
+    if (await B.$(".schedcard")) throw new Error("schemakortet syns trots att schemat är arkiverat");
     await signup(C, 'admin@joxat.test', 'admin1234'); await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
     await C.click('[data-act=atab][data-v=verif]'); await C.click('[data-act=averif][data-f=schoolVerified]'); await B.waitForTimeout(800);
     if (await B.$('.radar')) throw new Error('radarn syns med bara skolan verifierad');
