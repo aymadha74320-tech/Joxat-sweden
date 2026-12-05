@@ -1018,7 +1018,7 @@ function jobSheet(o) {
   if (x.status === 'open' && k) {
     const n = S.interests.filter(i => i.listingId === x.id && ['interested', 'waitlist'].includes(i.state)).length;
     parts.push(n ? `<div class="waitcard ok"><span class="em" aria-hidden="true">🙋</span><div class="grow"><strong>${n === 1 ? 'En joxare vill ta jobbet' : n + ' joxare vill ta jobbet'}</strong><span class="mute small">Titta på profilerna och välj den du vill ha.</span></div></div><button class="btn pri big" data-act="ov" data-type="choose" data-id="${x.id}">Välj joxare</button>`
-      : `<div class="waitcard"><span class="em" aria-hidden="true">⏳</span><div class="grow"><strong>Väntar på joxare</strong><span class="mute small">Ingen har visat intresse än. Du får en notis så fort någon vill ta jobbet.</span></div></div><button class="btn big" data-act="ledit" data-id="${x.id}">✏️ Redigera annonsen</button><p class="mute small" style="margin-top:-4px">Du kan ändra annonsen tills någon har visat intresse.</p>`);
+      : `<div class="waitcard"><span class="em" aria-hidden="true">⏳</span><div class="grow"><strong>Väntar på joxare</strong><span class="mute small">Ingen har visat intresse än. Du får en notis så fort någon vill ta jobbet.</span></div></div><button class="btn big" data-act="ledit" data-id="${x.id}">✏️ Redigera annonsen</button><p class="mute small" style="margin-top:-4px">Du kan ändra annonsen tills någon har visat intresse.</p><button class="btn big bad" data-act="ldel" data-id="${x.id}">🗑 Ta bort annonsen</button>`);
   }
   if (x.status !== 'open' && x.status !== 'cancelled' && stepOf(x.status) >= 0) parts.push(`<div class="card">${stepper(x)}</div>`);
   if (other && x.status !== 'open') parts.push(`<button class="card tap" data-act="ov" data-type="${k ? 'worker' : 'customer'}" data-id="${esc(k ? x.workerId : x.customerId)}"><div class="row">${avatar(other)}<div class="grow"><strong>${esc(pubName(other))}</strong><p class="mute small">${k ? esc(w.school) + ' · ' + workerRate(x.workerId).rate + ' kr/h' : 'Kund'}</p></div></div></button>`);
@@ -1410,6 +1410,9 @@ const act = {
     S.ui.nl = { step: 3, editId: x.id, cat: x.cat, tpl: x.tpl || c.name, other: !c.tpl.includes(x.tpl), desc: x.desc || '', follow: x.follow || '', address: x.address || '', instr: x.instr || '', when: x.when, startAt: x.when === 'scheduled' ? `${ymd(sd)}T${pad2(sd.getHours())}:${pad2(sd.getMinutes())}` : null, dur: x.dur, img: x.img || null };
     S.ui.err.nl = null; S.ov = null; go('kund-new'); },
   plusnew() { if (S.ui.nl && S.ui.nl.editId) S.ui.nl = null; S.ov = null; S.ui.err.nl = null; if (route() === 'kund-new') { render(true); scrollTo(0, 0); } else go('kund-new'); },
+  ldel(d) { const x = L(d.id); if (!x || x.customerId !== S.uid || x.status !== 'open' || x.workerId) return; if (activeInts(x).length) return toast('Någon har redan visat intresse – annonsen kan inte tas bort.');
+    if (!confirm('Ta bort annonsen? Det går inte att ångra.')) return;
+    guard(async () => { await doc('listings/' + x.id).delete(); S.ov = null; openOv(null); toast('Annonsen är borttagen'); go('kund'); }); },
   leditcancel() { const id = S.ui.nl?.editId; S.ui.nl = null; if (id) S.nextOv = { type: 'job', id }; go('kund'); },
   async radar(d, el) { const me = S.d.workers[S.uid]; if (!me || S.ui.radarBusy) return; const want = !(me.online && !inSchool(me));
     if (want && !workerOk(S.uid)) return toast(NOT_OK_MSG); if (want && inSchool(me)) return toast('Du kan inte gå online under lektion eller en rast kortare än 1,5 timme.');

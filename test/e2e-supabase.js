@@ -73,8 +73,16 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
       const l = await sel({ parent: 'listings' }); const s = await sel({ parent: 'lsecret' }); return { l: l[0] && l[0].data, s: s[0] && s[0].data }; });
     if (!chk.l || 'address' in chk.l || 'instr' in chk.l) throw new Error('adress ligger kvar i annonsen ' + JSON.stringify(chk.l));
     if (!chk.s || !/Storgatan/.test(chk.s.address)) throw new Error('privat dokument saknar adress ' + JSON.stringify(chk.s));
+    A.on('dialog', d => d.accept());
+    await A.goto(BASE + 'kund'); await A.waitForSelector('[data-act=newcat][data-cat=stad]'); await A.click('[data-act=newcat][data-cat=stad]'); await A.waitForSelector('.sheet.full'); await A.locator('.cat[data-act=svcpick]').first().click(); await A.waitForSelector('form[data-form=svcDesc]');
+    await A.fill('form[data-form=svcDesc] [name=desc]', 'Städa en lägenhet.'); await A.click('form[data-form=svcDesc] button.pri'); await A.waitForSelector('form[data-form=nl3]');
+    await A.fill('[name=dur]', '2'); await A.setInputFiles('[data-change=nlimg]', '/tmp/p.png'); await A.waitForSelector('.imgpick img'); await A.click('form[data-form=nl3] button.pri'); await A.waitForSelector('.sheet >> text=Ingen har visat intresse');
+    await A.goto(BASE + 'kund'); await A.waitForSelector('.lcard >> text=Dammsuga'); await A.click('.lcard >> text=Dammsuga'); await A.waitForSelector('[data-act=ldel]'); await A.click('[data-act=ldel]'); await A.waitForFunction(() => !document.querySelector('.sheet'), null, { timeout: 10000 });
+    const left = await A.evaluate(async () => { const r = await fetch('/fake/select', { method: 'POST', body: JSON.stringify({ parent: 'listings' }) }).then(r => r.json()); return r.map(x => x.data.desc); });
+    if (left.some(d => /Städa en lägenhet/.test(d))) throw new Error('annonsen låg kvar efter borttagning: ' + JSON.stringify(left)); if (!left.some(d => /Gräsmattan/.test(d))) throw new Error('fel annons togs bort: ' + JSON.stringify(left));
   });
   await step('kunden redigerar annonsen innan någon visat intresse', async () => {
+    await A.goto(BASE + 'kund'); await A.waitForSelector('.lcard >> text=Klippa'); await A.click('.lcard >> text=Klippa');
     await A.click('[data-act=ledit]'); await A.waitForSelector('form[data-form=nl3] >> text=Spara ändringar'); await A.waitForTimeout(400); await A.screenshot({ path: '/tmp/s-edit.png', fullPage: true }); if (await A.locator('text=Byt tjänst').count()) throw new Error('Byt tjänst syns när man redigerar');
     await A.click('.bottomnav a[data-act=plusnew]'); await A.waitForSelector('text=Vad behöver du hjälp med?'); if (await A.locator('text=Du redigerar').count()) throw new Error('plusknappen öppnade redigeringen i stället för en ny annons');
     await A.goto(BASE + 'kund'); await A.waitForSelector('.lcard.pending'); await A.click('.lcard.pending'); await A.click('[data-act=ledit]'); await A.waitForSelector('form[data-form=nl3] >> text=Spara ändringar');
