@@ -75,7 +75,9 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     if (!chk.s || !/Storgatan/.test(chk.s.address)) throw new Error('privat dokument saknar adress ' + JSON.stringify(chk.s));
   });
   await step('kunden redigerar annonsen innan någon visat intresse', async () => {
-    await A.click('[data-act=ledit]'); await A.waitForSelector('form[data-form=nl3] >> text=Spara ändringar');
+    await A.click('[data-act=ledit]'); await A.waitForSelector('form[data-form=nl3] >> text=Spara ändringar'); await A.waitForTimeout(400); await A.screenshot({ path: '/tmp/s-edit.png', fullPage: true }); if (await A.locator('text=Byt tjänst').count()) throw new Error('Byt tjänst syns när man redigerar');
+    await A.click('.bottomnav a[data-act=plusnew]'); await A.waitForSelector('text=Vad behöver du hjälp med?'); if (await A.locator('text=Du redigerar').count()) throw new Error('plusknappen öppnade redigeringen i stället för en ny annons');
+    await A.goto(BASE + 'kund'); await A.waitForSelector('.lcard.pending'); await A.click('.lcard.pending'); await A.click('[data-act=ledit]'); await A.waitForSelector('form[data-form=nl3] >> text=Spara ändringar');
     await A.fill('form[data-form=nl3] [name=desc]', 'Gräsmattan behöver klippas, både fram och bak.'); await A.click('form[data-form=nl3] button.pri');
     await A.waitForSelector('.sheet >> text=både fram och bak', { timeout: 10000 }); await A.click('.sheet [data-act=close], .sheet .x, .sheet button[aria-label=Stäng]').catch(() => A.keyboard.press('Escape'));
     await A.goto(BASE + 'kund'); await A.waitForSelector('.lcard.pending'); await A.waitForTimeout(600); await A.screenshot({ path: '/tmp/s-pending.png' });
