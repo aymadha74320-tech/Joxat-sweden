@@ -1023,7 +1023,7 @@ function jobSheet(o) {
   if (x.status !== 'open' && x.status !== 'cancelled' && stepOf(x.status) >= 0) parts.push(`<div class="card">${stepper(x)}</div>`);
   if (other && x.status !== 'open') parts.push(`<button class="card tap" data-act="ov" data-type="${k ? 'worker' : 'customer'}" data-id="${esc(k ? x.workerId : x.customerId)}"><div class="row">${avatar(other)}<div class="grow"><strong>${esc(pubName(other))}</strong><p class="mute small">${k ? esc(w.school) + ' · ' + workerRate(x.workerId).rate + ' kr/h' : 'Kund'}</p></div></div></button>`);
   parts.push(`<div class="card stack"><h3 class="sub">Om jobbet</h3><p>${esc(x.desc)}</p>${x.follow ? `<p class="mute small">${esc(c.q)} <strong>${esc(x.follow)}</strong></p>` : ''}
-   <dl class="kv"><dt>Var</dt><dd>${k || x.status !== 'open' ? esc(x.address) : 'Växjö (exakt adress visas när du blivit vald)'}</dd><dt>När</dt><dd>${x.when === 'now' ? 'Så snart som möjligt' : fmtDT(x.startAt)}</dd><dt>Hur länge</dt><dd>ca ${x.dur} h</dd><dt>Bilder</dt><dd>${esc(photoLabel(x.photoMode))}</dd>${x.pay ? `<dt>Pris</dt><dd>${kr(x.pay.price)} · ${paidOf(x.id) ? '✅ betalt' : 'ej betalt än'}</dd>` : ''}</dl></div>`);
+   <dl class="kv"><dt>Var</dt><dd>${k || x.status !== 'open' ? esc(x.address) : 'Växjö (exakt adress visas när du blivit vald)'}</dd><dt>När</dt><dd>${x.when === 'now' ? 'Så snart som möjligt' : fmtDT(x.startAt)}</dd><dt>Hur länge</dt><dd>ca ${x.dur} h</dd><dt>Bilder</dt><dd>${esc(photoLabel(x.photoMode))}</dd>${x.pay ? `<dt>Pris</dt><dd>${kr(x.pay.price)}${x.status === 'done' ? ` · ${paidOf(x.id) ? '✅ Betald' : 'Ej betald än'}` : ''}</dd>` : ''}</dl></div>`);
   { const pb = payBlock(x, k); if (pb) parts.push(pb); }
   // status actions – a guided flow with locks
   if (x.status === 'booked' || x.status === 'onway') {
@@ -1138,7 +1138,7 @@ const QUICK = { kund: ['Välkommen!', 'Ringer på dörren?', 'Nyckeln ligger und
 // Bokningen överst i chatten, så samtal och avtal syns på samma ställe
 function bookingCard(x, role) {
   const c = catOf(x.cat); const paid = x.pay && paidOf(x.id); const live = LIVE.includes(x.status);
-  return `<div class="bookcard${live ? ' live' : ''}"><span class="em" aria-hidden="true">${c.em}</span><div class="grow"><strong>${esc(x.tpl || c.name)}</strong><span class="small mute">${x.startAt ? fmtDT(x.startAt) : 'Så snart som möjligt'} · ${x.dur} h</span></div><div class="end">${x.pay ? `<strong class="amt">${kr(role === 'joxare' ? x.pay.price - x.pay.fee : x.pay.price)}</strong><span class="small ${paid ? 'okc' : 'mute'}">${role === 'joxare' ? 'din del av ' + kr(x.pay.price) : paid ? 'Betalt' : 'Ej betalt'}</span>` : ''}<span class="pill${live ? ' ok' : ''}">${live ? '● ' : ''}${STATUS[x.status]}</span></div></div>`;
+  return `<div class="bookcard${live ? ' live' : ''}"><span class="em" aria-hidden="true">${c.em}</span><div class="grow"><strong>${esc(x.tpl || c.name)}</strong><span class="small mute">${x.startAt ? fmtDT(x.startAt) : 'Så snart som möjligt'} · ${x.dur} h</span></div><div class="end">${x.pay ? `<strong class="amt">${kr(role === 'joxare' ? x.pay.price - x.pay.fee : x.pay.price)}</strong><span class="small ${paid && x.status === 'done' ? 'okc' : 'mute'}">${role === 'joxare' ? 'din del av ' + kr(x.pay.price) : x.status !== 'done' ? '' : paid ? 'Betald' : 'Ej betald'}</span>` : ''}<span class="pill${live ? ' ok' : ''}">${live ? '● ' : ''}${STATUS[x.status]}</span></div></div>`;
 }
 function chatBlock(x, role) {
   const live = !['done', 'cancelled'].includes(x.status);
