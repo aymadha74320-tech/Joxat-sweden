@@ -278,7 +278,7 @@ const route = () => (PATHS ? routeOfPath() : (location.hash || '').slice(1)).rep
 if (PATHS && /^#[a-z]/.test(location.hash) && !/access_token|error=/.test(location.hash)) history.replaceState(null, '', pathOf(location.hash.slice(1)));
 function go(r, replace) {
   r = r || '';
-  if (!PATHS) { if (replace) { history.replaceState(null, '', '#' + r); onNav(); } else go(r); return; }
+  if (!PATHS) { if (replace) { history.replaceState(null, '', '#' + r); onNav(); } else if (location.hash.slice(1) === r) onNav(); else location.hash = '#' + r; return; }
   const u = pathOf(r); if (u !== location.pathname) history[replace ? 'replaceState' : 'pushState'](null, '', u); onNav();
 }
 // länkar som skrivs som href="#x" får riktiga adresser i webbversionen (fungerar även i ny flik)
