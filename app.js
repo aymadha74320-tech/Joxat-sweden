@@ -140,7 +140,7 @@ function rating(uid, fromRole) { const r = S.reviews.filter(x => x.to === uid &&
 function workerRate(wid) { const done = S.listings.filter(x => x.workerId === wid && x.status === 'done').length; const r = rating(wid, 'kund'); let rate = 140 + Math.min(done, 10) * 4; if (r.n >= 3 && r.avg >= 4.5) rate += 20; else if (r.n >= 3 && r.avg >= 4) rate += 10; return { rate, done, ...r }; }
 function events(uid, kind) { let n = 0; for (const x of S.listings) for (const e of (x.events || [])) if (e.by === uid && e.kind === kind && (kind !== 'cancel' || e.late)) n++; return n; }
 function inSchool(w, t = now()) {
-  if (!w) return false; const d = new Date(t); const ds = d.toISOString().slice(0, 10);
+  if (!SCHEDULE_ON || !w) return false; const d = new Date(t); const ds = d.toISOString().slice(0, 10);
   if ((w.holidays || []).some(h => ds >= h.from && ds <= h.to)) return false;
   const hm = d.toTimeString().slice(0, 5);
   const day = (w.schedule || []).filter(s => +s.d === d.getDay()).sort((a, b) => a.f.localeCompare(b.f));
@@ -150,6 +150,7 @@ function inSchool(w, t = now()) {
   return day.some((s, i) => { const n = day[i + 1]; return n && hm >= s.t && hm < n.f && mins(n.f) - mins(s.t) < MIN_BREAK; });
 }
 const MIN_BREAK = 90; // minuter
+const SCHEDULE_ON = false; // Skolschemat är arkiverat tills vidare (se archive/schedule). Sätt true för att slå på.
 const endOf = x => (x.startAt || x.createdAt) + (x.dur || 1) * 3600e3;
 const overlaps = (a, b) => (a.startAt || 0) < endOf(b) && (b.startAt || 0) < endOf(a);
 function myRole(x) { const c = x.customerId === S.uid, w = x.workerId === S.uid; if (c && w) { const a = appOf(route()); return a === 'joxare' ? 'joxare' : 'kund'; } return c ? 'kund' : w ? 'joxare' : null; }
@@ -742,8 +743,8 @@ function wWallet() {
 // ID-verifiering: joxaren fotar sin ID-handling och tar en selfie med den. Bilderna sparas privat
 // (bara joxaren och admin kan se dem) och admin godkänner eller nekar med en förklaring.
 const hasSched = uid => ((S.d.workers[uid] || {}).schedule || []).length > 0;
-const workerOk = uid => { const v = S.d.verifications[uid] || {}; return !!(v.idVerified && v.schoolVerified) && hasSched(uid); };
-const NOT_OK_MSG = 'Du kan börja jobba när ditt skolschema är inlagt och Joxat har verifierat din skola och ditt ID.';
+const workerOk = uid => { const v = S.d.verifications[uid] || {}; return !!(v.idVerified && v.schoolVerified) && (!SCHEDULE_ON || hasSched(uid)); };
+const NOT_OK_MSG = SCHEDULE_ON ? 'Du kan börja jobba när ditt skolschema är inlagt och Joxat har verifierat din skola och ditt ID.' : 'Du kan börja jobba när Joxat har verifierat din skola och ditt ID.';
 async function shrinkImage(file, max) {
   const url = URL.createObjectURL(file);
   try { const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
@@ -754,6 +755,7 @@ async function shrinkImage(file, max) {
 }
 const SDAY = { 1: 'Mån', 2: 'Tis', 3: 'Ons', 4: 'Tor', 5: 'Fre', 6: 'Lör', 0: 'Sön' };
 function schedCard(gate) {
+  if (!SCHEDULE_ON) return '';
   const me = S.d.workers[S.uid] || {}; const sc = S.ui.scan || {}; const list = me.schedule || [];
   const chips = arr => `<div class="schips">${arr.map(b => `<span class="schip"><b>${SDAY[b.d]}</b>${esc(b.f)}–${esc(b.t)}</span>`).join('')}</div>`;
   const pick = (label, cls = 'btn pri big') => HOSTED ? `<label class="${cls} spick">${label}<input type="file" accept="image/*" data-change="schedimg" hidden></label>` : '';
@@ -770,9 +772,9 @@ function schedCard(gate) {
 }
 function verifyGate() { const v = S.d.verifications[S.uid] || {}; const id = idState(S.uid);
   const row = (ok, t, sub) => `<li class="${ok ? 'done' : ''}"><span class="n">${ok ? '✓' : '…'}</span><div class="grow"><strong>${t}</strong><span class="mute small">${sub}</span></div></li>`;
-  return `<div class="card stack vgate"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:34px" aria-hidden="true">🔒</span><div class="grow"><h2 style="margin:0">Snart kan du börja jobba</h2><p class="mute small" style="margin:4px 0 0">Innan du kan gå online, visa intresse och bli bokad behöver du lägga in ditt skolschema, och Joxat verifierar din skola och ditt ID. Det skyddar både dig och kunderna.</p></div></div>
-   <ol class="idsteps">${row(hasSched(S.uid), 'Skolschema inlagt', hasSched(S.uid) ? 'Klart' : 'Ladda upp en bild av ditt schema här nedanför.')}${row(v.schoolVerified, 'Skola verifierad', v.schoolVerified ? 'Klart' : 'Joxat kontrollerar att du går på skolan du har angett.')}${row(id === 'ok', 'ID verifierat', id === 'ok' ? 'Klart' : id === 'pending' ? 'Vi granskar dina bilder.' : id === 'rejected' ? 'Nekades – skicka nya bilder under Profil.' : 'Fota ditt ID och ta en selfie under Profil.')}</ol>
-   ${hasSched(S.uid) ? '' : schedCard(true)}${v.schoolVerified && idState(S.uid) === 'ok' ? '' : `<a class="btn ${hasSched(S.uid) ? 'pri ' : ''}big" href="#joxare-profile">Gå till Profil</a>`}</div>`; }
+  return `<div class="card stack vgate"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:34px" aria-hidden="true">🔒</span><div class="grow"><h2 style="margin:0">Snart kan du börja jobba</h2><p class="mute small" style="margin:4px 0 0">Innan du kan gå online, visa intresse och bli bokad behöver ${SCHEDULE_ON ? 'du lägga in ditt skolschema, och ' : ''}Joxat verifierar din skola och ditt ID. Det skyddar både dig och kunderna.</p></div></div>
+   <ol class="idsteps">${SCHEDULE_ON ? row(hasSched(S.uid), 'Skolschema inlagt', hasSched(S.uid) ? 'Klart' : 'Ladda upp en bild av ditt schema här nedanför.') : ''}${row(v.schoolVerified, 'Skola verifierad', v.schoolVerified ? 'Klart' : 'Joxat kontrollerar att du går på skolan du har angett.')}${row(id === 'ok', 'ID verifierat', id === 'ok' ? 'Klart' : id === 'pending' ? 'Vi granskar dina bilder.' : id === 'rejected' ? 'Nekades – skicka nya bilder under Profil.' : 'Fota ditt ID och ta en selfie under Profil.')}</ol>
+   ${!SCHEDULE_ON || hasSched(S.uid) ? '' : schedCard(true)}${v.schoolVerified && idState(S.uid) === 'ok' ? '' : `<a class="btn ${!SCHEDULE_ON || hasSched(S.uid) ? 'pri ' : ''}big" href="#joxare-profile">Gå till Profil</a>`}</div>`; }
 function idState(uid) { const v = S.d.verifications[uid] || {}; const c = uid === S.uid ? (S.idcheck || {}) : ((S.ui.pnr || {})[uid] || {});
   if (v.idVerified) return 'ok'; if (v.idRejectedAt && (!c.idSentAt || v.idRejectedAt > c.idSentAt)) return 'rejected'; if (c.idSentAt) return 'pending'; return 'todo'; }
 function idCard() {

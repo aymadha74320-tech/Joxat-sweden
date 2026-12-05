@@ -1,0 +1,50 @@
+// Arkiverad skolschemakod (utdrag ur app.js före avstängning). Aktiv kod ligger kvar i app.js bakom SCHEDULE_ON.
+function inSchool(w, t = now()) {
+  if (!w) return false; const d = new Date(t); const ds = d.toISOString().slice(0, 10);
+  if ((w.holidays || []).some(h => ds >= h.from && ds <= h.to)) return false;
+  const hm = d.toTimeString().slice(0, 5);
+  const day = (w.schedule || []).filter(s => +s.d === d.getDay()).sort((a, b) => a.f.localeCompare(b.f));
+  if (day.some(s => hm >= s.f && hm < s.t)) return true;
+  // En rast mellan två lektioner måste vara minst 1,5 timme för att man ska kunna jobba – annars räknas den som skoltid.
+  const mins = v => +v.slice(0, 2) * 60 + +v.slice(3, 5);
+  return day.some((s, i) => { const n = day[i + 1]; return n && hm >= s.t && hm < n.f && mins(n.f) - mins(s.t) < MIN_BREAK; });
+}
+const MIN_BREAK = 90; // minuter
+const hasSched = uid => ((S.d.workers[uid] || {}).schedule || []).length > 0;
+const workerOk = uid => { const v = S.d.verifications[uid] || {}; return !!(v.idVerified && v.schoolVerified) && hasSched(uid); };
+const NOT_OK_MSG = 'Du kan börja jobba när ditt skolschema är inlagt och Joxat har verifierat din skola och ditt ID.';
+function schedCard(gate) {
+  const me = S.d.workers[S.uid] || {}; const sc = S.ui.scan || {}; const list = me.schedule || [];
+  const chips = arr => `<div class="schips">${arr.map(b => `<span class="schip"><b>${SDAY[b.d]}</b>${esc(b.f)}–${esc(b.t)}</span>`).join('')}</div>`;
+  const pick = (label, cls = 'btn pri big') => HOSTED ? `<label class="${cls} spick">${label}<input type="file" accept="image/*" data-change="schedimg" hidden></label>` : '';
+  let body;
+  if (sc.busy) body = `<div class="sscan"><span class="spin" aria-hidden="true"></span><strong>Läser ditt schema…</strong><span class="mute small">Det tar några sekunder.</span></div>`;
+  else if (sc.blocks) body = `<p class="mute small" style="margin:0">Stämmer det här?</p>${chips(sc.blocks)}<button class="btn pri big" data-act="schedsave">Spara schemat</button>${pick('Ta en ny bild', 'btn big')}`;
+  else if (list.length) body = `${chips(list.slice().sort((a, b) => ((+a.d + 6) % 7) - ((+b.d + 6) % 7)))}${pick('📷 Ladda upp nytt schema', 'btn big')}`;
+  else body = `${HOSTED ? '' : '<p class="mute small">Fyll i dina skoltider nedan.</p>'}${pick('📷 Fota ditt skolschema')}`;
+  return `<div class="${gate ? '' : 'card '}stack schedcard">${gate ? '' : '<h2>Skolschema</h2>'}${sc.err ? `<div class="note warn">${esc(sc.err)}</div>` : ''}
+   ${!list.length && !sc.blocks && !sc.busy && HOSTED ? '<p class="mute small" style="margin:0">Ta en bild eller skärmbild av veckoschemat. Vi lägger in tiderna åt dig – du kan inte gå online under skoltid.</p>' : ''}${body}
+   <details class="manual"><summary>Ändra tider själv</summary><div class="stack" style="margin-top:8px">
+    ${list.map((x, i) => [x, i]).sort((p, q) => ((+p[0].d + 6) % 7) - ((+q[0].d + 6) % 7) || p[0].f.localeCompare(q[0].f)).map(([x, i]) => `<div class="row between"><span>${DAYS[x.d]} ${esc(x.f)}–${esc(x.t)}</span><button class="btn sm bad" data-act="schdel" data-i="${i}">Ta bort</button></div>`).join('')}
+    <form class="stack" data-form="schAdd"><div class="dpick" role="group" aria-label="Dagar">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="dchip"><input type="checkbox" name="d" value="${d}"${d >= 1 && d <= 5 ? ' checked' : ''}><span>${DAYS[d]}</span></label>`).join('')}</div><div class="row"><input class="i" type="time" name="f" value="08:00" style="width:auto" aria-label="Från"><input class="i" type="time" name="t" value="15:00" style="width:auto" aria-label="Till"><button class="btn">Lägg till</button></div></form></div></details></div>`;
+}
+  schedsave() { const b = S.ui.scan && S.ui.scan.blocks; if (!b) return;
+    guard(async () => { await doc('workers/' + S.uid).update({ schedule: b.map(x => ({ d: +x.d, f: x.f, t: x.t })), scheduleAt: now() }); S.ui.scan = null; toast('Ditt skolschema är sparat.'); }); },
+  schdel(d) { guard(async () => { const s = [...(S.d.workers[S.uid].schedule || [])]; s.splice(+d.i, 1); await doc('workers/' + S.uid).update({ schedule: s }); }); },
+  holdel(d) { guard(async () => { const s = [...(S.d.workers[S.uid].holidays || [])]; s.splice(+d.i, 1); await doc('workers/' + S.uid).update({ holidays: s }); }); },
+  idsend() { const c = S.idcheck || {}; if (!c.idFront || !c.idSelfie) return toast('Ta båda bilderna först.');
+  schdel(d) { guard(async () => { const s = [...(S.d.workers[S.uid].schedule || [])]; s.splice(+d.i, 1); await doc('workers/' + S.uid).update({ schedule: s }); }); },
+  holdel(d) { guard(async () => { const s = [...(S.d.workers[S.uid].holidays || [])]; s.splice(+d.i, 1); await doc('workers/' + S.uid).update({ holidays: s }); }); },
+  idsend() { const c = S.idcheck || {}; if (!c.idFront || !c.idSelfie) return toast('Ta båda bilderna först.');
+    guard(async () => { await doc('idchecks/' + S.uid).set({ ...c, idSentAt: now() }); toast('Skickat! Vi hör av oss när ID:t är granskat.'); }); },
+  aidok(d) { guard(async () => { const v = S.d.verifications[d.id] || {}; await doc('verifications/' + d.id).set({ ...v, idVerified: true, idVerifiedAt: now(), idRejected: null, idRejectedAt: null, by: S.uid }); await notify(d.id, 'joxare', 'Ditt ID är verifierat ✅', null); toast('ID godkänt'); }); },
+  async schAdd(fd) { const v = Object.fromEntries(fd); const ds = fd.getAll('d').map(Number); if (!ds.length) return toast('Välj minst en dag.'); if (!v.f || !v.t || v.f >= v.t) return toast('Sluttiden måste vara efter starttiden.'); await guard(async () => { await doc('workers/' + S.uid).update({ schedule: [...(S.d.workers[S.uid].schedule || []), ...ds.map(d => ({ d, f: v.f, t: v.t }))] }); toast('Schemat är uppdaterat'); }); },
+  async holAdd(fd) { const v = Object.fromEntries(fd); if (!v.from || !v.to || v.from > v.to) return toast('Kontrollera datumen.'); await guard(async () => { await doc('workers/' + S.uid).update({ holidays: [...(S.d.workers[S.uid].holidays || []), { from: v.from, to: v.to }] }); }); },
+  async chat(fd, f) { const t = fd.get('text'); f.reset(); await sendMsg(f.dataset.id, t); f.querySelector('input').focus(); },
+  async code(fd, f) {
+    const code = (fd.get('code') || '').trim(); const lid = f.dataset.id;
+  async schedimg(el) { const f = el.files && el.files[0]; if (!f || !HOSTED || !HOSTED.scanSchedule) return;
+    if (!/^image\//.test(f.type)) { S.ui.scan = { err: 'Välj en bild.' }; return render(true); }
+    S.ui.scan = { busy: true }; render(true);
+    try { const { b64, mime } = await shrinkImage(f, 1800); const r = await HOSTED.scanSchedule(b64, mime);
+      S.ui.scan = r && r.ok && r.blocks && r.blocks.length ? { blocks: r.blocks } : { err: (r && r.reason) || 'Det gick inte att läsa schemat. Ta en tydligare bild av hela veckan.' };
