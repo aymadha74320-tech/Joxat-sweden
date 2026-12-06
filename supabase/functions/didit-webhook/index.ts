@@ -26,6 +26,10 @@ Deno.serve(async (req) => {
   if (!(await valid(raw, req.headers, secret))) return new Response('Ogiltig signatur', { status: 401 });
 
   const ev = JSON.parse(raw);
+  // Avstängd om DIDIT_MODE saknas. I läget 'live' ignoreras testhändelser (sandbox).
+  const mode = Deno.env.get('DIDIT_MODE');
+  if (!['live', 'sandbox'].includes(mode ?? '')) return new Response('ok', { status: 200 });
+  if (mode === 'live' && /sandbox/i.test(String(ev.environment || ''))) return new Response('ok', { status: 200 });
   const uid = String(ev.vendor_data || ''); const status = String(ev.status || ''); const eventId = String(ev.event_id || ev.session_id + ':' + status);
   if (!/^[0-9a-f-]{36}$/i.test(uid)) return new Response('ok', { status: 200 });
   if (!['Approved', 'Declined', 'In Review', 'Abandoned', 'Expired'].includes(status)) return new Response('ok', { status: 200 });

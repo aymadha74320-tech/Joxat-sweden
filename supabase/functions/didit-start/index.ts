@@ -1,5 +1,5 @@
 // Startar en ID-verifiering hos Didit (legitimation + selfie) och returnerar länken som joxaren skickas till.
-// Kräver hemligheterna DIDIT_API_KEY och DIDIT_WORKFLOW_ID (Supabase → Edge Functions → Secrets).
+// Kräver hemligheterna DIDIT_API_KEY, DIDIT_WORKFLOW_ID och DIDIT_MODE ('live' eller 'sandbox'; saknas den är funktionen avstängd).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const CORS = {
@@ -13,8 +13,9 @@ const LIMIT = 6;
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json(405, { error: 'Bara POST.' });
-  const key = Deno.env.get('DIDIT_API_KEY'); const wf = Deno.env.get('DIDIT_WORKFLOW_ID');
-  if (!key || !wf) return json(503, { error: 'Automatisk ID-kontroll är inte aktiverad än. Skicka bilderna så länge.' });
+  // Av som standard: DIDIT_MODE måste vara 'live' (riktiga kontroller) eller 'sandbox' (bara för test).
+  const key = Deno.env.get('DIDIT_API_KEY'); const wf = Deno.env.get('DIDIT_WORKFLOW_ID'); const mode = Deno.env.get('DIDIT_MODE');
+  if (!key || !wf || !['live', 'sandbox'].includes(mode ?? '')) return json(503, { error: 'Automatisk ID-kontroll är inte aktiverad än. Skicka bilderna så länge.' });
 
   const url = Deno.env.get('SUPABASE_URL')!;
   const user = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
