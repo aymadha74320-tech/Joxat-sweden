@@ -105,6 +105,8 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   });
   await step('joxaren skickar in ID-bilder', async () => {
     await B.goto(BASE + 'joxare/profile'); await B.waitForSelector('[data-k=idFront]', { state: 'attached' });
+    if (await B.locator('details[open]').count()) throw new Error('bildflödet ska vara hopfällt tills Didit inte går att starta');
+    await B.click('[data-act=diditgo]'); await B.waitForSelector('details[open]');
     await B.setInputFiles('[data-k=idFront]', '/tmp/p.png'); await B.waitForSelector('.idsteps li.done');
     await B.setInputFiles('[data-k=idSelfie]', '/tmp/p.png'); await B.waitForSelector('[data-act=idsend]:not([disabled])');
     await B.screenshot({ path: '/tmp/s-id.png', fullPage: true });

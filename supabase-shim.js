@@ -329,6 +329,11 @@
         try { await sb.auth.signOut({ scope: 'others' }); } catch (e) {}   // andra enheter loggas ut
       },
       async importData(data) { return must(await sb.rpc('joxat_import', { payload: data })); },
+      async diditStart(returnTo) {
+        const { data, error } = await sb.functions.invoke('didit-start', { body: { returnTo } });
+        if (error) { let m = 'Kunde inte starta ID-kontrollen just nu.'; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (e) {} throw new Error(m); }
+        return data;
+      },
       async scanSchedule(image, mime) {
         const { data, error } = await sb.functions.invoke('schedule-scan', { body: { image, mime } });
         if (error) { let m = 'Kunde inte läsa schemat just nu.'; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (e) {} throw new Error(m); }
