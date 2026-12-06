@@ -783,14 +783,23 @@ function idCard() {
   const step = (n, done, t, sub, inp) => `<li class="${done ? 'done' : ''}"><span class="n">${done ? '✓' : n}</span><div class="grow"><strong>${t}</strong><span class="mute small">${sub}</span>${inp}</div></li>`;
   const pick = (k, cap, has) => has ? `<div class="idthumb"><img src="${blob(has)}" alt=""><label class="btn sm">Ta om<input type="file" accept="image/png,image/jpeg,image/webp" capture="${cap}" data-change="idimg" data-k="${k}" hidden></label></div>`
     : `<label class="drop small"><span class="em" aria-hidden="true">📷</span>Ta bild<input type="file" accept="image/png,image/jpeg,image/webp" capture="${cap}" data-change="idimg" data-k="${k}" hidden></label>`;
-  return `<div class="card stack"><h2>🪪 Verifiera din identitet</h2>
-   ${st === 'rejected' ? `<div class="note bad small"><strong>Bilderna godkändes inte.</strong> ${esc(v.idRejected || 'Ta nya bilder och skicka igen.')}</div>` : '<p class="mute small">Kunderna litar mer på joxare med verifierat ID. Det tar två minuter.</p>'}
-   <ol class="idsteps">
+  const auto = !!(HOSTED && HOSTED.diditStart);
+  const manual = `<ol class="idsteps">
     ${step(1, !!c.idFront, 'Fotografera din ID-handling', 'Körkort, pass eller nationellt ID-kort. Hela framsidan ska synas, utan reflexer.', pick('idFront', 'environment', c.idFront))}
     ${step(2, !!c.idSelfie, 'Ta en selfie med ID-handlingen', 'Håll ID-handlingen bredvid ansiktet så att både du och kortet syns tydligt.', pick('idSelfie', 'user', c.idSelfie))}
     ${step(3, false, 'Skicka in', 'Joxat jämför bilderna med ditt namn och personnummer.', `<button class="btn pri" data-act="idsend" ${c.idFront && c.idSelfie ? '' : 'disabled'}>Skicka för granskning</button>`)}
    </ol>
-   <p class="mute small">🔒 Bilderna syns bara för dig och Joxats administratör. De visas aldrig för kunder.</p></div>`;
+   <p class="mute small">🔒 Bilderna syns bara för dig och Joxats administratör. De visas aldrig för kunder.</p>`;
+  const rej = st === 'rejected' ? `<div class="note bad small"><strong>ID-kontrollen gick inte igenom.</strong> ${esc(v.idRejected || 'Försök igen.')}</div>` : '';
+  if (auto) {
+    if (S.ui.idvWait === undefined) S.ui.idvWait = /[?&]idv=klar/.test(location.search);
+    return `<div class="card stack"><h2>🪪 Verifiera din identitet</h2>${rej}
+     ${S.ui.idvWait && !v.idVerified ? '<div class="note small">⏳ Tack! Vi kontrollerar din legitimation. Det tar oftast under en minut och sidan uppdateras av sig själv.</div>' : ''}
+     <p class="mute small">Fota din legitimation (körkort, pass eller ID-kort) och ta en selfie. Kontrollen görs automatiskt av vår partner Didit och tar cirka två minuter. Joxat sparar inga ID-bilder.</p>
+     <button class="btn pri big" data-act="diditgo" ${S.busy ? 'disabled' : ''}>Verifiera med legitimation</button>
+     <details ${S.ui.idvOff ? 'open' : ''}><summary class="mute small">Fungerar det inte? Skicka bilder till Joxat i stället</summary>${manual}</details></div>`;
+  }
+  return `<div class="card stack"><h2>🪪 Verifiera din identitet</h2>${st === 'rejected' ? `<div class="note bad small"><strong>Bilderna godkändes inte.</strong> ${esc(v.idRejected || 'Ta nya bilder och skicka igen.')}</div>` : '<p class="mute small">Kunderna litar mer på joxare med verifierat ID. Det tar två minuter.</p>'}${manual}</div>`;
 }
 function wProfile() {
   const me = S.d.workers[S.uid]; const v = S.d.verifications[S.uid] || {}; const r = workerRate(S.uid);
@@ -1482,6 +1491,7 @@ const act = {
     guard(async () => { await doc('workers/' + S.uid).update({ schedule: b.map(x => ({ d: +x.d, f: x.f, t: x.t })), scheduleAt: now() }); S.ui.scan = null; toast('Ditt skolschema är sparat.'); }); },
   schdel(d) { guard(async () => { const s = [...(S.d.workers[S.uid].schedule || [])]; s.splice(+d.i, 1); await doc('workers/' + S.uid).update({ schedule: s }); }); },
   holdel(d) { guard(async () => { const s = [...(S.d.workers[S.uid].holidays || [])]; s.splice(+d.i, 1); await doc('workers/' + S.uid).update({ holidays: s }); }); },
+  diditgo() { guard(async () => { try { const r = await HOSTED.diditStart(location.origin + location.pathname); if (r && r.already) return toast('Ditt ID är redan verifierat.'); if (r && r.url) { location.href = r.url; return; } } catch (e) { S.ui.idvOff = true; render(true); toast(e.message || 'Kunde inte starta ID-kontrollen.'); } }); },
   idsend() { const c = S.idcheck || {}; if (!c.idFront || !c.idSelfie) return toast('Ta båda bilderna först.');
     guard(async () => { await doc('idchecks/' + S.uid).set({ ...c, idSentAt: now() }); toast('Skickat! Vi hör av oss när ID:t är granskat.'); }); },
   aidok(d) { guard(async () => { const v = S.d.verifications[d.id] || {}; await doc('verifications/' + d.id).set({ ...v, idVerified: true, idVerifiedAt: now(), idRejected: null, idRejectedAt: null, by: S.uid }); await notify(d.id, 'joxare', 'Ditt ID är verifierat ✅', null); toast('ID godkänt'); }); },
