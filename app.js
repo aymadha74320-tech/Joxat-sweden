@@ -129,7 +129,7 @@ const PHOTO = { both: 'Båda tar bilder', delegate: 'Bara joxaren tar bilder', n
 const PHOTO_CHOICES = ['both', 'delegate'];
 const PHOTO_DESC = { both: 'Du och joxaren tar varsin bild före och efter jobbet.', delegate: 'Joxaren tar bilder före och efter. Du behöver inte göra något.', none: 'Bokningen gjordes innan bilder blev obligatoriska.' };
 const photoLabel = m => m ? PHOTO[m] : 'Före och efter – kunden väljer vem som tar dem på plats';
-const STATUS = { open: 'Väntar på val', booked: 'Bokad', onway: 'På väg', arrived: 'Väntar på koder', verified: 'Koder verifierade', started: 'Jobbet pågår', awaiting: 'Väntar på kund', after: 'Efter-bild krävs', approved: 'Godkänd', done: 'Godkänt & klart', cancelled: 'Avbokad' };
+const STATUS = { open: 'Väntar på val', booked: 'Bokad', onway: 'På väg', arrived: 'Väntar på koden', verified: 'Koden verifierad', started: 'Jobbet pågår', awaiting: 'Väntar på kund', after: 'Efter-bild krävs', approved: 'Godkänd', done: 'Godkänt & klart', cancelled: 'Avbokad' };
 const ACTIVE = ['booked', 'onway', 'arrived', 'verified', 'started', 'awaiting', 'after', 'approved'];
 const LIVE = ['onway', 'arrived', 'verified', 'started', 'awaiting', 'after', 'approved'];
 const isNowJob = x => LIVE.includes(x.status) || (x.when === 'now' && ['open', 'booked'].includes(x.status));
@@ -361,7 +361,7 @@ function portal() {
 const INFO = {
   faq: ['Vanliga frågor', `<h2>Hur funkar det?</h2><p>Kunden lägger upp en syssla. Joxare som är online ser den i sin radar och visar intresse. Kunden väljer bland de intresserade, och joxaren får den exakta adressen först när den blivit vald.</p>
   <h2>Vem är joxarna?</h2><p>Gymnasieelever och studenter på Linnéuniversitetet, i Växjö och närliggande orter i Kronobergs län. Joxat är alltid ett extrajobb vid sidan av studierna – aldrig ett heltidsjobb. Joxare kan inte gå online under schemalagd skoltid.</p>
-  <h2>Så går ett jobb till</h2><p>1) När joxaren kommer fram matar båda in varandras fyrsiffriga koder – först joxaren kundens, sedan kunden joxarens. 2) Kunden väljer vem som tar bilder: båda eller bara joxaren. Bilder före och efter tas alltid. 3) Kameran öppnas för före-bild – bilden syns bara för den som tog den. 4) Joxaren aktiverar livekartan och startar jobbet. 5) När joxaren trycker Avsluta jobb svarar kunden JA eller NEJ. 6) Vid JA tas efter-bilder, sedan är jobbet klart.</p>
+  <h2>Så går ett jobb till</h2><p>1) När joxaren kommer fram visar kunden sin fyrsiffriga kod och joxaren matar in den. 2) Kunden väljer vem som tar bilder: båda eller bara joxaren. Bilder före och efter tas alltid. 3) Kameran öppnas för före-bild – bilden syns bara för den som tog den. 4) Joxaren aktiverar livekartan och startar jobbet. 5) När joxaren trycker Avsluta jobb svarar kunden JA eller NEJ. 6) Vid JA tas efter-bilder, sedan är jobbet klart.</p>
   <h2>Vad kostar det och hur betalar jag?</h2><p>Joxarens timpris visas på profilen och stiger med erfarenhet och betyg. Priset (timpris × uppskattad tid) låses när du väljer joxare. Du betalar med Swish till Joxat med bokningens referens. Joxat behåller 15 % i avgift och 85 % blir joxarens krediter när jobbet är klart. Joxaren tar ut sina krediter via Swish. Kortbetalning finns inte ännu.</p>
   <h2>RUT-avdrag</h2><p>Vissa hushållsnära tjänster kan ge rätt till RUT-avdrag enligt Skatteverkets regler. Joxat hanterar inte RUT i bokningen – läs mer hos Skatteverket.</p>
   <h2>Försäkring</h2><p>Det finns ingen UF-försäkring. Kunden förlitar sig på sin egen hemförsäkring, och joxaren godkänner ett digitalt avtal med villkor och ansvarsfriskrivning vid registreringen.</p>`],
@@ -460,7 +460,7 @@ function lateWarn(uid) { const n = events(uid, 'cancel'); return n >= 2 ? `<div 
 // Förslag efter säsong: vinter = snö först, sommar = trädgård först
 const POPULAR = () => { const m = new Date().getMonth(); const winter = m >= 10 || m <= 2; return (winter ? [['sno', 'Skotta snö']] : [['tradgard', 'Klippa gräs']]).concat([['arenden', 'Handla mat'], ['arenden', 'Hämta paket'], ['teknik', 'Hjälp med mobilen'], ['djur', 'Rasta hund'], ['bara', 'Bära möbler'], ['stad', 'Dammsuga & torka']]); };
 const HOW_STEPS = [['Lägg upp sysslan', 'Välj tjänst, tid och ungefär hur lång tid det tar.'], ['Joxare visar intresse', 'Granskade elever och studenter i Kronoberg som är online ser jobbet.'], ['Välj och chatta', 'Jämför profiler och betyg. Priset låses när du väljer.'], ['Koder vid dörren', 'Ni matar in varandras fyrsiffriga koder när joxaren kommer.'], ['Godkänn och betala', 'Godkänn jobbet, swisha till Joxat och lämna ett betyg.']];
-const TRUST = [['🪪', 'Granskade joxare', 'Joxat kontrollerar ID, skola och CV innan en joxare får synas.'], ['🔢', 'Koder vid ankomst', 'Jobbet startar först när ni har bekräftat varandras koder.'], ['🔒', 'Fast pris', 'Priset låses när du väljer joxare – inga överraskningar.'], ['⭐', 'Betyg åt båda håll', 'Kund och joxare betygsätter varandra efter varje jobb.']];
+const TRUST = [['🪪', 'Granskade joxare', 'Joxat kontrollerar ID, skola och CV innan en joxare får synas.'], ['🔢', 'Koder vid ankomst', 'Jobbet startar först när joxaren har matat in din kod.'], ['🔒', 'Fast pris', 'Priset låses när du väljer joxare – inga överraskningar.'], ['⭐', 'Betyg åt båda håll', 'Kund och joxare betygsätter varandra efter varje jobb.']];
 function kHome() {
   const me = S.d.customers[S.uid]; const live = myListings().filter(isNowJob).sort((a, b) => (a.startAt || 0) - (b.startAt || 0));
   return `<div class="stack"><h1>Hej ${esc(me.firstName)}!</h1><p class="mute">Vad behöver du hjälp med? Välj en tjänst.</p>
@@ -533,7 +533,7 @@ function kNew() {
    <div class="seg" role="group"><button type="button" data-act="nlwhen" data-v="now" aria-pressed="${n.when !== 'scheduled'}">Så snart som möjligt</button><button type="button" data-act="nlwhen" data-v="scheduled" aria-pressed="${n.when === 'scheduled'}">Välj dag och tid</button></div>
    ${n.when === 'scheduled' ? calPicker(n) : '<p class="mute small">Joxare som är online nu ser jobbet direkt och kan komma inom kort.</p>'}</fieldset>
   <label class="f"><span class="fq">Hur lång tid tar jobbet ungefär?</span> <span class="hint">I minuter, minst 60 (1 timme) och högst 480 (8 timmar). Första timmen kostar timpriset, därefter timpriset ÷ 60 för varje minut.</span><input class="i" type="number" name="dur" min="60" max="480" step="1" inputmode="numeric" value="${esc(n.dur || 60)}" required></label>
-  <p class="note small">📸 På plats tas alltid bilder före och efter jobbet. När ni har bekräftat varandras koder väljer du om ni båda tar bilder eller bara joxaren.</p>
+  <p class="note small">📸 På plats tas alltid bilder före och efter jobbet. När joxaren har matat in din kod väljer du om ni båda tar bilder eller bara joxaren.</p>
   ${e ? `<p class="err" role="alert">${esc(e)}</p>` : ''}
   ${n.editId ? `<button class="btn pri big" ${S.busy ? 'disabled' : ''}>Spara ändringar</button>
   <button type="button" class="btn big" data-act="leditcancel">Avbryt</button></form>` : `<button class="btn pri big" ${S.busy ? 'disabled' : ''}>Publicera annonsen</button>
@@ -826,7 +826,7 @@ function wSettings() {
    <form class="row" data-form="holAdd"><input class="i" type="date" name="from" style="width:auto" aria-label="Från" required><input class="i" type="date" name="to" style="width:auto" aria-label="Till" required><button class="btn">Lägg till</button></form></div>
   <div class="card stack"><h2>Avstånd</h2><label class="f">Max avstånd: <output>${me.distance || 10} km</output><input type="range" min="1" max="30" value="${me.distance || 10}" data-change="distance" aria-label="Max avstånd i km"></label><p class="mute small">Alla jobb ligger i Växjö. Avståndsfiltrering kräver platsdata som inte samlas in ännu, så inställningen sparas men filtrerar inte.</p></div>
   <div class="card stack"><h2>Notiser</h2><p class="mute small">Notiser visas i appen under klockan. Push och e-post skickas inte i den här versionen.</p></div>
-  <div class="card stack"><h2>Säkerhet</h2><p class="mute small">Varje jobb startar först när du och kunden bekräftat varandras fyrsiffriga koder på plats. Din kod ser bara du.</p></div>
+  <div class="card stack"><h2>Säkerhet</h2><p class="mute small">Varje jobb startar först när du har matat in kundens fyrsiffriga kod på plats. Kunden visar den för dig.</p></div>
   <form class="card stack" data-form="changePw" data-app="joxare"><h2>Byt lösenord</h2><label class="f">Nuvarande lösenord<input class="i" name="cur" type="password" autocomplete="current-password"></label><div class="grid2"><label class="f">Nytt lösenord<input class="i" name="pw" type="password" autocomplete="new-password"></label><label class="f">Bekräfta<input class="i" name="pw2" type="password" autocomplete="new-password"></label></div><button class="btn">Byt lösenord</button></form>
   ${modeCard('joxare', pm)}${supportCard('joxare')}
   <div class="card stack"><h2>Info</h2><div class="row"><button class="btn sm" data-act="page" data-p="faq">Vanliga frågor</button><button class="btn sm" data-act="page" data-p="villkor">Villkor</button><button class="btn sm" data-act="page" data-p="integritet">Integritet</button></div></div>
@@ -916,7 +916,7 @@ const OV = {
     const x = L(o.id); if (!x) return '';
     const head = (t) => `<div class="ov"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t)}"><div class="sheet-h"><h2>${esc(t)}</h2><span class="pill warn">🔒 Steget är låst</span></div>`;
     const title = esc(x.tpl || catOf(x.cat).name);
-    if (o.t === 'choice') return head('Välj bildregler') + `<div class="stack"><p>Koderna är verifierade ✅ för <strong>${title}</strong>. Välj hur jobbet ska dokumenteras innan det startar.</p>
+    if (o.t === 'choice') return head('Välj bildregler') + `<div class="stack"><p>Koden är verifierad ✅ för <strong>${title}</strong>. Välj hur jobbet ska dokumenteras innan det startar.</p>
       ${PHOTO_CHOICES.map(m => `<button class="card tap choice" data-act="setphoto" data-id="${x.id}" data-v="${m}"><strong>${m === 'both' ? '👥' : '🧑‍🔧'} ${PHOTO[m]}</strong><p class="mute small">${PHOTO_DESC[m]}</p></button>`).join('')}
       <p class="mute small">Bilderna är privata för den som tar dem och visas inte för den andra parten.</p>${skipBtn(x, o.role)}</div></div></div>`;
     if (o.t === 'pay') return head('💰 Dags att betala') + `<div class="stack"><p>Jobbet <strong>${title}</strong> är klart. Swisha nu till Joxat för att avsluta bokningen.</p>
@@ -1070,7 +1070,7 @@ function startBlock(x) {
 function flowBlock(x, role) {
   const k = role === 'kund'; const who = r => r === role ? 'Du' : (r === 'kund' ? 'Kunden' : 'Joxaren');
   const phRow = kind => ['joxare', 'kund'].filter(r => needPhoto(x, r)).map(r => `${hasPh(x, kind, r) ? '✅' : '⬜'} ${who(r)}`).join(' · ') || 'Inga bilder krävs';
-  const st = [['Koder verifierade', true], ['Bildval: ' + photoLabel(x.photoMode), !!x.photoMode], ['Före-bild: ' + (x.photoMode ? phRow('before') : '–'), phaseDone(x, 'before')],
+  const st = [['Koden verifierad', true], ['Bildval: ' + photoLabel(x.photoMode), !!x.photoMode], ['Före-bild: ' + (x.photoMode ? phRow('before') : '–'), phaseDone(x, 'before')],
     ['Livekarta: ' + (locOk(x) ? 'aktiv' : reqLoc() ? 'inte aktiv' : 'inte aktiv (krävs inte just nu)'), locOk(x) || !reqLoc()], ['Jobbet pågår', ['started', 'awaiting', 'after'].includes(x.status)],
     ['Kunden godkänner avslut', x.status === 'after'], ['Efter-bild: ' + (x.photoMode ? phRow('after') : '–'), x.status === 'after' && phaseDone(x, 'after')]];
   return `<div class="card stack"><h3>Jobbets steg</h3><ol class="flow">${st.map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${esc(t)}</li>`).join('')}</ol>${k ? '' : ''}</div>`;
@@ -1128,16 +1128,10 @@ function locBlock(x, k) {
    <a class="btn sm" href="${navLink(x.address)}" target="_blank" rel="noopener">🧭 Navigera (Google)</a><a class="btn sm" href="${navLink(x.address, 1)}" target="_blank" rel="noopener">🧭 Apple Kartor</a></div></div>`;
 }
 function codeBlock(x, k) {
-  const mine = codeOf(x.id, k ? 'kund' : 'joxare'); const step = x.codeStep || 0;
-  const locked = k ? (x.attC || 0) >= MAX_CODE_TRIES : (x.attW || 0) >= MAX_CODE_TRIES;
-  let s = `<div class="card stack"><h3>Säkerhetskod</h3><div class="steps"><i class="${step >= 0 ? 'on' : ''}"></i><i class="${step >= 1 ? 'on' : ''}"></i></div>`;
-  if (step === 0) {
-    if (k) s += `<p>Visa din kod för joxaren:</p><div class="codebox" aria-label="Din kod">${esc(mine || '––––')}</div><p class="mute small">Joxaren matar in din kod först.</p>`;
-    else s += locked ? '<div class="note bad">För många felaktiga försök. Kontakta support.</div>' : `<form class="stack" data-form="code" data-id="${x.id}"><label class="f">Ange kundens kod<input class="i code" name="code" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="one-time-code" required></label><button class="btn pri big">Bekräfta</button><p class="mute small">${MAX_CODE_TRIES - (x.attW || 0)} försök kvar.</p></form>`;
-  } else {
-    if (!k) s += `<p>Kundens kod stämde ✓. Visa nu din kod för kunden:</p><div class="codebox">${esc(mine || '––––')}</div>`;
-    else s += locked ? '<div class="note bad">För många felaktiga försök. Kontakta support.</div>' : `<p>Joxaren har bekräftat din kod ✓</p><form class="stack" data-form="code" data-id="${x.id}"><label class="f">Ange joxarens kod<input class="i code" name="code" inputmode="numeric" maxlength="4" required></label><button class="btn pri big">Verifiera kod</button><p class="mute small">${MAX_CODE_TRIES - (x.attC || 0)} försök kvar.</p></form>`;
-  }
+  const locked = (x.attW || 0) >= MAX_CODE_TRIES;
+  let s = '<div class="card stack"><h3>Säkerhetskod</h3>';
+  if (k) s += `<p>Visa din kod för joxaren:</p><div class="codebox" aria-label="Din kod">${esc(codeOf(x.id, 'kund') || '––––')}</div><p class="mute small">Joxaren matar in koden. Du behöver inte skriva in något.</p>`;
+  else s += locked ? '<div class="note bad">För många felaktiga försök. Kontakta support.</div>' : `<form class="stack" data-form="code" data-id="${x.id}"><label class="f">Ange kundens kod<input class="i code" name="code" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="one-time-code" required></label><button class="btn pri big">Bekräfta</button><p class="mute small">${MAX_CODE_TRIES - (x.attW || 0)} försök kvar.</p></form>`;
   return s + '</div>';
 }
 const QUICK = { kund: ['Välkommen!', 'Ringer på dörren?', 'Nyckeln ligger under mattan', 'Tack så mycket!'], joxare: ['Jag är på väg!', 'Framme om 5 min', 'Jag står utanför', 'Klart – kolla gärna!'] };
@@ -1447,8 +1441,8 @@ const act = {
   withdraw(d) { guard(async () => { await doc(`interests/${d.id}_${S.uid}`).update({ state: 'withdrawn' }); toast('Intresset är tillbakadraget'); }); },
   pick(d) { pick(d.lid, d.id, d.d); },
   wswipe(d) { wSwipe(d.id, d.d); },
-  onway(d) { guard(async () => { const x = L(d.id); let code = (S.priv.codes || {})[x.id + '_joxare']; if (!code) { code = rand4(); await privSet('codes', { [x.id + '_joxare']: code }); } await setListing(x.id, { status: 'onway', onwayAt: now(), codeHashW: await codeHash(x.id, code) }); await notify(x.customerId, 'kund', `${pubName(S.d.workers[S.uid])} är på väg!`, x.id); shareLoc(x.id).catch(() => {}); }); },
-  arrived(d) { guard(async () => { const x = L(d.id); let code = (S.priv.codes || {})[x.id + '_joxare']; const patch = { status: 'arrived', arrivedAt: now() }; if (!code || !x.codeHashW) { code = code || rand4(); await privSet('codes', { [x.id + '_joxare']: code }); patch.codeHashW = await codeHash(x.id, code); } await setListing(x.id, patch); await notify(x.customerId, 'kund', `${pubName(S.d.workers[S.uid])} är framme. Visa din säkerhetskod.`, x.id); }); },
+  onway(d) { guard(async () => { const x = L(d.id); await setListing(x.id, { status: 'onway', onwayAt: now() }); await notify(x.customerId, 'kund', `${pubName(S.d.workers[S.uid])} är på väg!`, x.id); shareLoc(x.id).catch(() => {}); }); },
+  arrived(d) { guard(async () => { const x = L(d.id); await setListing(x.id, { status: 'arrived', arrivedAt: now() }); await notify(x.customerId, 'kund', `${pubName(S.d.workers[S.uid])} är framme. Visa din säkerhetskod.`, x.id); }); },
   loc(d) { toast('Hämtar position…'); shareLoc(d.id, true).catch(e => toast(dbErr(e))); },
   locc(d) { shareCustLoc(d.id); },
   swishopen(d) { S.ui.swOpened = { ...(S.ui.swOpened || {}), [d.id]: now() }; location.href = 'swish://'; },
@@ -1536,7 +1530,7 @@ async function savePhoto(lid, kind, file) {
     const x = L(lid); const role = myRole(x); if (!x || !needPhoto(x, role)) throw { msg: 'Ingen bild krävs av dig just nu.' };
     const asset = await upload(file, 'image', 'private');
     await S.db.collection(`photos/${S.uid}/items`).add({ listingId: lid, role, kind, asset, at: now() });
-    await doc('listings/' + lid).update({ ph: { [phKey(kind, role)]: now() } });
+    { const cur = await doc('listings/' + lid).get(); await doc('listings/' + lid).update({ ph: { ...((cur.data() || {}).ph || {}), [phKey(kind, role)]: now() } }); }
     stopCam(); toast(kind === 'before' ? 'Före-bilden är sparad' : 'Efter-bilden är sparad');
   } catch (e) { toast(e.msg || dbErr(e)); if (st) st.textContent = e.msg || 'Försök igen.'; if (sb) sb.disabled = false; }
   finally { S.busy = false; render(true); }
@@ -1719,22 +1713,16 @@ const forms = {
       return guard(async () => {
         const x = L(lid); const r = await window.JOXAT_RPC.verifyCode(lid, code);
         if (!r.ok) return toast(r.message || 'Fel kod.');
-        if (r.step === 1) { await notify(x && x.customerId, 'kund', 'Joxaren har bekräftat din kod. Ange nu joxarens kod.', lid); toast('Rätt kod ✓'); }
-        else { await notify(x && x.workerId, 'joxare', 'Koderna är verifierade ✅ Kunden väljer nu bildregler.', lid); toast('Koderna är verifierade'); }
+        await notify(x && x.customerId, 'kund', 'Koden stämde ✅ Välj nu bildregler.', lid); toast('Koden är verifierad');
       });
     }
     await guard(async () => {
       const snap = await doc('listings/' + lid).get(); const x = { id: lid, ...snap.data() }; const role = myRole(x);
       if (x.status !== 'arrived') return toast('Koden kan bara anges när joxaren är framme.');
-      if (role === 'joxare') {
-        if ((x.codeStep || 0) !== 0) return; if ((x.attW || 0) >= MAX_CODE_TRIES) return toast('För många försök.');
-        if (await codeHash(lid, code) === x.codeHashC) { await doc('listings/' + lid).update({ codeStep: 1 }); await notify(x.customerId, 'kund', 'Joxaren har bekräftat din kod. Ange nu joxarens kod.', lid); toast('Rätt kod ✓'); }
-        else { await doc('listings/' + lid).update({ attW: (x.attW || 0) + 1 }); toast('Fel kod.'); }
-      } else if (role === 'kund') {
-        if (x.codeStep !== 1) return toast('Joxaren måste ange din kod först.'); if ((x.attC || 0) >= MAX_CODE_TRIES) return toast('För många försök.');
-        if (x.codeHashW && await codeHash(lid, code) === x.codeHashW) { await setListing(lid, { status: 'verified', verifiedAt: now(), codeStep: 2 }, { kind: 'verified', by: S.uid }); await notify(x.workerId, 'joxare', 'Koderna är verifierade ✅ Kunden väljer nu bildregler.', lid); toast('Koderna är verifierade'); }
-        else { await doc('listings/' + lid).update({ attC: (x.attC || 0) + 1 }); toast('Fel kod.'); }
-      }
+      if (role !== 'joxare') return toast('Det är joxaren som matar in kundens kod.');
+      if ((x.attW || 0) >= MAX_CODE_TRIES) return toast('För många försök.');
+      if (await codeHash(lid, code) === x.codeHashC) { await setListing(lid, { status: 'verified', verifiedAt: now(), codeStep: 2 }, { kind: 'verified', by: S.uid }); await notify(x.customerId, 'kund', 'Koden stämde ✅ Välj nu bildregler.', lid); toast('Koden är verifierad'); }
+      else { await doc('listings/' + lid).update({ attW: (x.attW || 0) + 1 }); toast('Fel kod.'); }
     });
   },
   async review(fd, f) {
