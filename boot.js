@@ -4,59 +4,143 @@
 (function () {
   'use strict';
 
-  // ---- Stående figurer (viewBox 0 0 100 190) --------------------------------
-  // En figur = hud, hår, tröja, byxor + ett föremål som visar vad man hjälper till med.
-  var PROPS = {
-    // Städning: hink och gnistor
-    clean: '<g><path d="M70 112l-3 28q0 4 4 4h14q4 0 4-4l-3-28z" fill="#3b82c4"/><ellipse cx="78" cy="112" rx="10" ry="3.5" fill="#6fa8dc"/><path d="M69 112q9-17 18 0" fill="none" stroke="#3b4252" stroke-width="2.4" stroke-linecap="round"/>' +
-           '<path d="M16 58l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ffd34d"/><path d="M90 48l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#ffd34d"/></g>',
-    // Trädgård: kratta och planta
-    garden: '<g><line x1="80" y1="52" x2="84" y2="170" stroke="#8b5a2b" stroke-width="4" stroke-linecap="round"/><path d="M72 52h20" stroke="#8b5a2b" stroke-width="4" stroke-linecap="round"/><path d="M73 52v8M78 52v8M83 52v8M88 52v8M92 52v8" stroke="#8b5a2b" stroke-width="2.4" stroke-linecap="round"/>' +
-            '<path d="M14 160h14l-2 16h-10z" fill="#c2703a"/><path d="M21 160q-9-6-8-18 8 2 8 12 0-12 9-16 2 12-9 22z" fill="#3aa86b"/></g>',
-    // Flytt: kartong i famnen
-    move: '<g><rect x="22" y="86" width="56" height="42" rx="4" fill="#d9a96c"/><rect x="22" y="86" width="56" height="10" rx="3" fill="#c2924f"/><rect x="45" y="86" width="10" height="42" fill="#e9c08a" opacity=".85"/><path d="M30 112h14" stroke="#b07a3a" stroke-width="2.4" stroke-linecap="round"/></g>',
-    // Läxhjälp: bok och ryggsäck
-    study: '<g><rect x="60" y="102" width="32" height="24" rx="3" fill="#7c5cc4" transform="rotate(-10 76 114)"/><path d="M62 108l28-5M62 113l28-5" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/>' +
-           '<path d="M34 66v38M66 66v38" stroke="#e8630a" stroke-width="4" stroke-linecap="round" opacity=".9"/></g>'
-  };
-  var HAIR = {
-    short: function (c) { return '<path d="M30 38q0-20 20-20t20 20q-6-9-20-9t-20 9z" fill="' + c + '"/>'; },
-    long: function (c) { return '<path d="M28 44q-2-26 22-26t22 26v20q-4-6-6-20-8-4-16-4t-16 4q-2 14-6 20z" fill="' + c + '"/>'; },
-    bun: function (c) { return '<circle cx="50" cy="15" r="9" fill="' + c + '"/><path d="M30 38q0-18 20-18t20 18q-6-8-20-8t-20 8z" fill="' + c + '"/>'; },
-    cap: function (c) { return '<path d="M29 36q1-19 21-19t21 19z" fill="' + c + '"/><path d="M60 33h22q-2 6-12 6z" fill="' + c + '"/>'; }
-  };
-  var FIGS = [
-    { shirt: '#e8630a', pants: '#2b3a5c', skin: '#f2c7a5', hair: 'bun', hc: '#3b2a20', prop: 'clean' },
-    { shirt: '#2f9e6e', pants: '#3d4a3a', skin: '#c98d62', hair: 'cap', hc: '#1f6b4a', prop: 'garden' },
-    { shirt: '#243b6b', pants: '#4a4f5c', skin: '#8d5a3b', hair: 'short', hc: '#1f1f1f', prop: 'move' },
-    { shirt: '#0e9aa7', pants: '#2b3a5c', skin: '#f5d5b8', hair: 'long', hc: '#b5651d', prop: 'study' }
-  ];
+  // ---- 3D-tecknade (lera) figurer i helkropp, ritade som SVG (viewBox 0 0 120 230) ----
+  function shade(h, a) { var n = parseInt(h.slice(1), 16); function f(c) { return Math.max(0, Math.min(255, Math.round(a < 0 ? c * (1 + a) : c + (255 - c) * a))); } return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(f).map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }
+  function kit() {
+    var used = {};
+    return {
+      g: function (c) { used[c] = 1; return 'url(#jx' + c.slice(1) + ')'; },
+      defs: function () { return '<defs>' + Object.keys(used).map(function (c) { return '<radialGradient id="jx' + c.slice(1) + '" cx=".34" cy=".26" r=".9"><stop offset="0" stop-color="' + shade(c, .4) + '"/><stop offset=".55" stop-color="' + c + '"/><stop offset="1" stop-color="' + shade(c, -.3) + '"/></radialGradient>'; }).join('') + '</defs>'; }
+    };
+  }
+  var WHO = { old: { skin: '#E9BC98', hair: '#E4E6EC' }, girl: { skin: '#F6D0B0', hair: '#8A4B2A' }, boy: { skin: '#C98D62', hair: '#2B2118' } };
 
+  function prop(k, p, o) {
+    var g = k.g;
+    switch (p) {
+      case 'can': return '<path d="M84 138l-17-12 4-4 17 10z" fill="' + g('#3E8BE0') + '"/><rect x="82" y="130" width="26" height="22" rx="6" fill="' + g('#3E8BE0') + '"/><path d="M86 130q10-16 20 0" fill="none" stroke="#2b5c99" stroke-width="3"/><circle cx="62" cy="128" r="2" fill="#9FD3F5"/><circle cx="58" cy="136" r="2" fill="#9FD3F5"/><circle cx="64" cy="140" r="2" fill="#9FD3F5"/>';
+      case 'rake': return '<rect x="97" y="98" width="4" height="116" rx="2" fill="#8B5A2B"/><rect x="86" y="198" width="26" height="6" rx="3" fill="' + g('#9A7650') + '"/><path d="M89 204v8M95 204v8M101 204v8M107 204v8" stroke="#8B5A2B" stroke-width="3" stroke-linecap="round"/><path d="M20 206q8-14 14 0z" fill="' + g('#E9A23B') + '"/><path d="M104 214q6-10 12 0z" fill="' + g('#D2691E') + '"/>';
+      case 'shovel': return '<rect x="97" y="94" width="5" height="108" rx="2.5" fill="#9A7650"/><path d="M84 198h30l-4 20h-22z" fill="' + g('#58A6EA') + '"/><circle cx="26" cy="212" r="9" fill="' + g('#FFFFFF') + '"/><circle cx="36" cy="214" r="7" fill="' + g('#FFFFFF') + '"/>';
+      case 'spray': return '<path d="M84 186h26l-4 28h-18z" fill="' + g('#58B7E8') + '"/><path d="M88 186q9-14 18 0" fill="none" stroke="#3b4252" stroke-width="3"/><rect x="84" y="124" width="14" height="26" rx="5" fill="' + g('#E0569B') + '"/><rect x="88" y="116" width="8" height="10" rx="3" fill="' + g('#F5F5F8') + '"/><circle cx="26" cy="196" r="4" fill="#fff" opacity=".9"/><circle cx="20" cy="206" r="3" fill="#fff" opacity=".9"/>';
+      case 'bag': return '<path d="M84 142h26l-3 38h-20z" fill="' + g('#F5A524') + '"/><path d="M89 142q8-14 16 0" fill="none" stroke="#B26B00" stroke-width="3"/><path d="M96 142c-8-2-12-12-8-18 8 2 12 8 8 18z" fill="' + g('#4FB06D') + '"/><circle cx="104" cy="138" r="5" fill="' + g('#E2564C') + '"/>';
+      case 'box': return '<rect x="32" y="112" width="56" height="44" rx="5" fill="' + g('#D9A25E') + '"/><rect x="32" y="112" width="56" height="11" rx="4" fill="' + g('#C2924F') + '"/><rect x="54" y="112" width="12" height="44" fill="#EBC995" opacity=".9"/>';
+      case 'laptop': return '<path d="M38 128l5-36h34l5 36z" fill="' + g('#2F3A55') + '"/><path d="M45 124l4-28h22l4 28z" fill="' + g('#58B7E8') + '"/><rect x="32" y="128" width="56" height="9" rx="4" fill="' + g('#B7BECE') + '"/>';
+      case 'dog': return '<ellipse cx="100" cy="204" rx="17" ry="11" fill="' + g('#C99A63') + '"/><circle cx="116" cy="192" r="10" fill="' + g('#D9AD78') + '"/><ellipse cx="124" cy="186" rx="4" ry="8" fill="' + g('#8A5A33') + '" transform="rotate(25 124 186)"/><circle cx="119" cy="191" r="1.6" fill="#222"/><circle cx="123" cy="195" r="2" fill="#222"/><rect x="88" y="208" width="6" height="12" rx="3" fill="' + g('#C99A63') + '"/><rect x="104" y="208" width="6" height="12" rx="3" fill="' + g('#C99A63') + '"/><path d="M84 198q-10-10-4-18" fill="none" stroke="#C99A63" stroke-width="5" stroke-linecap="round"/>';
+      case 'calendar': return '<rect x="36" y="110" width="48" height="44" rx="6" fill="#fff"/><rect x="36" y="110" width="48" height="13" rx="6" fill="' + g('#E8630A') + '"/><path d="M46 132h6M58 132h6M70 132h6M46 142h6M58 142h6M70 142h6" stroke="#9aa3b5" stroke-width="3" stroke-linecap="round"/><circle cx="58" cy="142" r="5" fill="none" stroke="#E8630A" stroke-width="2"/>';
+      case 'coins': return '<ellipse cx="60" cy="150" rx="17" ry="6" fill="' + g('#F2B632') + '"/><ellipse cx="60" cy="143" rx="17" ry="6" fill="' + g('#F7C84F') + '"/><ellipse cx="60" cy="136" rx="17" ry="6" fill="' + g('#F2B632') + '"/><ellipse cx="60" cy="129" rx="17" ry="6" fill="' + g('#F7C84F') + '"/><text x="60" y="132" font-size="9" font-weight="700" text-anchor="middle" fill="#9a6a00">kr</text>';
+      case 'cog': return '<path fill-rule="evenodd" d="' + gear(98, 124, 16, 11, 8, 4.5) + '" fill="' + g('#8E9BB5') + '"/><rect x="63" y="124" width="26" height="6" rx="3" fill="' + g('#B7BECE') + '" transform="rotate(-30 76 127)"/>';
+      case 'clip': return '<rect x="36" y="108" width="46" height="52" rx="6" fill="' + g('#9A7650') + '"/><rect x="41" y="115" width="36" height="41" rx="3" fill="#fff"/><path d="M46 124h26M46 133h26M46 142h18" stroke="#9aa3b5" stroke-width="3" stroke-linecap="round"/><rect x="50" y="104" width="18" height="8" rx="3" fill="' + g('#58606f') + '"/>';
+      case 'pack': return '<rect x="22" y="90" width="22" height="46" rx="9" fill="' + g('#E8630A') + '"/><rect x="26" y="112" width="14" height="14" rx="4" fill="' + g('#F5A15B') + '"/>';
+      case 'lens': return '<circle cx="98" cy="122" r="12" fill="#CFE9FB" fill-opacity=".55" stroke="' + shade('#58606f', 0) + '" stroke-width="4"/><path d="M107 131l11 11" stroke="#58606f" stroke-width="5" stroke-linecap="round"/>';
+      case 'card': return '<rect x="36" y="116" width="48" height="32" rx="5" fill="' + g('#FFFFFF') + '"/><circle cx="50" cy="130" r="7" fill="' + g('#E9BC98') + '"/><path d="M62 126h16M62 133h12" stroke="#9aa3b5" stroke-width="3" stroke-linecap="round"/><circle cx="76" cy="142" r="5" fill="' + g('#2f9e6e') + '"/>';
+      case 'bell': return '<path d="M44 150q0-28 16-28t16 28z" fill="' + g('#F2B632') + '"/><rect x="40" y="148" width="40" height="6" rx="3" fill="' + g('#F7C84F') + '"/><circle cx="60" cy="158" r="4" fill="' + g('#D99A12') + '"/>';
+      case 'shield': return '<path d="M60 108l24 8v18q0 16-24 26-24-10-24-26v-18z" fill="' + g('#2f9e6e') + '"/><path d="M50 134l8 8 14-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+      case 'hand': return '';
+    }
+    return '';
+  }
+
+  function hat(k, h) {
+    var g = k.g;
+    if (h === 'straw') return '<ellipse cx="60" cy="38" rx="36" ry="7.5" fill="' + g('#E9C46A') + '"/><path d="M40 38c0-20 40-20 40 0z" fill="' + g('#E9C46A') + '"/><path d="M41 36h38" stroke="#C0392B" stroke-width="4"/>';
+    if (h === 'beanie') return '<path d="M36 44c0-26 48-26 48 0z" fill="' + g('#F5821F') + '"/><rect x="36" y="40" width="48" height="8" rx="4" fill="' + g('#F8A75A') + '"/><circle cx="60" cy="22" r="6" fill="' + g('#FFFFFF') + '"/>';
+    if (h === 'cap') return '<path d="M36 44c0-24 48-24 48 0z" fill="' + g('#2E3A59') + '"/><path d="M62 42h30c0 6-12 9-30 7z" fill="' + g('#243050') + '"/>';
+    if (h === 'flat') return '<path d="M34 42q0-22 26-22t26 22z" fill="' + g('#7A6A58') + '"/><path d="M56 40h36q0 6-18 6z" fill="' + g('#6A5B4B') + '"/>';
+    if (h === 'band') return '<path d="M36 46c-2-24 50-24 48 0-9-9-39-9-48 0z" fill="' + g('#E0569B') + '"/>';
+    return '';
+  }
+
+  // en figur; o = {who,outfit,pants,hat,prop,pose,scarf}
+  function char(k, o) {
+    var g = k.g, w = WHO[o.who], P = o.pants, S = o.outfit, pose = o.pose || 'wave', old = o.who === 'old';
+    var s = '<ellipse cx="60" cy="222" rx="38" ry="6" fill="rgba(0,0,0,.16)"/>';
+    if (o.prop === 'pack') s += prop(k, 'pack', o);
+    if (o.prop === 'dog' || o.prop === 'rake' || o.prop === 'shovel' || o.prop === 'spray') s += '';
+    s += '<rect x="42" y="128" width="16" height="82" rx="8" fill="' + g(P) + '"/><rect x="62" y="128" width="16" height="82" rx="8" fill="' + g(P) + '"/>';
+    s += '<ellipse cx="48" cy="212" rx="13" ry="7" fill="' + g('#3A3F4D') + '"/><ellipse cx="72" cy="212" rx="13" ry="7" fill="' + g('#3A3F4D') + '"/>';
+    s += '<path d="M30 142c0-36 12-62 30-62s30 26 30 62z" fill="' + g(S) + '"/>';
+    if (old) s += '<path d="M60 86v54" stroke="' + shade(S, -.35) + '" stroke-width="2"/><circle cx="64" cy="104" r="2" fill="' + shade(S, -.5) + '"/><circle cx="64" cy="118" r="2" fill="' + shade(S, -.5) + '"/><circle cx="64" cy="132" r="2" fill="' + shade(S, -.5) + '"/>';
+    else s += '<path d="M38 100c4-8 10-12 16-13" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>';
+    var handL, handR;
+    if (pose === 'hold') {
+      s += '<ellipse cx="38" cy="118" rx="8" ry="25" fill="' + g(S) + '" transform="rotate(-18 38 118)"/><ellipse cx="82" cy="118" rx="8" ry="25" fill="' + g(S) + '" transform="rotate(18 82 118)"/>';
+      handL = [47, 140]; handR = [73, 140];
+    } else if (pose === 'side') {
+      s += '<ellipse cx="29" cy="118" rx="8" ry="26" fill="' + g(S) + '" transform="rotate(8 29 118)"/><ellipse cx="91" cy="118" rx="8" ry="26" fill="' + g(S) + '" transform="rotate(-8 91 118)"/>';
+      handL = [25, 143]; handR = [94, 143];
+    } else {
+      s += '<ellipse cx="29" cy="118" rx="8" ry="26" fill="' + g(S) + '" transform="rotate(8 29 118)"/><ellipse cx="96" cy="98" rx="8" ry="26" fill="' + g(S) + '" transform="rotate(30 96 98)"/>';
+      handL = [25, 143]; handR = [109, 74];
+    }
+    if (o.prop && o.prop !== 'pack') s += prop(k, o.prop, o);
+    s += '<circle cx="' + handL[0] + '" cy="' + handL[1] + '" r="6.5" fill="' + g(w.skin) + '"/><circle cx="' + handR[0] + '" cy="' + handR[1] + '" r="6.5" fill="' + g(w.skin) + '"/>';
+    if (o.scarf) s += '<ellipse cx="60" cy="84" rx="19" ry="7" fill="' + g(o.scarf) + '"/><rect x="66" y="84" width="9" height="22" rx="4" fill="' + g(o.scarf) + '"/>';
+    s += '<rect x="53" y="72" width="14" height="14" rx="5" fill="' + g(w.skin) + '"/>';
+    s += '<circle cx="35" cy="58" r="5.5" fill="' + g(w.skin) + '"/><circle cx="85" cy="58" r="5.5" fill="' + g(w.skin) + '"/>';
+    s += '<circle cx="60" cy="56" r="25" fill="' + g(w.skin) + '"/>';
+    if (old) {
+      s += '<ellipse cx="38" cy="52" rx="6" ry="11" fill="' + g(w.hair) + '"/><ellipse cx="82" cy="52" rx="6" ry="11" fill="' + g(w.hair) + '"/><path d="M42 40q18-10 36 0" fill="none" stroke="' + shade(w.hair, -.1) + '" stroke-width="3" stroke-linecap="round"/>';
+    } else if (o.who === 'girl') {
+      s += '<path d="M34 58c-5-32 52-36 52 0-7-13-15-19-26-19s-19 6-26 19z" fill="' + g(w.hair) + '"/><ellipse cx="92" cy="72" rx="7" ry="17" fill="' + g(w.hair) + '" transform="rotate(-18 92 72)"/><circle cx="87" cy="55" r="3.4" fill="#E2564C"/>';
+    } else {
+      s += '<path d="M34 56c-4-30 52-32 52 0-8-10-16-14-26-14s-18 4-26 14z" fill="' + g(w.hair) + '"/>';
+    }
+    s += '<circle cx="51" cy="58" r="2.8" fill="#2b2118"/><circle cx="69" cy="58" r="2.8" fill="#2b2118"/><circle cx="52" cy="57" r="1" fill="#fff"/><circle cx="70" cy="57" r="1" fill="#fff"/>';
+    s += '<path d="M52 68c4 5 12 5 16 0" fill="none" stroke="#2b2118" stroke-width="2.2" stroke-linecap="round"/><circle cx="43" cy="66" r="3.6" fill="#F08A7A" opacity=".45"/><circle cx="77" cy="66" r="3.6" fill="#F08A7A" opacity=".45"/>';
+    if (old) s += '<path d="M50 66c5-5 15-5 20 0-5 3-7-1-10-1s-5 4-10 1z" fill="' + g('#EEF0F5') + '"/><circle cx="51" cy="58" r="8" fill="none" stroke="#58606f" stroke-width="2.2"/><circle cx="69" cy="58" r="8" fill="none" stroke="#58606f" stroke-width="2.2"/><path d="M59 58h2" stroke="#58606f" stroke-width="2.2"/>';
+    s += hat(k, o.hat);
+    return s;
+  }
+
+  // ---- Roller: vilken figur, vilken sak och en hälsning för varje del av appen ----
+  var ROLES = {
+    start: { m: { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'wave' }, t: 'Hej! Vad vill du göra?' },
+    kund: { m: { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'wave' }, t: 'Hej! Vad behöver du hjälp med?' },
+    joxare: { m: { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'wave', prop: 'pack' }, t: 'Redo att hjälpa till?' },
+    'kund-workers': { m: { who: 'old', outfit: '#8E6CE0', pants: '#4A4F5C', pose: 'side', prop: 'lens' }, t: 'Vem passar dig bäst?' },
+    'kund-new': { m: { who: 'girl', outfit: '#3E7BE0', pants: '#2B3A5C', pose: 'hold', prop: 'clip' }, t: 'Berätta vad som ska göras.' },
+    'kund-schema': { m: { who: 'girl', outfit: '#34B3A0', pants: '#2B3A5C', pose: 'hold', prop: 'calendar' }, t: 'Här ser du dina bokningar.' },
+    'kund-settings': { m: { who: 'old', outfit: '#5A6B8C', pants: '#3D4350', hat: 'flat', pose: 'side', prop: 'cog' }, t: 'Ställ in det som passar dig.' },
+    'joxare-schema': { m: { who: 'girl', outfit: '#34B3A0', pants: '#2B3A5C', pose: 'hold', prop: 'calendar' }, t: 'Dina kommande jobb.' },
+    'joxare-wallet': { m: { who: 'old', outfit: '#C9732F', pants: '#4A4F5C', pose: 'hold', prop: 'coins' }, t: 'Dina intjänade pengar.' },
+    'joxare-profile': { m: { who: 'girl', outfit: '#8E6CE0', pants: '#2B3A5C', pose: 'hold', prop: 'card' }, t: 'Så ser kunderna dig.' },
+    'joxare-settings': { m: { who: 'old', outfit: '#5A6B8C', pants: '#3D4350', hat: 'flat', pose: 'side', prop: 'cog' }, t: 'Ställ in det som passar dig.' },
+    admin: { m: { who: 'old', outfit: '#2F9E6E', pants: '#3D4350', pose: 'hold', prop: 'shield' }, t: 'Allt under kontroll.' },
+    tradgard: { m: { who: 'old', outfit: '#4FB06D', pants: '#5B4A3A', hat: 'straw', pose: 'side', prop: 'can' }, t: 'Trädgården blir fin!' },
+    sno: { m: { who: 'girl', outfit: '#3E8BE0', pants: '#2B3A5C', hat: 'beanie', pose: 'side', prop: 'shovel', scarf: '#E2564C' }, t: 'Vi skottar fram!' },
+    stad: { m: { who: 'girl', outfit: '#E0569B', pants: '#2B3A5C', hat: 'band', pose: 'side', prop: 'spray' }, t: 'Skinande rent!' },
+    arenden: { m: { who: 'old', outfit: '#8E6CE0', pants: '#4A4F5C', hat: 'flat', pose: 'side', prop: 'bag' }, t: 'Vi handlar åt dig.' },
+    bara: { m: { who: 'boy', outfit: '#E2564C', pants: '#2E3A59', hat: 'cap', pose: 'hold', prop: 'box' }, t: 'Tunga lyft? Vi tar det!' },
+    teknik: { m: { who: 'girl', outfit: '#34B3A0', pants: '#2B3A5C', pose: 'hold', prop: 'laptop' }, t: 'Tekniken ska vara enkel.' },
+    djur: { m: { who: 'old', outfit: '#F0B429', pants: '#5B4A3A', hat: 'flat', pose: 'side', prop: 'dog' }, t: 'Vovve väntar på promenad!' },
+    annat: { m: { who: 'girl', outfit: '#5A6B8C', pants: '#2B3A5C', pose: 'hold', prop: 'clip' }, t: 'Berätta, så fixar vi det.' }
+  };
+  ROLES.login = ROLES.kund;
+  var HELP = {
+    old: { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'wave' },
+    girl: { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'wave' }
+  };
+
+  function pair(key) {
+    var r = ROLES[key] || ROLES.kund, k = kit();
+    var m = r.m, h = HELP[m.who === 'old' ? 'girl' : 'old'];
+    var svg = '<svg class="jx-pair" viewBox="0 0 250 232" aria-hidden="true" focusable="false">DEFS' +
+      '<g transform="translate(118 8) scale(.96)">' + char(k, h) + '</g>' +
+      '<g transform="translate(6 0)">' + char(k, m) + '</g></svg>';
+    return { svg: svg.replace('DEFS', k.defs()), t: r.t };
+  }
+
+  // Fast bakgrund för en sida: figurerna står längst ned bakom innehållet.
+  function bg(key, nonav) {
+    var p = pair(key);
+    return '<div class="jx-bg' + (nonav ? ' nonav' : '') + '" aria-hidden="true"><div class="jx-say">' + p.t + '</div>' + p.svg + '</div>';
+  }
   function figure(i, cls) {
-    var f = FIGS[i % FIGS.length];
-    return '<svg class="jx-fig ' + (cls || '') + '" viewBox="0 0 100 190" aria-hidden="true" focusable="false">' +
-      '<ellipse cx="50" cy="184" rx="28" ry="5" fill="rgba(0,0,0,.14)"/>' +
-      '<rect x="37" y="112" width="11" height="64" rx="5" fill="' + f.pants + '"/><rect x="52" y="112" width="11" height="64" rx="5" fill="' + f.pants + '"/>' +
-      '<ellipse cx="42" cy="178" rx="9" ry="5" fill="#2a2f3a"/><ellipse cx="58" cy="178" rx="9" ry="5" fill="#2a2f3a"/>' +
-      '<path d="M32 70q-12 18-8 38" fill="none" stroke="' + f.shirt + '" stroke-width="10" stroke-linecap="round"/>' +
-      '<path d="M68 70q12 18 8 38" fill="none" stroke="' + f.shirt + '" stroke-width="10" stroke-linecap="round"/>' +
-      '<circle cx="25" cy="111" r="5.5" fill="' + f.skin + '"/><circle cx="75" cy="111" r="5.5" fill="' + f.skin + '"/>' +
-      '<rect x="30" y="62" width="40" height="58" rx="15" fill="' + f.shirt + '"/>' +
-      '<rect x="44" y="52" width="12" height="12" rx="4" fill="' + f.skin + '"/>' +
-      '<circle cx="50" cy="38" r="20" fill="' + f.skin + '"/>' +
-      HAIR[f.hair](f.hc) +
-      '<circle cx="43" cy="40" r="2.2" fill="#2a2f3a"/><circle cx="57" cy="40" r="2.2" fill="#2a2f3a"/>' +
-      '<path d="M44 48q6 5 12 0" fill="none" stroke="#2a2f3a" stroke-width="2" stroke-linecap="round"/>' +
-      '<circle cx="39" cy="46" r="3" fill="#f08a6a" opacity=".35"/><circle cx="61" cy="46" r="3" fill="#f08a6a" opacity=".35"/>' +
-      PROPS[f.prop] + '</svg>';
+    var k = kit(), o = ROLES[['kund', 'tradgard', 'bara', 'teknik'][i % 4]].m;
+    var inner = char(k, o);
+    return '<svg class="jx-fig ' + (cls || '') + '" viewBox="0 0 120 230" aria-hidden="true" focusable="false">' + k.defs() + inner + '</svg>';
   }
-
-  // Bakgrundsscen: fyra figurer som står på en mjuk kulle, fast längst ned och bakom innehållet.
-  function scene() {
-    var h = '<div class="jx-scene" aria-hidden="true"><div class="jx-hill"></div><div class="jx-row">';
-    for (var i = 0; i < 4; i++) h += '<span class="jx-slot" style="--d:' + (i * 0.35) + 's">' + figure(i) + '</span>';
-    return h + '</div></div>';
-  }
+  function scene() { return bg('login', true); }
 
   // ---- Kugghjul ---------------------------------------------------------------
   function gear(cx, cy, ro, ri, n, hub) {
@@ -72,6 +156,7 @@
   }
 
   // ---- Laddningsskärm: kugghjul, rullband med jobb och en figur som tar emot ----
+  function ldChar() { var k = kit(), o = { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'wave' }, c = char(k, o); return '<svg class="ld-fig" x="228" y="6" width="84" height="160" viewBox="0 0 120 230">' + k.defs() + c + '</svg>'; }
   function loading(msg) {
     var items =
       '<g class="ld-item" style="animation-delay:0s"><rect x="0" y="-14" width="18" height="14" rx="2" fill="#d9a96c"/><rect x="7" y="-14" width="4" height="14" fill="#e9c08a"/></g>' +
@@ -85,7 +170,7 @@
         '<line class="ld-belt" x1="22" y1="175" x2="216" y2="175" stroke="#8b94a8" stroke-width="3" stroke-dasharray="8 10" stroke-linecap="round"/>' +
         '<circle class="ld-w" cx="19" cy="175" r="5" fill="none" stroke="#c4cada" stroke-width="2" stroke-dasharray="4 4"/><circle class="ld-w" cx="219" cy="175" r="5" fill="none" stroke="#c4cada" stroke-width="2" stroke-dasharray="4 4"/>' +
         '<g transform="translate(22 168)">' + items + '</g>' +
-        '<g transform="translate(236 18) scale(.78)">' + figure(0, 'ld-fig').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</g>' +
+        ldChar() +
       '</svg>';
     var words = msg ? '<p class="ld-msg">' + msg + '</p>' :
       '<div class="ld-msgs" aria-live="polite"><span>Ställer i ordning Joxat…</span><span>Hämtar jobb i Växjö…</span><span>Nästan klart…</span></div>';
@@ -94,6 +179,7 @@
 
   window.jxFigure = figure;
   window.jxScene = scene;
+  window.jxBg = bg;
   window.jxLoading = loading;
 
   // Första bilden: ersätt texten i index.html direkt.

@@ -320,12 +320,12 @@ function noDbMsg() { if (HOSTED) return 'Kunde inte ansluta till Joxats server. 
 // Joxat logo: the j that "rycker in" (orange app icon)
 const LOGO_SVG = '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="jxg" cx="30%" cy="18%" r="95%"><stop offset="0" stop-color="#FFC27A"/><stop offset=".45" stop-color="#F5821F"/><stop offset="1" stop-color="#B9460C"/></radialGradient><linearGradient id="jxs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="120" height="120" rx="28" fill="url(#jxg)"/><path d="M12 30 Q12 9 33 9 H87 Q108 9 108 30 V46 Q60 30 12 50 Z" fill="url(#jxs)" opacity=".5"/><g transform="translate(6 0) skewX(-8)"><path d="M26 56 H40 M20 68 H35" stroke="#fff" stroke-opacity=".7" stroke-width="6" stroke-linecap="round"/><circle cx="68" cy="30" r="9.5" fill="#fff"/><path d="M66 48 V78 Q66 94 50 94 Q42 94 37 89" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
 const logo = (cls = '') => `<span class="jxlogo ${cls}">${LOGO_SVG}</span>`;
-function shell(app, body, active) {
+function shell(app, body, active, key) {
   const tabs = app === 'kund'
     ? [['kund', 'Tjänster', I.grid], ['kund-workers', 'Joxare', I.people], ['kund-new', '', I.plus, 1], ['kund-schema', 'Schema', I.cal], ['kund-settings', 'Inställn.', I.cog]]
     : [['joxare', 'Radar', I.radar], ['joxare-schema', 'Schema', I.cal], ['joxare-wallet', 'Plånbok', I.wallet], ['joxare-profile', 'Profil', I.user], ['joxare-settings', 'Inställn.', I.cog]];
   const n = unread(app);
-  return `<div class="shell">
+  return `<div class="shell jx-has-bg">${window.jxBg ? jxBg(key || active) : ''}
   <header class="topbar"><a class="brand" href="#" style="text-decoration:none">${logo()}Joxat <small>${app === 'kund' ? 'Kund' : 'Joxare'}</small></a>
   <button class="iconbtn" data-act="ov" data-type="notifs" aria-label="Notiser${n ? ', ' + n + ' olästa' : ''}">${I.bell}${n ? `<span class="badge">${n}</span>` : ''}</button></header>
   <main class="page">${body}</main>
@@ -336,7 +336,7 @@ function shell(app, body, active) {
 
 /* ---------- startsida: minimalistisk, två val ---------- */
 function startPage() {
-  return `<main class="start"><div class="start-in">
+  return `${window.jxBg ? jxBg('start', true) : ''}<main class="start"><div class="start-in">
    <div class="start-brand">${logo('lg')}<span>Joxat</span></div>
    <h1>Vad vill du göra?</h1>
    <div class="start-choices">
@@ -424,7 +424,7 @@ function loginView(app, prof) {
     <div class="newacc"><span>👋 Är du ny?</span><button class="btn" data-act="authmode" data-app="${app}" data-v="register">Skapa konto</button></div>`;
   const heading = mode === 'register' ? (k ? 'Skapa kundkonto' : 'Skapa joxarkonto') : (k ? 'Kund – logga in' : 'Joxare – logga in');
   return `<div class="shell jx-login"><header class="topbar"><span class="brand">${logo()}Joxat <small>${k ? 'Kund' : 'Joxare'}</small></span></header>
-  ${window.jxScene ? jxScene() : ''}<main class="page stack"><h1>${heading}</h1>
+  ${window.jxBg ? jxBg(k ? 'kund' : 'joxare', true) : ''}<main class="page stack"><h1>${heading}</h1>
   ${HOSTED ? `<p class="mute">Du är inloggad. Fyll i uppgifterna nedan för att börja använda Joxat som ${k ? 'kund' : 'joxare'}.</p>` : ''}${body}
   <p class="switchline">${k ? 'Student och vill jobba extra? <a href="#joxare">Bli joxare</a>' : 'Söker du hjälp hemma? <a href="#kund">Gå till kundsidan</a>'}</p>
   <p class="mute small">${HOSTED ? 'Kund- och joxarprofilen hör till samma Joxat-konto.' : 'Kund- och joxarkonto registreras och loggas in var för sig, även med samma e-post. Kontot är kopplat till ditt claude.ai-konto.'}</p></main></div>`;
@@ -454,7 +454,7 @@ const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 function kundView(r) {
   if (r === 'kund-workers') return shell('kund', kWorkers(), r);
   if (r === 'kund-new') return shell('kund', kNew(), r);
-  if (r.startsWith('kund-svc/')) return shell('kund', kSvc(decodeURIComponent(r.slice(9))), 'kund');
+  if (r.startsWith('kund-svc/')) { const cid = decodeURIComponent(r.slice(9)); return shell('kund', kSvc(cid), 'kund', cid); }
   if (r === 'kund-bookings' || r === 'kund-schema') return shell('kund', kSchema(), 'kund-schema');
   if (r === 'kund-settings') return shell('kund', kSettings(), r);
   return shell('kund', kHome(), 'kund');
@@ -1163,7 +1163,7 @@ function chatMsgs(lid) { const m = S.msgs[lid]; if (!m) return '<p class="mute s
    ===================================================================== */
 function adminView() {
   const head = `<div class="row between"><h1>Admin</h1><a class="btn sm" href="#">Till appen</a></div>`;
-  if (!S.admin) return `<div class="adm"><main class="admframe stack">${head}<div class="note bad">Du har inte administratörsbehörighet. Admin är de som har rollen Editor eller Ägare på den här sidan – rollen kan inte tilldelas inifrån appen.</div></main></div>`;
+  if (!S.admin) return `<div class="adm">${window.jxBg ? jxBg('admin', true) : ''}<main class="admframe stack">${head}<div class="note bad">Du har inte administratörsbehörighet. Admin är de som har rollen Editor eller Ägare på den här sidan – rollen kan inte tilldelas inifrån appen.</div></main></div>`;
   const t = S.ui.adminTab;
   const tabs = [['home', 'Översikt'], ['verif', 'Verifieringar'], ['support', 'Support'], ['complaint', 'Klagomål'], ['users', 'Användare'], ['bookings', 'Bokningar'], ['pay', 'Betalningar'], ['cfg', 'Inställningar']];
   let body = '';
@@ -1216,7 +1216,7 @@ const AI = {
 };
 function admShell(t, tabs, content) {
   const badge = { verif: Object.keys(S.d.workers).filter(id => !(S.d.verifications[id] || {}).idVerified).length, pay: admPending().length };
-  return `<div class="adm"><nav class="admrail" aria-label="Admin"><a class="admlogo" href="#admin" aria-label="Joxat admin">${LOGO_SVG}</a>${tabs.map(([v, l]) => `<button class="admico" data-act="atab" data-v="${v}" aria-pressed="${t === v}" aria-label="${l}" title="${l}">${AI[v]}${badge[v] ? `<span class="admdot" aria-hidden="true"></span>` : ''}<span class="admtip">${l}</span></button>`).join('')}${(() => { const dk = mode('admin') === 'dark'; const l = dk ? 'Ljust läge' : 'Mörkt läge'; return `<button class="admico mode" data-act="amode" aria-label="${l}" title="${l}">${dk ? AI.sun : AI.moon}<span class="admtip">${l}</span></button>`; })()}<a class="admico exit" href="#" aria-label="Till appen" title="Till appen">${AI.exit}<span class="admtip">Till startsidan</span></a></nav>
+  return `<div class="adm">${window.jxBg ? jxBg('admin', true) : ''}<nav class="admrail" aria-label="Admin"><a class="admlogo" href="#admin" aria-label="Joxat admin">${LOGO_SVG}</a>${tabs.map(([v, l]) => `<button class="admico" data-act="atab" data-v="${v}" aria-pressed="${t === v}" aria-label="${l}" title="${l}">${AI[v]}${badge[v] ? `<span class="admdot" aria-hidden="true"></span>` : ''}<span class="admtip">${l}</span></button>`).join('')}${(() => { const dk = mode('admin') === 'dark'; const l = dk ? 'Ljust läge' : 'Mörkt läge'; return `<button class="admico mode" data-act="amode" aria-label="${l}" title="${l}">${dk ? AI.sun : AI.moon}<span class="admtip">${l}</span></button>`; })()}<a class="admico exit" href="#" aria-label="Till appen" title="Till appen">${AI.exit}<span class="admtip">Till startsidan</span></a></nav>
    <main class="admframe">${content}</main></div>`;
 }
 const admPending = () => S.listings.filter(x => x.pay && !S.d.paid[x.id] && x.status !== 'cancelled');
