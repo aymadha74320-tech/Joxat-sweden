@@ -536,27 +536,31 @@ function kNew() {
   const c = catOf(n.cat);
   const cp = S.cpriv || {}; const addrs = cp.addresses || [];
   const needImg = !!S.assets;
+  const sub = Math.max(0, Math.min(4, +n.sub || 0)); const wz = i => `class="wz stack" data-wz="${i}"${sub === i ? '' : ' hidden'}`;
+  const wzbar = `<div class="wzbar" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<i class="${sub >= i ? 'on' : ''}"></i>`).join('')}</div>`;
+  const wzTitle = ['Vad ska göras?', 'Visa vad som ska göras', 'Var och när?', 'Hur lång tid och vad kostar det?', 'Granska och publicera'][sub];
+  const wznav = `<div class="wznav">${sub > 0 ? `<button type="button" class="btn" data-act="nlsub" data-d="-1">Tillbaka</button>` : '<span></span>'}${sub < 4 ? `<button type="button" class="btn pri big" data-act="nlsub" data-d="1">Nästa</button>` : ''}</div>${e && sub < 4 ? `<p class="err" role="alert">${esc(e)}</p>` : ''}`;
   return `<form class="stack" data-form="nl3" novalidate>${n.editId ? `<div class="row"><button type="button" class="btn sm" data-act="leditcancel">${I.back} Avbryt</button></div>` : `<div class="row"><button type="button" class="btn sm" data-act="nlstep" data-s="1">${I.back} Byt tjänst</button><button type="button" class="btn sm" data-act="newcat" data-cat="${c.id}">Byt jobb</button></div>`}
-  ${n.editId ? '<p class="pill" style="align-self:flex-start">✏️ Du redigerar en publicerad annons</p>' : ''}<h1>${c.em} ${esc(n.tpl || c.name)}</h1>${steps}
-  <label class="f"><span class="fq">Vad ska göras?</span><textarea class="i" name="desc" maxlength="800" required placeholder="Berätta kort vad joxaren ska göra, t.ex. ”Klippa gräsmattan på framsidan, gräsklippare finns i förrådet.”">${esc(n.desc || '')}</textarea></label>
+  ${n.editId ? '<p class="pill" style="align-self:flex-start">✏️ Du redigerar en publicerad annons</p>' : ''}<h1>${c.em} ${esc(n.tpl || c.name)}</h1>${wzbar}<h2 class="wzt">${wzTitle}</h2>
+  <div ${wz(0)}><label class="f"><span class="fq">Vad ska göras?</span><textarea class="i" name="desc" maxlength="800" required placeholder="Berätta kort vad joxaren ska göra, t.ex. ”Klippa gräsmattan på framsidan, gräsklippare finns i förrådet.”">${esc(n.desc || '')}</textarea></label>
   ${c.q && !n.other ? `<label class="f"><span class="fq">${esc(c.q)}</span> <span class="hint">Frivilligt</span><input class="i" name="follow" value="${esc(n.follow || '')}" maxlength="120"></label>` : ''}
-  <div class="f"><span class="fq">Bild på jobbet ${needImg ? '<span class="req">(krävs)</span>' : ''}</span><span class="hint">Ta en bild på det som ska göras, t.ex. gräsmattan eller möblerna. Undvik husnummer och personer i bilden.</span>
+  </div><div ${wz(1)}><div class="f"><span class="fq">Bild på jobbet ${needImg ? '<span class="req">(krävs)</span>' : ''}</span><span class="hint">Ta en bild på det som ska göras, t.ex. gräsmattan eller möblerna. Undvik husnummer och personer i bilden.</span>
    ${n.img ? `<div class="imgpick"><img src="${blob(n.img)}" alt="Bilden på jobbet"><button type="button" class="btn sm" data-act="nlimgdel">Byt bild</button></div>`
     : `<label class="drop${e && /bild/i.test(e) ? ' need' : ''}"><span class="em" aria-hidden="true">📷</span>Ta eller välj en bild<span class="mute small">JPG, PNG eller WebP · högst 10 MB</span><input type="file" accept="image/png,image/jpeg,image/webp" data-change="nlimg" hidden></label>`}</div>
-  <label class="f"><span class="fq">Var ska jobbet göras?</span> <span class="hint">Adressen. Joxaren ser den först när du har valt hen.</span><input class="i" name="address" list="addrs" autocomplete="street-address" placeholder="Gatan 1, 352 30 Växjö" value="${esc(n.address || cp.address || '')}" required><datalist id="addrs">${addrs.map(a => `<option value="${esc(a)}">`).join('')}</datalist></label>
+  </div><div ${wz(2)}><label class="f"><span class="fq">Var ska jobbet göras?</span> <span class="hint">Adressen. Joxaren ser den först när du har valt hen.</span><input class="i" name="address" list="addrs" autocomplete="street-address" placeholder="Gatan 1, 352 30 Växjö" value="${esc(n.address || cp.address || '')}" required><datalist id="addrs">${addrs.map(a => `<option value="${esc(a)}">`).join('')}</datalist></label>
   <fieldset class="stack" style="border:0;padding:0;margin:0"><legend class="fq" style="margin-bottom:6px">När ska jobbet göras?</legend>
    <div class="seg" role="group"><button type="button" data-act="nlwhen" data-v="now" aria-pressed="${n.when !== 'scheduled'}">Så snart som möjligt</button><button type="button" data-act="nlwhen" data-v="scheduled" aria-pressed="${n.when === 'scheduled'}">Välj dag och tid</button></div>
    ${n.when === 'scheduled' ? calPicker(n) : '<p class="mute small">Joxare som är online nu ser jobbet direkt och kan komma inom kort.</p>'}</fieldset>
-  <fieldset class="stack" style="border:0;padding:0;margin:0"><legend class="fq" style="margin-bottom:6px">Hur ska jobbet prissättas?</legend>
+  </div><div ${wz(3)}><fieldset class="stack" style="border:0;padding:0;margin:0"><legend class="fq" style="margin-bottom:6px">Hur ska jobbet prissättas?</legend>
    <div class="seg" role="group"><button type="button" data-act="nlbill" data-v="job" aria-pressed="${n.billing === 'job'}">Betala för verklig tid</button><button type="button" data-act="nlbill" data-v="time" aria-pressed="${n.billing !== 'job'}">Boka fast tid</button></div>
    <p class="mute small">${n.billing === 'job' ? 'Du gissar ungefär hur länge jobbet tar, men betalar för tiden joxaren faktiskt arbetar – minst 1 timme. Priset stiger medan jobbet pågår.' : 'Du bokar joxaren för en bestämd tid, till exempel en flytt. Du betalar för hela tiden och joxaren arbetar bara den tiden.'}</p></fieldset>
   <label class="f"><span class="fq">${n.billing === 'job' ? 'Hur lång tid tar jobbet ungefär?' : 'Hur lång tid vill du boka joxaren?'}</span> <span class="hint">I minuter, minst 60 (1 timme) och högst 480 (8 timmar). Första timmen kostar timpriset, därefter timpriset ÷ 60 för varje minut.</span><input class="i" type="number" name="dur" min="60" max="480" step="1" inputmode="numeric" value="${esc(n.dur || 60)}" required></label>
-  <p class="note small">📸 På plats tas alltid bilder före och efter jobbet. När joxaren har matat in din kod väljer du om ni båda tar bilder eller bara joxaren.</p>
+  </div><div ${wz(4)}><p class="note small">📸 På plats tas alltid bilder före och efter jobbet. När joxaren har matat in din kod väljer du om ni båda tar bilder eller bara joxaren.</p>
   ${e ? `<p class="err" role="alert">${esc(e)}</p>` : ''}
   ${n.editId ? `<button class="btn pri big" ${S.busy ? 'disabled' : ''}>Spara ändringar</button>
-  <button type="button" class="btn big" data-act="leditcancel">Avbryt</button></form>` : `<button class="btn pri big" ${S.busy ? 'disabled' : ''}>Publicera annonsen</button>
+  <button type="button" class="btn big" data-act="leditcancel">Avbryt</button></div>${wznav}</form>` : `<button class="btn pri big" ${S.busy ? 'disabled' : ''}>Publicera annonsen</button>
   <button type="button" class="btn big" data-act="draftsave" ${S.busy ? 'disabled' : ''}>📝 Spara som utkast</button>
-  <p class="mute small" style="text-align:center">Ett utkast syns bara för dig. Du hittar det under plusknappen.</p></form>`}`;
+  <p class="mute small" style="text-align:center">Ett utkast syns bara för dig. Du hittar det under plusknappen.</p></div>${wznav}</form>`}`;
 }
 // Utkast sparas i kundens privata dokument, så de finns kvar på alla enheter
 const DRAFT_KEYS = ['cat', 'tpl', 'other', 'desc', 'follow', 'address', 'instr', 'when', 'startAt', 'dur', 'billing', 'img'];
@@ -1419,6 +1423,9 @@ const act = {
   draftdel(d) { guard(async () => { const ds = { ...((S.cpriv || {}).drafts || {}) }; delete ds[d.id]; await cprivSet({ drafts: ds }); toast('Utkastet är borttaget'); }); },
   svcpick(d) { openOv({ type: 'svcdesc', id: d.cat, tpl: d.tpl, other: !!d.other }); },
   nlimgdel() { saveNl(); S.ui.nl.img = null; render(true); },
+  nlsub(d) { saveNl(); const n = S.ui.nl; const go = +d.d; const sub = Math.max(0, Math.min(4, +n.sub || 0));
+    if (go > 0) { const e = sub === 0 && !(n.desc || '').trim() ? 'Beskriv vad som ska göras.' : sub === 1 && S.assets && !n.img ? 'Lägg till en bild på jobbet.' : sub === 2 && !(n.address || '').trim() ? 'Ange adressen.' : sub === 3 && !(Math.round(+n.dur) >= 60 && Math.round(+n.dur) <= 480) ? 'Tiden måste vara mellan 60 och 480 minuter.' : ''; if (e) { S.ui.err.nl = e; return render(true); } }
+    S.ui.err.nl = null; n.sub = Math.max(0, Math.min(4, sub + go)); render(true); scrollTo(0, 0); },
   nlstep(d) { saveNl(); S.ui.nl.step = +d.s; S.ui.err.nl = null; render(true); },
   nlbill(d) { saveNl(); S.ui.nl.billing = d.v === 'job' ? 'job' : 'time'; render(true); },
   nlwhen(d) { saveNl(); S.ui.nl.when = d.v; if (d.v === 'scheduled' && !S.ui.nl.startAt) S.ui.nl.startAt = defaultStart(); render(true); },
