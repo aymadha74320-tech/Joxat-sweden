@@ -88,7 +88,7 @@ const FIG = {
   joxare: { sk: '#F2C29B', ou: '#F5821F', hat: ['cap', '#F5821F'], hair: '#3A2A20', prop: () => `${ball('#FFC93C', '<path d="M78 48l3.4 7 7.6 1-5.6 5.3 1.5 7.5-6.9-3.8-6.9 3.8 1.5-7.5-5.6-5.3 7.6-1z"/>')}`, c: ['#FFC93C'] },
 };
 function fig(kind, px = 48) {
-  if (window.jxOne) return jxOne(kind, Math.round(px * 1.7));
+  if (window.jxOne) return jxOne(kind, Math.round(px * 1.6));
   const f = FIG[kind] || FIG.annat; const cols = [f.sk, f.ou, f.hat[1], f.hair, ...(f.c || [])];
   const head = `<circle cx="42" cy="38" r="19" fill="url(#${gid(f.sk)})"/>`;
   const H = f.hat[0], hc = f.hat[1];
@@ -326,7 +326,7 @@ function shell(app, body, active, key) {
     ? [['kund', 'Tjänster', I.grid], ['kund-workers', 'Joxare', I.people], ['kund-new', '', I.plus, 1], ['kund-schema', 'Schema', I.cal], ['kund-settings', 'Inställn.', I.cog]]
     : [['joxare', 'Radar', I.radar], ['joxare-schema', 'Schema', I.cal], ['joxare-wallet', 'Plånbok', I.wallet], ['joxare-profile', 'Profil', I.user], ['joxare-settings', 'Inställn.', I.cog]];
   const n = unread(app);
-  return `<div class="shell">
+  return `<div class="shell jx-has-bg">${window.jxBg ? jxBg(key || active) : ''}
   <header class="topbar"><a class="brand" href="#" style="text-decoration:none">${logo()}Joxat <small>${app === 'kund' ? 'Kund' : 'Joxare'}</small></a>
   <button class="iconbtn" data-act="ov" data-type="notifs" aria-label="Notiser${n ? ', ' + n + ' olästa' : ''}">${I.bell}${n ? `<span class="badge">${n}</span>` : ''}</button></header>
   <main class="page">${window.jxHero ? jxHero(key || active) : ''}${body}</main>
