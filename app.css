@@ -1291,3 +1291,26 @@ details.manual[open] summary{margin-bottom:8px}
 .bottomnav{background:rgb(255 255 255/.62)!important;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 .jx-strip{z-index:20;height:118px;background:linear-gradient(to bottom,rgb(245 238 230/0),rgb(245 238 230/.92) 42%)}
 .jx-strip svg{height:100%}
+
+/* ===== Yepstr-känsla: plan persikofärgad bakgrund, vita kort, hero med halva figurer, svepbara rader ===== */
+body,.shell,[data-app=kund] .shell,[data-app=joxare] .shell{background:#FFE8E0!important}
+.topbar{position:static!important;background:transparent!important;border-bottom:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.card,.cat,.chip,.howto li,.trust{background:#fff!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.card,.cat{border-radius:20px!important}
+.sec h2,.stack>h2{font-size:17px;font-weight:800}
+.bottomnav{background:rgba(255,255,255,.94)!important}
+.jx-strip{display:none!important}
+.jx-hero{position:relative;overflow:hidden;flex-direction:column;align-items:center;text-align:center;gap:0;min-height:210px;padding:18px 14px 0;border-radius:26px;background:linear-gradient(180deg,#F7B7A0,#F29B80);box-shadow:none}
+.jx-hero.has-pill{min-height:250px}
+.jx-hero-t{color:#3a1d12;font:800 20px/1.2 Sora,Inter,system-ui,sans-serif;padding:0 8px 6px;flex:none}
+.jx-hero-art{display:flex;justify-content:center;align-items:flex-end;margin-bottom:-4px}
+.jx-hero .jx-pair{height:150px;width:auto;animation:none;filter:drop-shadow(0 4px 5px rgb(0 0 0/.14))}
+.jx-search{position:absolute;left:14px;right:14px;bottom:14px;display:flex;align-items:center;gap:10px;background:#fff;color:#1d1d1f;text-decoration:none;font-weight:600;font-size:15px;padding:14px 16px;border-radius:999px;box-shadow:0 6px 18px rgb(0 0 0/.12)}
+.jx-help.jx-hero .jx-pair{height:150px}
+.jx-emptyfig{display:block;margin:0 0 6px}
+.jx-crowd{display:block;width:100%;max-width:440px;height:auto;margin:0 auto}
+.empty{background:transparent!important;border:0!important;box-shadow:none!important}
+/* svepbara rader på startsidan */
+.sec>.grid2{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin-right:-16px;padding:0 16px 4px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sec>.grid2::-webkit-scrollbar{display:none}
+.sec>.grid2 .cat{flex:0 0 150px;scroll-snap-align:start}
