@@ -227,14 +227,10 @@ async function setListing(lid, patch, ev) {
 /* ---------- theme ---------- */
 function mode(app) {
   let m = null; try { m = localStorage.getItem('jx-mode-' + app); } catch (e) {}
-  if (m === 'light' || m === 'dark') return m;
-  // worker + admin open in the dark glass theme until you pick something else
-  if (!m && (app === 'joxare' || app === 'admin')) return 'dark';
-  const t = document.documentElement.dataset.theme; if (t === 'light' || t === 'dark') return t;
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return m === 'dark' ? 'dark' : 'light'; // standard är ljust; mörkt är ett val
 }
 const GLASS_APPS = ['joxare', 'admin'];
-function modePref(app) { const def = GLASS_APPS.includes(app) ? 'dark' : 'system'; try { return localStorage.getItem('jx-mode-' + app) || def; } catch (e) { return def; } }
+function modePref(app) { try { return localStorage.getItem('jx-mode-' + app) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } }
 
 /* ---------- sessions (en per roll) ---------- */
 // Login is remembered on this device for 30 days (until "Logga ut"), so leaving the page doesn't log you out.
@@ -596,7 +592,7 @@ function kSettings() {
   <div class="card stack"><h2>Integritet & info</h2><div class="row"><button class="btn sm" data-act="page" data-p="integritet">Integritet</button><button class="btn sm" data-act="page" data-p="villkor">Villkor</button><button class="btn sm" data-act="page" data-p="faq">Vanliga frågor</button></div></div>
   <button class="btn big bad" data-act="logout" data-app="kund">Logga ut</button></div>`;
 }
-function modeCard(app, pm) { return `<div class="card stack"><h2>Färgläge</h2><div class="seg" role="group">${[['light', 'Ljust'], ['dark', 'Mörkt'], ['system', 'System']].map(([v, l]) => `<button data-act="mode" data-app="${app}" data-v="${v}" aria-pressed="${pm === v}">${l}</button>`).join('')}</div></div>`; }
+function modeCard(app, pm) { return `<div class="card stack"><h2>Färgläge</h2><div class="seg" role="group">${[['light', 'Ljust'], ['dark', 'Mörkt']].map(([v, l]) => `<button data-act="mode" data-app="${app}" data-v="${v}" aria-pressed="${pm === v}">${l}</button>`).join('')}</div></div>`; }
 // Kundtjänst: tydliga val i stället för en enda knapp
 const TOPICS = ['Bokning', 'Betalning', 'Konto och inloggning', 'Säkerhet och trygghet', 'Verifiering av joxare', 'Förslag på förbättring', 'Ta bort mitt konto', 'Annat'];
 function supportCard(app) { const n = S.tickets.length; const open = S.tickets.filter(t => t.status === 'answered').length;
