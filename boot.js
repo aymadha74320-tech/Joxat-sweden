@@ -6,11 +6,12 @@
 
   // ---- 3D-tecknade (lera) figurer i helkropp, ritade som SVG (viewBox 0 0 120 230) ----
   function shade(h, a) { var n = parseInt(h.slice(1), 16); function f(c) { return Math.max(0, Math.min(255, Math.round(a < 0 ? c * (1 + a) : c + (255 - c) * a))); } return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(f).map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }
+  var _kit = 0;
   function kit() {
-    var used = {};
+    var used = {}, pre = 'jx' + (++_kit) + '_';
     return {
-      g: function (c) { used[c] = 1; return 'url(#jx' + c.slice(1) + ')'; },
-      defs: function () { return '<defs>' + Object.keys(used).map(function (c) { return '<radialGradient id="jx' + c.slice(1) + '" cx=".34" cy=".26" r=".9"><stop offset="0" stop-color="' + shade(c, .4) + '"/><stop offset=".55" stop-color="' + c + '"/><stop offset="1" stop-color="' + shade(c, -.3) + '"/></radialGradient>'; }).join('') + '</defs>'; }
+      g: function (c) { used[c] = 1; return 'url(#' + pre + c.slice(1) + ')'; },
+      defs: function () { return '<defs>' + Object.keys(used).map(function (c) { return '<radialGradient id="' + pre + c.slice(1) + '" cx=".34" cy=".26" r=".9"><stop offset="0" stop-color="' + shade(c, .4) + '"/><stop offset=".55" stop-color="' + c + '"/><stop offset="1" stop-color="' + shade(c, -.3) + '"/></radialGradient>'; }).join('') + '</defs>'; }
     };
   }
   var WHO = { old: { skin: '#E9BC98', hair: '#E4E6EC' }, girl: { skin: '#F6D0B0', hair: '#8A4B2A' }, boy: { skin: '#C98D62', hair: '#2B2118' } };
@@ -133,7 +134,8 @@
   // Fast bakgrund för en sida: figurerna står längst ned bakom innehållet.
   function bg() { return ''; }
   // Rad av halva figurer längst ned, bakom menyraden (som hos Yepstr, men egna figurer)
-  function strip() {
+  function strip() { return ''; }
+  function stripOld() {
     var k = kit(), L = [
       { who: 'boy', skin: '#8D5A3B', hair: '#1F1F1F', outfit: '#E2564C', pants: '#2E3A59', pose: 'side' },
       { who: 'girl', skin: '#C98D62', hair: '#2B2118', outfit: '#34B3A0', pants: '#2B3A5C', pose: 'side' },
