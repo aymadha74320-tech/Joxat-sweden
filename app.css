@@ -1336,3 +1336,12 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 .trust li>div{min-width:0;flex:1 1 0;overflow-wrap:anywhere}
 .trust .em{flex:none;width:30px;text-align:center;font-size:22px;line-height:1.2}
 .trust .em+div strong,.trust .em+div .small{display:block}
+
+/* Annonsguiden: ett steg i taget, som i Yepstr */
+.wz[hidden]{display:none!important}
+.wzbar{display:flex;gap:6px;margin:4px 0 2px}
+.wzbar i{flex:1;height:4px;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent)}
+.wzbar i.on{background:var(--pri,#f26a1b)}
+.wzt{margin:6px 0 2px}
+.wznav{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:8px}
+.wznav .btn.pri{margin-left:auto}
