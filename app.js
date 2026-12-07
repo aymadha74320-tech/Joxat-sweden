@@ -1138,35 +1138,34 @@ function mapSVG(x, k, mini) {
   return `<figure class="map amap" aria-label="Karta: ${d != null ? 'avstånd ' + fmtDist(d) : 'position'}">${svg}
    <figcaption class="mute small">${w ? `Uppdaterad ${ago(w.at)}${w.acc ? ' · noggrannhet ±' + fmtDist(w.acc) : ''}` : 'Joxarens position saknas'}${c ? ` · din plats delad ${ago(c.at)}` : ''}</figcaption></figure>`;
 }
-/* ---------- riktig karta (OpenStreetMap via Leaflet, laddas först när en karta behövs) ---------- */
-let leafletP = null;
-function loadLeaflet() {
-  if (window.L && window.L.map) return Promise.resolve(window.L);
-  if (leafletP) return leafletP;
-  leafletP = new Promise((res, rej) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
-    const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'; sc.onload = () => res(window.L); sc.onerror = () => { leafletP = null; rej(new Error('leaflet')); }; document.head.appendChild(sc);
-  });
-  return leafletP;
-}
+/* ---------- riktig karta: OpenStreetMap-brickor ritade direkt, utan bibliotek ---------- */
 function initOsm(root) {
-  const boxes = (root || document).querySelectorAll('.mwrap[data-osm]:not([data-osm-done])'); if (!boxes.length) return;
-  loadLeaflet().then(L => boxes.forEach(box => {
-    if (!box.isConnected || box.dataset.osmDone) return; box.dataset.osmDone = '1';
-    let d; try { d = JSON.parse(box.dataset.osm); } catch (e) { return; }
+  (root || document).querySelectorAll('.mwrap[data-osm]:not([data-osm-done])').forEach(box => {
+    box.dataset.osmDone = '1'; let d; try { d = JSON.parse(box.dataset.osm); } catch (e) { return; }
     const pts = [d.w, d.c].filter(Boolean).map(q => [q[0], q[1]]); if (!pts.length) return;
-    const el = document.createElement('div'); el.className = 'osmap' + (d.m ? ' mini' : ''); const svg = box.querySelector('svg'); box.insertBefore(el, svg);
-    const map = L.map(el, { zoomControl: !d.m, dragging: !d.m, scrollWheelZoom: false, doubleClickZoom: !d.m, touchZoom: !d.m, boxZoom: false, keyboard: false, attributionControl: true });
-    map.attributionControl.setPrefix('');
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-    if (d.tr && d.tr.length > 1) L.polyline(d.tr, { color: '#f26a1b', weight: 4, opacity: .7 }).addTo(map);
-    if (d.w && d.w[2]) L.circle([d.w[0], d.w[1]], { radius: Math.min(d.w[2], 3000), color: '#f26a1b', weight: 1, fillOpacity: .12 }).addTo(map);
-    if (d.c) L.marker([d.c[0], d.c[1]], { icon: L.divIcon({ className: '', html: `<div class="osm-home" title="${d.cl}">🏠</div>`, iconSize: [30, 30], iconAnchor: [15, 28] }) }).addTo(map);
-    if (d.w) L.marker([d.w[0], d.w[1]], { icon: L.divIcon({ className: '', html: `<div class="osm-dot" title="${d.wl}"><i></i></div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(map);
-    if (pts.length > 1) map.fitBounds(pts, { padding: [34, 34], maxZoom: 17 }); else map.setView(pts[0], 16);
-    if (svg) svg.style.display = 'none';
-    setTimeout(() => map.invalidateSize(), 60);
-  })).catch(() => {});
+    const W = Math.round(box.clientWidth || 320), H = d.m ? 180 : 300;
+    const px = (lat, lng, z) => { const n = 256 * 2 ** z, r = lat * Math.PI / 180; return [(lng + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n]; };
+    let z = 16;
+    if (pts.length > 1) for (z = 17; z > 3; z--) { const q = pts.map(t => px(t[0], t[1], z)); const xs = q.map(v => v[0]), ys = q.map(v => v[1]); if (Math.max(...xs) - Math.min(...xs) < W - 110 && Math.max(...ys) - Math.min(...ys) < H - 110) break; }
+    const q = pts.map(t => px(t[0], t[1], z)); const cx = (Math.min(...q.map(v => v[0])) + Math.max(...q.map(v => v[0]))) / 2, cy = (Math.min(...q.map(v => v[1])) + Math.max(...q.map(v => v[1]))) / 2;
+    const ox = cx - W / 2, oy = cy - H / 2, n = 2 ** z;
+    const el = document.createElement('div'); el.className = 'osmap' + (d.m ? ' mini' : ''); el.style.height = H + 'px';
+    const svg = box.querySelector('svg'); let shown = false;
+    const show = () => { if (!shown) { shown = true; if (svg) svg.style.display = 'none'; el.classList.add('on'); } };
+    for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++) for (let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) {
+      if (ty < 0 || ty >= n) continue; const im = new Image(); im.alt = ''; im.draggable = false; im.className = 'osmt';
+      im.style.cssText = `left:${Math.round(tx * 256 - ox)}px;top:${Math.round(ty * 256 - oy)}px`; im.onload = show;
+      im.src = `https://tile.openstreetmap.org/${z}/${((tx % n) + n) % n}/${ty}.png`; el.appendChild(im);
+    }
+    const at = (lat, lng) => { const v = px(lat, lng, z); return [v[0] - ox, v[1] - oy]; };
+    if (d.tr && d.tr.length > 1) { const ns = 'http://www.w3.org/2000/svg'; const sv = document.createElementNS(ns, 'svg'); sv.setAttribute('class', 'osmtr'); sv.setAttribute('width', W); sv.setAttribute('height', H); const pl = document.createElementNS(ns, 'polyline'); pl.setAttribute('points', d.tr.map(t => at(t[0], t[1]).join(',')).join(' ')); sv.appendChild(pl); el.appendChild(sv); }
+    const mk = (html, cls, lat, lng) => { const m = document.createElement('div'); m.className = cls; m.innerHTML = html; const v = at(lat, lng); m.style.left = v[0] + 'px'; m.style.top = v[1] + 'px'; el.appendChild(m); return m; };
+    if (d.w && d.w[2]) { const rad = Math.min(d.w[2], 3000) / (156543.03 * Math.cos(d.w[0] * Math.PI / 180) / n); if (rad > 8) { const c = mk('', 'osm-acc', d.w[0], d.w[1]); c.style.width = c.style.height = rad * 2 + 'px'; } }
+    if (d.c) mk('🏠', 'osm-home', d.c[0], d.c[1]);
+    if (d.w) mk('<i></i>', 'osm-dot', d.w[0], d.w[1]);
+    const at2 = document.createElement('a'); at2.className = 'osm-attr'; at2.href = 'https://www.openstreetmap.org/copyright'; at2.target = '_blank'; at2.rel = 'noopener'; at2.textContent = '© OpenStreetMap'; el.appendChild(at2);
+    box.insertBefore(el, svg);
+  });
 }
 function geoHelp() { return 'Tillåt platsåtkomst för sidan i webbläsaren (eller i telefonens inställningar för appen du använder) och försök igen. Inuti Claude-appen kan platsåtkomst vara blockerad – öppna då sidan i Safari eller Chrome.'; }
 function locBlock(x, k) {
