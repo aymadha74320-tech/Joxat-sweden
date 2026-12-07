@@ -305,7 +305,7 @@ if (PATHS) document.addEventListener('click', e => {
 });
 const appOf = r => r.startsWith('kund') ? 'kund' : r.startsWith('joxare') ? 'joxare' : r === 'admin' ? 'admin' : 'portal';
 
-function setHTML(el, html) { if (window.jxMini && html.indexOf('class="empty"') > -1) html = html.replace(/<div class="empty">/g, () => '<div class="empty"><div class="jx-emptyfig">' + jxMini() + '</div>'); if (el._html === html) return false; el._html = html; el.innerHTML = html; return true; }
+function setHTML(el, html) { if (window.jxMini && html.indexOf('class="empty"') > -1) html = html.replace(/<div class="empty">/g, () => '<div class="empty"><div class="jx-emptyfig">' + jxMini() + '</div>'); if (el._html === html) return false; el._html = html; el.innerHTML = html; try { initOsm(el); } catch (e) {} return true; }
 function draw() {
   const r = route(); const app = appOf(r); const root = $('#app');
   root.dataset.app = app; root.dataset.mode = mode(app);
@@ -1131,11 +1131,42 @@ function mapSVG(x, k, mini) {
   const d = w && c ? distM(w, c) : null;
   const scale = nice.slice().reverse().find(n => n * S2 <= 90 && n <= ext) || ext / 4; const sl = scale * S2;
   const chip = w ? `<div class="mchip"><span class="mchip-dot"></span><b>${k ? 'Joxaren' : 'Du'}</b>${d != null ? (d < 40 ? ' · på plats' : ` · ${fmtDist(d)} · ca ${Math.max(1, Math.round(d * 1.3 / 1000 / 15 * 60))} min`) : ''}</div>` : '';
-  const svg = `<div class="mwrap">${chip}<svg viewBox="0 0 320 ${H}" role="img"><rect width="320" height="${H}" class="mbg"/>${grid}${acc}${tr}${line}${cp ? pin(cp, k ? 'Du' : 'Kunden') : ''}${wp ? dot(wp, k ? 'Joxaren' : 'Du') : ''}
+  const osmData = esc(JSON.stringify({ w: w ? [w.lat, w.lng, w.acc || 0] : null, c: c ? [c.lat, c.lng] : null, tr: trail.slice(-40).map(q => [q.lat, q.lng]), k: !!k, m: !!mini, wl: k ? 'Joxaren' : 'Du', cl: k ? 'Du' : 'Kunden' }));
+  const svg = `<div class="mwrap" data-osm="${osmData}">${chip}<svg viewBox="0 0 320 ${H}" role="img"><rect width="320" height="${H}" class="mbg"/>${grid}${acc}${tr}${line}${cp ? pin(cp, k ? 'Du' : 'Kunden') : ''}${wp ? dot(wp, k ? 'Joxaren' : 'Du') : ''}
     <g class="mscale" transform="translate(14 ${H - 14})"><path d="M0 -4V0H${sl.toFixed(1)}V-4"/><text x="${(sl + 6).toFixed(1)}" y="0">${fmtDist(scale)}</text></g><g class="mcompass" transform="translate(298 22)"><circle r="13"/><text y="4.5" text-anchor="middle">N</text></g></svg></div>`;
   if (mini) return `<figure class="map amap mini" aria-label="Karta över var joxaren är">${svg}</figure>`;
   return `<figure class="map amap" aria-label="Karta: ${d != null ? 'avstånd ' + fmtDist(d) : 'position'}">${svg}
    <figcaption class="mute small">${w ? `Uppdaterad ${ago(w.at)}${w.acc ? ' · noggrannhet ±' + fmtDist(w.acc) : ''}` : 'Joxarens position saknas'}${c ? ` · din plats delad ${ago(c.at)}` : ''}</figcaption></figure>`;
+}
+/* ---------- riktig karta (OpenStreetMap via Leaflet, laddas först när en karta behövs) ---------- */
+let leafletP = null;
+function loadLeaflet() {
+  if (window.L && window.L.map) return Promise.resolve(window.L);
+  if (leafletP) return leafletP;
+  leafletP = new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+    const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'; sc.onload = () => res(window.L); sc.onerror = () => { leafletP = null; rej(new Error('leaflet')); }; document.head.appendChild(sc);
+  });
+  return leafletP;
+}
+function initOsm(root) {
+  const boxes = (root || document).querySelectorAll('.mwrap[data-osm]:not([data-osm-done])'); if (!boxes.length) return;
+  loadLeaflet().then(L => boxes.forEach(box => {
+    if (!box.isConnected || box.dataset.osmDone) return; box.dataset.osmDone = '1';
+    let d; try { d = JSON.parse(box.dataset.osm); } catch (e) { return; }
+    const pts = [d.w, d.c].filter(Boolean).map(q => [q[0], q[1]]); if (!pts.length) return;
+    const el = document.createElement('div'); el.className = 'osmap' + (d.m ? ' mini' : ''); const svg = box.querySelector('svg'); box.insertBefore(el, svg);
+    const map = L.map(el, { zoomControl: !d.m, dragging: !d.m, scrollWheelZoom: false, doubleClickZoom: !d.m, touchZoom: !d.m, boxZoom: false, keyboard: false, attributionControl: true });
+    map.attributionControl.setPrefix('');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    if (d.tr && d.tr.length > 1) L.polyline(d.tr, { color: '#f26a1b', weight: 4, opacity: .7 }).addTo(map);
+    if (d.w && d.w[2]) L.circle([d.w[0], d.w[1]], { radius: Math.min(d.w[2], 3000), color: '#f26a1b', weight: 1, fillOpacity: .12 }).addTo(map);
+    if (d.c) L.marker([d.c[0], d.c[1]], { icon: L.divIcon({ className: '', html: `<div class="osm-home" title="${d.cl}">🏠</div>`, iconSize: [30, 30], iconAnchor: [15, 28] }) }).addTo(map);
+    if (d.w) L.marker([d.w[0], d.w[1]], { icon: L.divIcon({ className: '', html: `<div class="osm-dot" title="${d.wl}"><i></i></div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(map);
+    if (pts.length > 1) map.fitBounds(pts, { padding: [34, 34], maxZoom: 17 }); else map.setView(pts[0], 16);
+    if (svg) svg.style.display = 'none';
+    setTimeout(() => map.invalidateSize(), 60);
+  })).catch(() => {});
 }
 function geoHelp() { return 'Tillåt platsåtkomst för sidan i webbläsaren (eller i telefonens inställningar för appen du använder) och försök igen. Inuti Claude-appen kan platsåtkomst vara blockerad – öppna då sidan i Safari eller Chrome.'; }
 function locBlock(x, k) {
