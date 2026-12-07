@@ -1329,3 +1329,4 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 #app[data-mode=dark] .jx-hero-t{color:#ffe9de}
 #app[data-mode=dark] .jx-search{background:var(--card);color:var(--ink)}
 #app[data-mode=dark] .jx-hero .jx-pair{filter:none}
+#app[data-mode=dark] .jx-search{background:#2b3550;color:#f1f4fb}
