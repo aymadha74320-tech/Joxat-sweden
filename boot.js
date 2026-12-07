@@ -131,7 +131,10 @@
   }
 
   // Fast bakgrund för en sida: figurerna står längst ned bakom innehållet.
-  function bg(key, nonav) {
+  function bg() { return ''; }
+  // Avslutande bild längst ned på sidan (som en bookend), samma par som överst
+  function end(key) { var p = pair(key, false); return '<div class="jx-end" aria-hidden="true">' + p.svg + '</div>'; }
+  function bgOld(key, nonav) {
     var p = pair(key);
     return '<div class="jx-bg' + (nonav ? ' nonav' : '') + '" aria-hidden="true">' + p.svg + '</div>';
   }
@@ -149,7 +152,7 @@
   }
   // Banner överst på en sida: pratbubbla till vänster, paret till höger
   function hero(key) {
-    var p = pair(key, true);
+    var p = pair(key, false);
     return '<section class="jx-hero" aria-hidden="true"><div class="jx-hero-t">' + p.t + '</div>' + p.svg + '</section>';
   }
   // Inloggning: två figurer som hjälper varandra, tätt ihop
@@ -158,7 +161,7 @@
     var A = kundSide ? { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'hold', prop: 'laptop' } : { who: 'girl', outfit: '#8E6CE0', pants: '#2B3A5C', pose: 'hold', prop: 'card' };
     var B = kundSide ? { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'wave' } : { who: 'old', outfit: '#2F9E6E', pants: '#4A4F5C', hat: 'flat', pose: 'wave' };
     var t = kundSide ? 'Jag hjälper dig logga in!' : 'Tillsammans fixar vi det!';
-    var svg = '<svg class="jx-pair" viewBox="0 0 220 148" aria-hidden="true" focusable="false">DEFS<g transform="translate(96 6) scale(.97)">' + char(k, B) + '</g><g transform="translate(0 0)">' + char(k, A) + '</g></svg>';
+    var svg = '<svg class="jx-pair" viewBox="0 0 220 232" aria-hidden="true" focusable="false">DEFS<g transform="translate(96 6) scale(.97)">' + char(k, B) + '</g><g transform="translate(0 0)">' + char(k, A) + '</g></svg>';
     return '<section class="jx-hero jx-help" aria-hidden="true"><div class="jx-hero-t">' + t + '</div>' + svg.replace('DEFS', k.defs()) + '</section>';
   }
   function figure(i, cls) {
@@ -209,6 +212,7 @@
   window.jxOne = one;
   window.jxMini = mini;
   window.jxHero = hero;
+  window.jxEnd = end;
   window.jxHelp = helpers;
   window.jxLoading = loading;
 

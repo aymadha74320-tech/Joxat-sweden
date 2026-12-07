@@ -1258,7 +1258,6 @@ details.manual[open] summary{margin-bottom:8px}
 .jx-hero-t{align-self:center;font:700 18px/1.25 Sora,Inter,system-ui,sans-serif;color:var(--ink,#0f172a);flex:1;padding-bottom:14px}
 .jx-hero .jx-pair{height:150px;width:auto;flex:none;filter:drop-shadow(0 4px 5px rgb(0 0 0/.15))}
 .jx-one{display:block;overflow:visible;filter:drop-shadow(0 3px 4px rgb(0 0 0/.15))}
-.cat .em.fig-em{margin:-8px 0 -4px 0}
 .jx-emptyfig{display:flex;justify-content:center;margin-bottom:6px}
 .jx-mini{overflow:visible;filter:drop-shadow(0 3px 4px rgb(0 0 0/.14))}
 @media(prefers-reduced-motion:no-preference){.jx-hero .jx-pair{animation:jx-bob 3.6s ease-in-out infinite}.jx-mini{animation:jx-bob 2.8s ease-in-out infinite}}
@@ -1271,12 +1270,15 @@ details.manual[open] summary{margin-bottom:8px}
 .jx-bg .jx-pair{height:100%;width:auto;filter:drop-shadow(0 8px 8px rgb(0 0 0/.12));animation:none}
 .jx-has-bg main.page,.jx-has-bg .topbar{position:relative;z-index:1}
 .jx-has-bg main.page{padding-bottom:130px}
-.cat{position:relative;overflow:hidden}
-.cat .em.fig-em{margin:2px 0 -2px 0}
 /* bakgrundsfigurerna ska synas men aldrig störa text och knappar */
 .jx-bg{opacity:.26}
 .jx-bg .jx-pair{filter:saturate(.85)}
-/* halv figur till höger i tjänstekorten, texten till vänster */
-.cat{position:relative;overflow:hidden;min-height:124px}
-.cat .em.fig-em{position:absolute;right:4px;bottom:-30px;margin:0;z-index:0}
-.cat > *:not(.em){position:relative;z-index:1;max-width:64%}
+
+/* hero högst upp och samma par längst ned, i flödet – inget ligger över text eller knappar */
+.jx-hero{flex-direction:column;align-items:center;text-align:center;min-height:0;padding:16px 12px 0;gap:6px}
+.jx-hero-t{padding:0;text-align:center;flex:none}
+.jx-hero .jx-pair{height:190px;width:auto}
+.jx-help.jx-hero .jx-pair{height:180px}
+.jx-end{display:flex;justify-content:center;margin:22px 0 4px;opacity:.95}
+.jx-end .jx-pair{height:170px;width:auto;filter:drop-shadow(0 4px 5px rgb(0 0 0/.14))}
+.jx-bg{display:none}
