@@ -6,6 +6,7 @@ const SB = 'https://nkdbfssulryhhuiihfff.supabase.co';
 const FAKE = fs.readFileSync(__dirname + '/fake-supabase-client.js', 'utf8');
 const errors = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const TILE = require('child_process').execSync("python3 -c \"from PIL import Image,ImageDraw;import io,sys;im=Image.new('RGB',(256,256),'#f2efe9');d=ImageDraw.Draw(im);d.line((0,128,256,128),fill='white',width=14);d.line((128,0,128,256),fill='#fbd7a5',width=10);d.rectangle((20,20,100,100),fill='#d9e8c5');sys.stdout.buffer.write(b'') or im.save(sys.stdout.buffer,'PNG')\"", { maxBuffer: 1e6 });
 fs.writeFileSync('/tmp/p.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64'));
 fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
 (async () => {
@@ -15,6 +16,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     const c = await b.newContext(ctxOpts);
     await c.route('**/cdn.jsdelivr.net/npm/@supabase/**', r => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
     await c.route(SB + '/auth/v1/settings', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ external: { google, email: true } }) }));
+    await c.route('https://tile.openstreetmap.org/**', r => r.fulfill({ contentType: 'image/png', body: TILE }));
     await c.route('https://fonts.googleapis.com/**', r => r.fulfill({ contentType: 'text/css', body: '' }));
     const p = await c.newPage();
     p.on('console', m => m.type() === 'error' && !/404|Failed to load resource/.test(m.text()) && errors.push(name + ': ' + m.text()));

@@ -1346,13 +1346,16 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 .wznav{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:8px}
 .wznav .btn.pri{margin-left:auto}
 
-/* Riktig karta (OpenStreetMap) */
-.osmap{width:100%;height:300px;border-radius:inherit;z-index:0}
-.osmap.mini{height:180px}
+/* Riktig karta (OpenStreetMap-brickor) */
 .mwrap{position:relative}
 .mwrap .mchip{z-index:800}
-.osm-dot{width:26px;height:26px;border-radius:50%;background:rgb(242 106 27/.25);display:grid;place-items:center}
+.osmap{position:relative;width:100%;overflow:hidden;border-radius:16px;background:#e9e4da;display:none}
+.osmap.on{display:block}
+.osmap .osmt{position:absolute;width:256px;height:256px;max-width:none;user-select:none;pointer-events:none}
+.osmtr{position:absolute;inset:0;pointer-events:none}
+.osmtr polyline{fill:none;stroke:#f26a1b;stroke-width:4;stroke-opacity:.7;stroke-linecap:round;stroke-linejoin:round}
+.osm-acc{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:rgb(242 106 27/.14);border:1px solid rgb(242 106 27/.5)}
+.osm-dot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:rgb(242 106 27/.25);display:grid;place-items:center}
 .osm-dot i{width:14px;height:14px;border-radius:50%;background:#f26a1b;border:3px solid #fff;box-shadow:0 1px 4px rgb(0 0 0/.35)}
-.osm-home{font-size:26px;line-height:30px;text-align:center;filter:drop-shadow(0 1px 2px rgb(0 0 0/.4))}
-.leaflet-container{font:inherit;border-radius:16px}
-.leaflet-control-attribution{font-size:10px!important}
+.osm-home{position:absolute;transform:translate(-50%,-100%);font-size:26px;line-height:30px;filter:drop-shadow(0 1px 2px rgb(0 0 0/.4))}
+.osm-attr{position:absolute;right:0;bottom:0;padding:1px 6px;font-size:10px;background:rgb(255 255 255/.75);color:#333;text-decoration:none;border-radius:6px 0 0 0}
