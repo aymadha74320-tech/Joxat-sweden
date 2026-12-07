@@ -52,7 +52,7 @@
 
   // en figur; o = {who,outfit,pants,hat,prop,pose,scarf}
   function char(k, o) {
-    var g = k.g, w = WHO[o.who], P = o.pants, S = o.outfit, pose = o.pose || 'wave', old = o.who === 'old';
+    var g = k.g, w = o.skin ? { skin: o.skin, hair: o.hair || WHO[o.who].hair } : WHO[o.who], P = o.pants, S = o.outfit, pose = o.pose || 'wave', old = o.who === 'old';
     var s = '<ellipse cx="60" cy="222" rx="38" ry="6" fill="rgba(0,0,0,.16)"/>';
     if (o.prop === 'pack') s += prop(k, 'pack', o);
     if (o.prop === 'dog' || o.prop === 'rake' || o.prop === 'shovel' || o.prop === 'spray') s += '';
@@ -132,6 +132,18 @@
 
   // Fast bakgrund för en sida: figurerna står längst ned bakom innehållet.
   function bg() { return ''; }
+  // Rad av halva figurer längst ned, bakom menyraden (som hos Yepstr, men egna figurer)
+  function strip() {
+    var k = kit(), L = [
+      { who: 'boy', skin: '#8D5A3B', hair: '#1F1F1F', outfit: '#E2564C', pants: '#2E3A59', pose: 'side' },
+      { who: 'girl', skin: '#C98D62', hair: '#2B2118', outfit: '#34B3A0', pants: '#2B3A5C', pose: 'side' },
+      { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'side' },
+      { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'side' },
+      { who: 'boy', skin: '#F6D0B0', hair: '#D9B26A', outfit: '#8E6CE0', pants: '#2E3A59', hat: 'cap', pose: 'side' }
+    ], g = '', i;
+    for (i = 0; i < L.length; i++) g += '<g transform="translate(' + (6 + i * 108) + ' ' + (i % 2 ? 14 : 4) + ') scale(.82)">' + char(k, L[i]) + '</g>';
+    return '<div class="jx-strip" aria-hidden="true"><svg viewBox="0 0 560 120" preserveAspectRatio="xMidYMax slice" focusable="false">' + k.defs() + g + '</svg></div>';
+  }
   // Avslutande bild längst ned på sidan (som en bookend), samma par som överst
   function end(key) { var p = pair(key, false); return '<div class="jx-end" aria-hidden="true">' + p.svg + '</div>'; }
   function bgOld(key, nonav) {
@@ -213,6 +225,7 @@
   window.jxMini = mini;
   window.jxHero = hero;
   window.jxEnd = end;
+  window.jxStrip = strip;
   window.jxHelp = helpers;
   window.jxLoading = loading;
 
