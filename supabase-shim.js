@@ -311,7 +311,7 @@
       }
       return BLANK;
     };
-    window.JOXAT_RPC = { async verifyCode(lid, code) { return must(await sb.rpc('joxat_verify_code', { lid, code })); } };
+    window.JOXAT_RPC = { async verifyCode(lid, code) { return must(await sb.rpc('joxat_verify_code', { lid, code })); }, async finalizePrice(lid) { return must(await sb.rpc('joxat_finalize_price', { lid })); } };
     window.JOXAT_HOSTED = {
       email: me.email, uid: me.id, admin: me.admin, tester: me.tester,
       async listTesters() { return must(await sb.rpc('joxat_testers')); },
