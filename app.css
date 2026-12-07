@@ -1273,3 +1273,6 @@ details.manual[open] summary{margin-bottom:8px}
 .jx-has-bg main.page{padding-bottom:130px}
 .cat{position:relative;overflow:hidden}
 .cat .em.fig-em{margin:2px 0 -2px 0}
+/* bakgrundsfigurerna ska synas men aldrig störa text och knappar */
+.jx-bg{opacity:.26}
+.jx-bg .jx-pair{filter:saturate(.85)}
