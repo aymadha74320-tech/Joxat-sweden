@@ -1276,3 +1276,7 @@ details.manual[open] summary{margin-bottom:8px}
 /* bakgrundsfigurerna ska synas men aldrig störa text och knappar */
 .jx-bg{opacity:.26}
 .jx-bg .jx-pair{filter:saturate(.85)}
+/* halv figur till höger i tjänstekorten, texten till vänster */
+.cat{position:relative;overflow:hidden;min-height:124px}
+.cat .em.fig-em{position:absolute;right:4px;bottom:-30px;margin:0;z-index:0}
+.cat > *:not(.em){position:relative;z-index:1;max-width:64%}
