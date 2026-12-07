@@ -141,9 +141,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     if (hashVisible) throw new Error('kodhash synlig i klienten');
     const wrong = kcode === '0000' ? '1111' : '0000';
     await B.fill('input.code', wrong); await B.click('form[data-form=code] button'); await B.waitForSelector('#toast >> text=Fel kod');
-    await B.fill('input.code', kcode); await B.click('form[data-form=code] button'); await B.waitForSelector('.codebox', { timeout: 10000 });
-    const wcode = (await B.textContent('.codebox')).trim();
-    await A.waitForSelector('form[data-form=code]', { timeout: 10000 }); await A.fill('input.code', wcode); await A.click('form[data-form=code] button');
+    await B.fill('input.code', kcode); await B.click('form[data-form=code] button');
     await A.waitForSelector('text=Välj bildregler', { timeout: 10000 }); await A.screenshot({ path: '/tmp/s-03-verified.png', fullPage: true }); await A.click('[data-act=setphoto][data-v=both]'); await A.waitForSelector('text=Välj bildregler', { state: 'hidden', timeout: 10000 });
   });
   await step('admin får adminpanelen', async () => {

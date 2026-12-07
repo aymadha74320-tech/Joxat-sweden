@@ -58,24 +58,18 @@ http.createServer(async (req, res) => {
     if (op === 'rpc/joxat_am_tester') return send(200, testers.has(email));
     if (op === 'rpc/joxat_testers') { if (!ADMINS.includes(email)) return send(403, { message: 'Bara admin.', code: '42501' }); return send(200, [...testers].map(e => ({ email: e, at: new Date().toISOString(), registered: users.has(e) }))); }
     if (op === 'rpc/joxat_set_tester') { if (!ADMINS.includes(email)) return send(403, { message: 'Bara admin.', code: '42501' }); const b = body(); const e = String(b.p_email || '').trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return send(400, { message: 'Ogiltig e-postadress.' }); b.p_on ? testers.add(e) : testers.delete(e); return send(200, null); }
-    if (op === 'rpc/joxat_update') { const b = body(); if (!docs.has(b.p)) return send(404, { message: 'Dokumentet finns inte eller så saknas behörighet.' }); docs.set(b.p, guard(b.p, { ...docs.get(b.p), ...b.patch }, uid)); touch(b.p); return send(200, null); }
+    if (op === 'rpc/joxat_update') { const b = body(); if (!docs.has(b.p)) return send(404, { message: 'Dokumentet finns inte eller så saknas behörighet.' }); { const cur = docs.get(b.p), nx = { ...cur, ...b.patch }; if (cur.ph && b.patch.ph && typeof cur.ph === 'object' && typeof b.patch.ph === 'object') nx.ph = { ...cur.ph, ...b.patch.ph }; docs.set(b.p, guard(b.p, nx, uid)); } touch(b.p); return send(200, null); }
     if (op === 'rpc/joxat_verify_code') {
       const { lid, code } = body(); const p = 'listings/' + lid; const x = docs.get(p);
       if (!x) return send(200, { ok: false, message: 'Jobbet finns inte.' });
       const who = x.workerId === uid ? 'joxare' : x.customerId === uid ? 'kund' : null;
       if (!who) return send(403, { message: 'Du är inte part i jobbet.' });
       if (x.status !== 'arrived') return send(200, { ok: false, message: 'Koden kan bara anges när joxaren är framme.' });
-      const h = sha('joxat:' + lid + ':' + code); const step = x.codeStep || 0;
-      if (who === 'joxare') {
-        if (step !== 0) return send(200, { ok: false, step });
-        if ((x.attW || 0) >= 5) return send(200, { ok: false, locked: true, message: 'För många försök.' });
-        if (codes.get(lid + 'C') === h) { x.codeStep = 1; touch(p); return send(200, { ok: true, step: 1 }); }
-        x.attW = (x.attW || 0) + 1; touch(p); return send(200, { ok: false, step: 0, message: 'Fel kod.' });
-      }
-      if (step !== 1) return send(200, { ok: false, step, message: 'Joxaren måste ange din kod först.' });
-      if ((x.attC || 0) >= 5) return send(200, { ok: false, locked: true, message: 'För många försök.' });
-      if (codes.get(lid + 'W') === h) { Object.assign(x, { status: 'verified', verifiedAt: Date.now(), codeStep: 2, events: [...(x.events || []), { kind: 'verified', by: uid, at: Date.now() }] }); touch(p); return send(200, { ok: true, step: 2 }); }
-      x.attC = (x.attC || 0) + 1; touch(p); return send(200, { ok: false, step: 1, message: 'Fel kod.' });
+      const h = sha('joxat:' + lid + ':' + code);
+      if (who !== 'joxare') return send(200, { ok: false, message: 'Det är joxaren som matar in kundens kod.' });
+      if ((x.attW || 0) >= 5) return send(200, { ok: false, locked: true, message: 'För många försök.' });
+      if (codes.get(lid + 'C') === h) { Object.assign(x, { status: 'verified', verifiedAt: Date.now(), codeStep: 2, events: [...(x.events || []), { kind: 'verified', by: uid, at: Date.now() }] }); touch(p); return send(200, { ok: true, step: 2 }); }
+      x.attW = (x.attW || 0) + 1; touch(p); return send(200, { ok: false, step: 0, message: 'Fel kod.' });
     }
     return send(404, { message: 'okänd operation ' + op });
   } catch (e) { return send(e.status || 500, { message: e.message || String(e), code: e.status === 403 ? '42501' : 'error' }); }
