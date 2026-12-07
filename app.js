@@ -137,7 +137,7 @@ const isNowJob = x => LIVE.includes(x.status) || (x.when === 'now' && ['open', '
 const L = id => S.listings.find(x => x.id === id);
 const pubName = p => p ? `${p.firstName || ''} ${(p.lastName || '').slice(0, 1)}${p.lastName ? '.' : ''}`.trim() : 'Okänd';
 function rating(uid, fromRole) { const r = S.reviews.filter(x => x.to === uid && x.role === fromRole); const n = r.length; return { n, avg: n ? r.reduce((a, b) => a + b.stars, 0) / n : 0, list: r }; }
-function workerRate(wid) { const done = S.listings.filter(x => x.workerId === wid && x.status === 'done').length; const r = rating(wid, 'kund'); let rate = 140 + Math.min(done, 10) * 4; if (r.n >= 3 && r.avg >= 4.5) rate += 20; else if (r.n >= 3 && r.avg >= 4) rate += 10; return { rate, done, ...r }; }
+function workerRate(wid) { const done = S.listings.filter(x => x.workerId === wid && x.status === 'done').length; const r = rating(wid, 'kund'); const good = r.list.filter(x => x.stars >= 4).length; const rate = Math.min(200, 100 + good * 5); return { rate, done, good, ...r }; }
 function events(uid, kind) { let n = 0; for (const x of S.listings) for (const e of (x.events || [])) if (e.by === uid && e.kind === kind && (kind !== 'cancel' || e.late)) n++; return n; }
 function inSchool(w, t = now()) {
   if (!SCHEDULE_ON || !w) return false; const d = new Date(t); const ds = d.toISOString().slice(0, 10);
@@ -807,7 +807,7 @@ function wProfile() {
    <div class="row" style="margin-top:6px"><span class="pill ${v.idVerified ? 'ok' : 'warn'}">${v.idVerified ? 'ID verifierat' : 'ID ej verifierat ännu'}</span><span class="pill ${v.schoolVerified ? 'ok' : 'warn'}">${v.schoolVerified ? 'Skola verifierad' : 'Skola ej verifierad ännu'}</span></div></div></div>
   ${idCard()}
   <div class="card row between"><div><p class="mute small">Ditt timpris</p><strong style="font-family:var(--dfont);font-size:26px">${r.rate} kr/h</strong></div><div style="text-align:right"><span class="stars">${stars(r.avg)}</span><p class="small mute">${r.n ? r.avg.toFixed(1) + ' · ' + r.n + ' omdömen' : 'Inga omdömen än'} · ${r.done} jobb</p></div></div>
-  <p class="mute small">Priset stiger med antal klara jobb och bra omdömen.</p>
+  <p class="mute small">Priset stiger med 5 kr för varje bra omdöme (4–5 stjärnor), upp till 200 kr/h.</p>
   <div class="card stack"><h2>Profilbild och CV</h2>${!me.photo || !me.cv ? `<div class="note warn small">${!me.photo ? 'Profilbild saknas. ' : ''}${!me.cv ? 'CV saknas. ' : ''}Ladda upp så att kunder ser vem du är.</div>` : ''}
    <div class="row"><label class="btn sm">🖼️ ${me.photo ? 'Byt profilbild' : 'Ladda upp profilbild'}<input type="file" accept="image/png,image/jpeg,image/webp" data-change="wphoto" hidden></label>
    <label class="btn sm">📄 ${me.cv ? 'Byt CV' : 'Ladda upp CV'}<input type="file" accept="application/pdf" data-change="wcv" hidden></label></div>${me.cv ? `<a class="hint" href="${blob(me.cv)}" target="_blank" rel="noopener">Visa nuvarande CV</a>` : ''}</div>
