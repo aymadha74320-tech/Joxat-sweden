@@ -1318,3 +1318,14 @@ body,.shell,[data-app=kund] .shell,[data-app=joxare] .shell{background:#FFE8E0!i
 .jx-hero.has-pill{min-height:270px}
 .jx-hero-art{margin-top:auto;margin-bottom:0}
 .jx-hero .jx-pair,.jx-help.jx-hero .jx-pair{height:172px}
+
+/* mörkt läge: vanliga mörka färger (persikobakgrunden gäller bara ljust) */
+html:has(#app[data-mode=dark][data-app=joxare]) body{background:#1a0f1f!important}
+html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!important}
+#app[data-mode=dark] .shell{background:var(--bg)!important}
+#app[data-mode=dark] :is(.card,.cat,.chip,.howto li,.trust){background:var(--card)!important}
+#app[data-mode=dark] .bottomnav{background:color-mix(in srgb,var(--card) 92%,transparent)!important}
+#app[data-mode=dark] .jx-hero{background:linear-gradient(180deg,#4d2b1f,#2d1913)}
+#app[data-mode=dark] .jx-hero-t{color:#ffe9de}
+#app[data-mode=dark] .jx-search{background:var(--card);color:var(--ink)}
+#app[data-mode=dark] .jx-hero .jx-pair{filter:none}
