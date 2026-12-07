@@ -158,14 +158,27 @@
   }
   // Liten figur för tomma lägen: växlar mellan gamling och tjej, höjer axlarna
   var _mini = 0;
-  function mini() {
+  function crowd() {
+    var k = kit(), L = [
+      { who: 'boy', skin: '#8D5A3B', hair: '#1F1F1F', outfit: '#E2564C', pants: '#2E3A59', pose: 'side' },
+      { who: 'girl', skin: '#C98D62', hair: '#2B2118', outfit: '#34B3A0', pants: '#2B3A5C', pose: 'side' },
+      { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'side' },
+      { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'side' },
+      { who: 'boy', skin: '#F6D0B0', hair: '#D9B26A', outfit: '#8E6CE0', pants: '#2E3A59', hat: 'cap', pose: 'side' }
+    ], g = '', i;
+    for (i = 0; i < L.length; i++) g += '<g transform="translate(' + (6 + i * 108) + ' ' + (i % 2 ? 14 : 4) + ') scale(.82)">' + char(k, L[i]) + '</g>';
+    return '<svg class="jx-crowd" viewBox="0 0 560 112" focusable="false">' + k.defs() + g + '</svg>';
+  }
+  function mini() { return crowd(); }
+  function miniOld() {
     var c, k = kit(), o = _mini++ % 2 ? { who: 'girl', outfit: '#3E7BE0', pants: '#2B3A5C', pose: 'wave' } : { who: 'old', outfit: '#8E6CE0', pants: '#4A4F5C', hat: 'flat', pose: 'wave' };
     return '<svg class="jx-mini" viewBox="0 0 130 230" height="96" width="54" aria-hidden="true" focusable="false">' + (c = char(k, o), k.defs() + c) + '</svg>';
   }
   // Banner överst på en sida: pratbubbla till vänster, paret till höger
   function hero(key) {
-    var p = pair(key, false);
-    return '<section class="jx-hero" aria-hidden="true"><div class="jx-hero-t">' + p.t + '</div>' + p.svg + '</section>';
+    var p = pair(key, true);
+    var pill = key === 'kund' ? '<a class="jx-search" href="#kund-new"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Vad behöver du hjälp med?</a>' : '';
+    return '<section class="jx-hero' + (pill ? ' has-pill' : '') + '"><div class="jx-hero-t">' + p.t + '</div><div class="jx-hero-art" aria-hidden="true">' + p.svg + '</div>' + pill + '</section>';
   }
   // Inloggning: två figurer som hjälper varandra, tätt ihop
   function helpers(role) {
@@ -173,7 +186,7 @@
     var A = kundSide ? { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'hold', prop: 'laptop' } : { who: 'girl', outfit: '#8E6CE0', pants: '#2B3A5C', pose: 'hold', prop: 'card' };
     var B = kundSide ? { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'wave' } : { who: 'old', outfit: '#2F9E6E', pants: '#4A4F5C', hat: 'flat', pose: 'wave' };
     var t = kundSide ? 'Jag hjälper dig logga in!' : 'Tillsammans fixar vi det!';
-    var svg = '<svg class="jx-pair" viewBox="0 0 220 232" aria-hidden="true" focusable="false">DEFS<g transform="translate(96 6) scale(.97)">' + char(k, B) + '</g><g transform="translate(0 0)">' + char(k, A) + '</g></svg>';
+    var svg = '<svg class="jx-pair" viewBox="0 0 220 150" aria-hidden="true" focusable="false">DEFS<g transform="translate(96 6) scale(.97)">' + char(k, B) + '</g><g transform="translate(0 0)">' + char(k, A) + '</g></svg>';
     return '<section class="jx-hero jx-help" aria-hidden="true"><div class="jx-hero-t">' + t + '</div>' + svg.replace('DEFS', k.defs()) + '</section>';
   }
   function figure(i, cls) {
