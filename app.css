@@ -1289,3 +1289,5 @@ details.manual[open] summary{margin-bottom:8px}
 .jx-end{display:none}
 .shell main.page{position:relative;z-index:1}
 .bottomnav{background:rgb(255 255 255/.62)!important;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.jx-strip{z-index:20;height:118px;background:linear-gradient(to bottom,rgb(245 238 230/0),rgb(245 238 230/.92) 42%)}
+.jx-strip svg{height:100%}
