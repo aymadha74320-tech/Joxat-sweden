@@ -1330,3 +1330,9 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 #app[data-mode=dark] .jx-search{background:var(--card);color:var(--ink)}
 #app[data-mode=dark] .jx-hero .jx-pair{filter:none}
 #app[data-mode=dark] .jx-search{background:#2b3550;color:#f1f4fb}
+
+/* Tryggt med Joxat: lika breda ikoner så texten linjerar, och text som aldrig klipps */
+.trust li{min-width:0}
+.trust li>div{min-width:0;flex:1 1 0;overflow-wrap:anywhere}
+.trust .em{flex:none;width:30px;text-align:center;font-size:22px;line-height:1.2}
+.trust .em+div strong,.trust .em+div .small{display:block}
