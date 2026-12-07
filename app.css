@@ -1314,3 +1314,7 @@ body,.shell,[data-app=kund] .shell,[data-app=joxare] .shell{background:#FFE8E0!i
 .sec>.grid2{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin-right:-16px;padding:0 16px 4px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .sec>.grid2::-webkit-scrollbar{display:none}
 .sec>.grid2 .cat{flex:0 0 150px;scroll-snap-align:start}
+.jx-hero{justify-content:flex-start!important;min-height:215px}
+.jx-hero.has-pill{min-height:270px}
+.jx-hero-art{margin-top:auto;margin-bottom:0}
+.jx-hero .jx-pair,.jx-help.jx-hero .jx-pair{height:172px}
