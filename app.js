@@ -3,7 +3,8 @@
    Joxat Sweden – kund, joxare och admin i en app.
    Data: claude db (delad, realtid). Identitet: claude user. Filer: assets.
    ===================================================================== */
-const SUPPORT_EMAIL = 'aymad.ha74320@gmail.com';
+const SUPPORT_EMAIL = 'support@joxat.se';
+const CONTACT_EMAIL = 'kontakt@joxat.se', INFO_EMAIL = 'info@joxat.se';
 const COMMISSION = 0.15; // plattformens avgift – resten (85 %) blir joxarens kredit
 const MAX_CODE_TRIES = 5;
 const REGRET_MS = 3 * 60 * 1000;
@@ -379,7 +380,8 @@ const INFO = {
   <h2>Så går ett jobb till</h2><p>1) När joxaren kommer fram visar kunden sin fyrsiffriga kod och joxaren matar in den. 2) Kunden väljer vem som tar bilder: båda eller bara joxaren. Bilder före och efter tas alltid. 3) Kameran öppnas för före-bild – bilden syns bara för den som tog den. 4) Joxaren aktiverar livekartan och startar jobbet. 5) När joxaren trycker Avsluta jobb svarar kunden JA eller NEJ. 6) Vid JA tas efter-bilder, sedan är jobbet klart.</p>
   <h2>Vad kostar det och hur betalar jag?</h2><p>Joxarens timpris visas på profilen och stiger med erfarenhet och betyg. Du kan boka en fast tid (till exempel för en flytt) – då betalar du för hela den bokade tiden och joxaren arbetar bara den tiden. Eller så beskriver du ett jobb och gissar ungefär hur lång tid det tar – då betalar du för tiden joxaren faktiskt arbetar, aldrig mindre än 1 timme, och priset stiger medan jobbet pågår. Du betalar med Swish till Joxat med bokningens referens. Joxat behåller 15 % i avgift och 85 % blir joxarens krediter när jobbet är klart. Joxaren tar ut sina krediter via Swish. Kortbetalning finns inte ännu.</p>
   <h2>RUT-avdrag</h2><p>Vissa hushållsnära tjänster kan ge rätt till RUT-avdrag enligt Skatteverkets regler. Joxat hanterar inte RUT i bokningen – läs mer hos Skatteverket.</p>
-  <h2>Försäkring</h2><p>Det finns ingen UF-försäkring. Kunden förlitar sig på sin egen hemförsäkring, och joxaren godkänner ett digitalt avtal med villkor och ansvarsfriskrivning vid registreringen.</p>`],
+  <h2>Försäkring</h2><p>Det finns ingen UF-försäkring. Kunden förlitar sig på sin egen hemförsäkring, och joxaren godkänner ett digitalt avtal med villkor och ansvarsfriskrivning vid registreringen.</p>
+  <h2>Kontakt</h2><p>Hjälp med en bokning eller appen: ${esc(SUPPORT_EMAIL)}. Samarbeten och företag: ${esc(CONTACT_EMAIL)}. Allmänna frågor och press: ${esc(INFO_EMAIL)}.</p>`],
   villkor: ['Villkor', `<p class="mute small">Senast uppdaterad 7 december 2026.</p>
   <h2>1. Vad Joxat är</h2><p>Joxat Sweden är en förmedlingstjänst som sätter kunder i kontakt med joxare, det vill säga gymnasieelever och studenter i Växjö och Kronobergs län. Uppdragen gäller enkla vardagssysslor, inte yrkesmässiga tjänster. Joxare utför uppdrag som extrajobb vid sidan av studierna. Genom att använda tjänsten godkänner du dessa villkor.</p>
   <h2>2. Konto och verifiering</h2><ul><li>Du ska ge riktiga uppgifter och hålla dem aktuella. Du ansvarar för din inloggning.</li><li>Joxare granskas av Joxat innan de syns: legitimation (ID), skola och CV. Verifieringen görs av vår partner Didit. Kunder verifieras inte med ID.</li><li>Vi kan stänga av konton som bryter mot villkoren eller missbrukar tjänsten.</li></ul>
@@ -389,7 +391,7 @@ const INFO = {
   <h2>6. Ansvar och försäkring</h2><ul><li>Joxat förmedlar kontakten och är inte arbetsgivare åt joxarna. Uppdraget är en överenskommelse mellan kunden och joxaren.</li><li>Det finns ingen UF-försäkring. Kunden förlitar sig på sin egen hemförsäkring, och joxaren godkänner ett digitalt avtal med ansvarsfriskrivning vid registreringen.</li><li>Joxat ansvarar inte för skador som uppstår under jobb i den utsträckning lagen tillåter, men begränsar inte ansvar som enligt lag inte kan begränsas.</li></ul>
   <h2>7. Regler för alla</h2><p>Du får inte använda tjänsten för olagliga eller farliga uppdrag, trakassera andra, lämna falska uppgifter eller kringgå betalningen via Joxat.</p>
   <h2>8. Ändringar och tvister</h2><p>Vi kan ändra villkoren. Vid större ändringar meddelar vi i appen. Svensk lag gäller. Konsumenter kan vända sig till Allmänna reklamationsnämnden (ARN) vid tvist.</p>
-  <p>Kundtjänst: ${esc(SUPPORT_EMAIL)}</p>`],
+  <p>Kundtjänst och hjälp med bokningar: ${esc(SUPPORT_EMAIL)}<br>Samarbeten, företag och övriga frågor: ${esc(CONTACT_EMAIL)}</p>`],
   integritet: ['Integritet', `<p class="mute small">Senast uppdaterad 7 december 2026.</p>
   <p>Joxat Sweden är personuppgiftsansvarig för uppgifterna i appen. Vi sparar bara det som behövs för att tjänsten ska fungera.</p>
   <h2>Vad vi sparar och varför</h2><ul><li><strong>Konto:</strong> namn, e-post, telefon och sparade adresser, för att kunna boka och kontakta dig.</li><li><strong>Joxare:</strong> profilbild, skola, bio, studieprogram (om du valt att visa det), CV, personnummer och verifieringsresultat, för att kunna granska och godkänna joxare.</li><li><strong>Legitimation:</strong> kontrollen görs av Didit. Du fotar ditt ID och tar en selfie hos Didit. Joxat sparar resultatet av kontrollen.</li><li><strong>Bokningar:</strong> annonser, chattmeddelanden, bilder före och efter jobbet, omdömen och betalningsuppgifter.</li><li><strong>Plats:</strong> joxarens position delas bara under ett pågående jobb och stängs av när jobbet är klart. Kundens plats delas bara om kunden väljer det.</li></ul>
@@ -398,7 +400,7 @@ const INFO = {
   <h2>Tjänster vi använder</h2><p>Vi använder leverantörer för att driva appen: Supabase (databas och inloggning), Cloudflare (drift av webbplatsen), Didit (legitimationskontroll) och Resend (e-post). De behandlar uppgifter åt oss och får inte använda dem för egna syften.</p>
   <h2>Hur länge vi sparar</h2><p>Vi sparar uppgifterna så länge du har ett konto. Om du ber oss radera kontot tar vi bort dina uppgifter. Uppgifter om betalningar sparas längre om lagen kräver det, till exempel enligt bokföringslagen.</p>
   <h2>Dina rättigheter</h2><p>Du har rätt att få veta vilka uppgifter vi har om dig, få fel rättade, få uppgifter raderade, invända mot behandling och få ut dina uppgifter. Under Inställningar kan du skicka en begäran om att ta bort kontot. Du kan också mejla oss. Du har rätt att klaga hos Integritetsskyddsmyndigheten (IMY).</p>
-  <p>Frågor? ${esc(SUPPORT_EMAIL)}</p>`]
+  <p>Frågor om dina personuppgifter eller begäran om radering: ${esc(CONTACT_EMAIL)}<br>Hjälp med appen: ${esc(SUPPORT_EMAIL)}</p>`]
 };
 function infoPage(r) { const [t, b] = INFO[r]; return `<div class="shell"><header class="topbar"><button class="iconbtn" data-act="back" aria-label="Tillbaka">${I.back}</button><span class="brand">${t}</span></header><main class="page prose">${b}</main></div>`; }
 
