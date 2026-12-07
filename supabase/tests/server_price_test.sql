@@ -15,8 +15,8 @@ begin
   perform joxat_update('listings/P1', jsonb_build_object('workerId', u2, 'status', 'booked',
     'pay', jsonb_build_object('rate', 1, 'price', 2, 'fee', 0, 'payout', 2)));
   select data into j from docs where path = 'listings/P1';
-  if (j#>>'{pay,price}')::int = 280 and (j#>>'{pay,fee}')::int = 42 and (j#>>'{pay,payout}')::int = 238 and j#>>'{pay,ref}' = 'JXP1'
-    then ok := ok + 1; out := out || E'\n✓ 2 servern räknar priset: 140 kr × 2 h = 280, avgift 42, joxaren 238';
+  if (j#>>'{pay,price}')::int = 200 and (j#>>'{pay,fee}')::int = 30 and (j#>>'{pay,payout}')::int = 170 and j#>>'{pay,ref}' = 'JXP1'
+    then ok := ok + 1; out := out || E'\n✓ 2 servern räknar priset: 100 kr × 2 h = 200, avgift 30, joxaren 170';
     else bad := bad + 1; out := out || E'\n✗ 2 fel pris ' || coalesce(j->>'pay', 'null'); end if;
   -- joxaren avbokar, kunden bokar en annan
   perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
@@ -24,9 +24,9 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
   begin
     perform joxat_update('listings/P1', jsonb_build_object('workerId', u4, 'status', 'booked',
-      'pay', jsonb_build_object('rate', 140, 'price', 280, 'fee', 42, 'payout', 238)));
+      'pay', jsonb_build_object('rate', 100, 'price', 200, 'fee', 30, 'payout', 170)));
     select data into j from docs where path = 'listings/P1';
-    if j->>'workerId' = u4::text and (j#>>'{pay,price}')::int = 280 then ok := ok + 1; out := out || E'\n✓ 3 ombokning efter avbokning fungerar och får nytt serverpris';
+    if j->>'workerId' = u4::text and (j#>>'{pay,price}')::int = 200 then ok := ok + 1; out := out || E'\n✓ 3 ombokning efter avbokning fungerar och får nytt serverpris';
     else bad := bad + 1; out := out || E'\n✗ 3 ombokning ' || j::text; end if;
   exception when others then bad := bad + 1; out := out || E'\n✗ 3 ombokning stoppades: ' || sqlerrm; end;
   begin

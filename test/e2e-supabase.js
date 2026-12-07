@@ -193,7 +193,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
       const l = (await sel({ parent: 'listings' }))[0]; await up(l.path, { ...l.data, status: 'done', doneAt: Date.now() }); return l.id; });
     await A.goto(BASE + 'kund'); await A.waitForSelector('.sheet >> text=Dags att betala', { timeout: 15000 }); await A.waitForTimeout(700); await A.screenshot({ path: '/tmp/s-pay.png' });
     const href = await A.getAttribute('.sheet a.swishbtn', 'href'); if (href !== 'swish://') throw new Error('fel Swish-länk ' + href);
-    const rows = await A.innerText('.sheet .swcard-pay'); if (!/123 456 78 90/.test(rows) || !/280 kr/.test(rows) || !/Joxat \(Elias N\.\) 280 kr JX/.test(rows)) throw new Error('fel Swish-uppgifter ' + rows.replace(/\s+/g, ' '));
+    const rows = await A.innerText('.sheet .swcard-pay'); if (!/123 456 78 90/.test(rows) || !/200 kr/.test(rows) || !/Joxat \(Elias N\.\) 200 kr JX/.test(rows)) throw new Error('fel Swish-uppgifter ' + rows.replace(/\s+/g, ' '));
     await A.screenshot({ path: '/tmp/s-pay.png' });
     await A.click('.sheet [data-act=payrep]'); await A.waitForSelector('text=Dags att betala', { state: 'detached', timeout: 15000 });
   });
