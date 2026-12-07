@@ -1262,3 +1262,14 @@ details.manual[open] summary{margin-bottom:8px}
 .jx-emptyfig{display:flex;justify-content:center;margin-bottom:6px}
 .jx-mini{overflow:visible;filter:drop-shadow(0 3px 4px rgb(0 0 0/.14))}
 @media(prefers-reduced-motion:no-preference){.jx-hero .jx-pair{animation:jx-bob 3.6s ease-in-out infinite}.jx-mini{animation:jx-bob 2.8s ease-in-out infinite}}
+
+/* halva figurer i rutorna, hela stora figurer i bakgrunden */
+.jx-hero{min-height:112px;padding-top:10px}
+.jx-hero .jx-pair{height:118px}
+.jx-bg{height:min(64vh,520px);bottom:78px;width:min(620px,100%);z-index:0;opacity:1}
+.jx-bg.nonav{bottom:0}
+.jx-bg .jx-pair{height:100%;width:auto;filter:drop-shadow(0 8px 8px rgb(0 0 0/.12));animation:none}
+.jx-has-bg main.page,.jx-has-bg .topbar{position:relative;z-index:1}
+.jx-has-bg main.page{padding-bottom:130px}
+.cat{position:relative;overflow:hidden}
+.cat .em.fig-em{margin:2px 0 -2px 0}

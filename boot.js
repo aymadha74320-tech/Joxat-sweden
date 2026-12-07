@@ -121,10 +121,10 @@
     girl: { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'wave' }
   };
 
-  function pair(key) {
+  function pair(key, half) {
     var r = ROLES[key] || ROLES.kund, k = kit();
     var m = r.m, h = HELP[m.who === 'old' ? 'girl' : 'old'];
-    var svg = '<svg class="jx-pair" viewBox="0 0 250 232" aria-hidden="true" focusable="false">DEFS' +
+    var svg = '<svg class="jx-pair" viewBox="0 0 250 ' + (half ? 148 : 232) + '" aria-hidden="true" focusable="false">DEFS' +
       '<g transform="translate(118 8) scale(.96)">' + char(k, h) + '</g>' +
       '<g transform="translate(6 0)">' + char(k, m) + '</g></svg>';
     return { svg: svg.replace('DEFS', k.defs()), t: r.t };
@@ -133,23 +133,23 @@
   // Fast bakgrund för en sida: figurerna står längst ned bakom innehållet.
   function bg(key, nonav) {
     var p = pair(key);
-    return '<div class="jx-bg' + (nonav ? ' nonav' : '') + '" aria-hidden="true"><div class="jx-say">' + p.t + '</div>' + p.svg + '</div>';
+    return '<div class="jx-bg' + (nonav ? ' nonav' : '') + '" aria-hidden="true">' + p.svg + '</div>';
   }
   // En enda figur (för kort och knappar)
   function one(key, px) {
-    var r = ROLES[key] || ROLES.kund, k = kit(), o = {}; for (var x in r.m) o[x] = r.m[x];
+    var c, r = ROLES[key] || ROLES.kund, k = kit(), o = {}; for (var x in r.m) o[x] = r.m[x];
     if (o.pose === 'wave' && key !== 'kund' && key !== 'joxare' && key !== 'start') o.pose = 'side';
-    return '<svg class="jx-one" viewBox="0 0 130 230" height="' + px + '" width="' + Math.round(px * 0.565) + '" aria-hidden="true" focusable="false">' + k.defs() + char(k, o) + '</svg>';
+    return '<svg class="jx-one" viewBox="0 0 130 138" width="' + px + '" height="' + Math.round(px * 138 / 130) + '" aria-hidden="true" focusable="false">' + (c = char(k, o), k.defs() + c) + '</svg>';
   }
   // Liten figur för tomma lägen: växlar mellan gamling och tjej, höjer axlarna
   var _mini = 0;
   function mini() {
-    var k = kit(), o = _mini++ % 2 ? { who: 'girl', outfit: '#3E7BE0', pants: '#2B3A5C', pose: 'wave' } : { who: 'old', outfit: '#8E6CE0', pants: '#4A4F5C', hat: 'flat', pose: 'wave' };
-    return '<svg class="jx-mini" viewBox="0 0 130 230" height="96" width="54" aria-hidden="true" focusable="false">' + k.defs() + char(k, o) + '</svg>';
+    var c, k = kit(), o = _mini++ % 2 ? { who: 'girl', outfit: '#3E7BE0', pants: '#2B3A5C', pose: 'wave' } : { who: 'old', outfit: '#8E6CE0', pants: '#4A4F5C', hat: 'flat', pose: 'wave' };
+    return '<svg class="jx-mini" viewBox="0 0 130 230" height="96" width="54" aria-hidden="true" focusable="false">' + (c = char(k, o), k.defs() + c) + '</svg>';
   }
   // Banner överst på en sida: pratbubbla till vänster, paret till höger
   function hero(key) {
-    var p = pair(key);
+    var p = pair(key, true);
     return '<section class="jx-hero" aria-hidden="true"><div class="jx-hero-t">' + p.t + '</div>' + p.svg + '</section>';
   }
   // Inloggning: två figurer som hjälper varandra, tätt ihop
@@ -158,7 +158,7 @@
     var A = kundSide ? { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'hold', prop: 'laptop' } : { who: 'girl', outfit: '#8E6CE0', pants: '#2B3A5C', pose: 'hold', prop: 'card' };
     var B = kundSide ? { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'wave' } : { who: 'old', outfit: '#2F9E6E', pants: '#4A4F5C', hat: 'flat', pose: 'wave' };
     var t = kundSide ? 'Jag hjälper dig logga in!' : 'Tillsammans fixar vi det!';
-    var svg = '<svg class="jx-pair" viewBox="0 0 220 232" aria-hidden="true" focusable="false">DEFS<g transform="translate(96 6) scale(.97)">' + char(k, B) + '</g><g transform="translate(0 0)">' + char(k, A) + '</g></svg>';
+    var svg = '<svg class="jx-pair" viewBox="0 0 220 148" aria-hidden="true" focusable="false">DEFS<g transform="translate(96 6) scale(.97)">' + char(k, B) + '</g><g transform="translate(0 0)">' + char(k, A) + '</g></svg>';
     return '<section class="jx-hero jx-help" aria-hidden="true"><div class="jx-hero-t">' + t + '</div>' + svg.replace('DEFS', k.defs()) + '</section>';
   }
   function figure(i, cls) {
