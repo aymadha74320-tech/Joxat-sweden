@@ -88,6 +88,7 @@ const FIG = {
   joxare: { sk: '#F2C29B', ou: '#F5821F', hat: ['cap', '#F5821F'], hair: '#3A2A20', prop: () => `${ball('#FFC93C', '<path d="M78 48l3.4 7 7.6 1-5.6 5.3 1.5 7.5-6.9-3.8-6.9 3.8 1.5-7.5-5.6-5.3 7.6-1z"/>')}`, c: ['#FFC93C'] },
 };
 function fig(kind, px = 48) {
+  if (window.jxOne) return jxOne(kind, Math.round(px * 1.7));
   const f = FIG[kind] || FIG.annat; const cols = [f.sk, f.ou, f.hat[1], f.hair, ...(f.c || [])];
   const head = `<circle cx="42" cy="38" r="19" fill="url(#${gid(f.sk)})"/>`;
   const H = f.hat[0], hc = f.hat[1];
@@ -294,7 +295,7 @@ if (PATHS) document.addEventListener('click', e => {
 });
 const appOf = r => r.startsWith('kund') ? 'kund' : r.startsWith('joxare') ? 'joxare' : r === 'admin' ? 'admin' : 'portal';
 
-function setHTML(el, html) { if (el._html === html) return false; el._html = html; el.innerHTML = html; return true; }
+function setHTML(el, html) { if (window.jxMini && html.indexOf('class="empty"') > -1) html = html.replace(/<div class="empty">/g, () => '<div class="empty"><div class="jx-emptyfig">' + jxMini() + '</div>'); if (el._html === html) return false; el._html = html; el.innerHTML = html; return true; }
 function draw() {
   const r = route(); const app = appOf(r); const root = $('#app');
   root.dataset.app = app; root.dataset.mode = mode(app);
@@ -325,10 +326,10 @@ function shell(app, body, active, key) {
     ? [['kund', 'Tjänster', I.grid], ['kund-workers', 'Joxare', I.people], ['kund-new', '', I.plus, 1], ['kund-schema', 'Schema', I.cal], ['kund-settings', 'Inställn.', I.cog]]
     : [['joxare', 'Radar', I.radar], ['joxare-schema', 'Schema', I.cal], ['joxare-wallet', 'Plånbok', I.wallet], ['joxare-profile', 'Profil', I.user], ['joxare-settings', 'Inställn.', I.cog]];
   const n = unread(app);
-  return `<div class="shell jx-has-bg">${window.jxBg ? jxBg(key || active) : ''}
+  return `<div class="shell">
   <header class="topbar"><a class="brand" href="#" style="text-decoration:none">${logo()}Joxat <small>${app === 'kund' ? 'Kund' : 'Joxare'}</small></a>
   <button class="iconbtn" data-act="ov" data-type="notifs" aria-label="Notiser${n ? ', ' + n + ' olästa' : ''}">${I.bell}${n ? `<span class="badge">${n}</span>` : ''}</button></header>
-  <main class="page">${body}</main>
+  <main class="page">${window.jxHero ? jxHero(key || active) : ''}${body}</main>
   <nav class="bottomnav" aria-label="Huvudmeny">${tabs.map(t => t[3]
     ? `<a href="#${t[0]}" data-act="plusnew" aria-label="Skapa annons"><span class="plus">${t[2]}</span></a>`
     : `<a href="#${t[0]}" ${active === t[0] ? 'aria-current="page"' : ''}>${t[2]}${t[1]}${t[0] === 'joxare-schema' && S.d.workers[S.uid] && myActive().length ? `<span class="badge nb" aria-label="${myActive().length} aktiva jobb">${myActive().length}</span>` : ''}</a>`).join('')}</nav></div>`;
@@ -424,7 +425,7 @@ function loginView(app, prof) {
     <div class="newacc"><span>👋 Är du ny?</span><button class="btn" data-act="authmode" data-app="${app}" data-v="register">Skapa konto</button></div>`;
   const heading = mode === 'register' ? (k ? 'Skapa kundkonto' : 'Skapa joxarkonto') : (k ? 'Kund – logga in' : 'Joxare – logga in');
   return `<div class="shell jx-login"><header class="topbar"><span class="brand">${logo()}Joxat <small>${k ? 'Kund' : 'Joxare'}</small></span></header>
-  ${window.jxBg ? jxBg(k ? 'kund' : 'joxare', true) : ''}<main class="page stack"><h1>${heading}</h1>
+  <main class="page stack">${window.jxHelp ? jxHelp(role) : ''}<h1>${heading}</h1>
   ${HOSTED ? `<p class="mute">Du är inloggad. Fyll i uppgifterna nedan för att börja använda Joxat som ${k ? 'kund' : 'joxare'}.</p>` : ''}${body}
   <p class="switchline">${k ? 'Student och vill jobba extra? <a href="#joxare">Bli joxare</a>' : 'Söker du hjälp hemma? <a href="#kund">Gå till kundsidan</a>'}</p>
   <p class="mute small">${HOSTED ? 'Kund- och joxarprofilen hör till samma Joxat-konto.' : 'Kund- och joxarkonto registreras och loggas in var för sig, även med samma e-post. Kontot är kopplat till ditt claude.ai-konto.'}</p></main></div>`;
