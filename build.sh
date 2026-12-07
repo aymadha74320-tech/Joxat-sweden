@@ -4,6 +4,6 @@
 set -e
 rm -rf public
 mkdir -p public
-cp index.html app.js app.css config.js supabase-shim.js swish-test.html _headers favicon.ico site.webmanifest public/
+cp index.html app.js boot.js app.css config.js supabase-shim.js swish-test.html _headers favicon.ico site.webmanifest public/
 cp -r icons public/
 echo "Klart: $(ls public | wc -l) filer i public/"

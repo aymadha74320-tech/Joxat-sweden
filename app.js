@@ -302,13 +302,13 @@ function draw() {
   if (['faq', 'villkor', 'integritet'].includes(r)) { root.dataset.app = 'portal'; setHTML(root, infoPage(r)); return; }
   if (app === 'portal') {
     // ingen startsida: man hamnar automatiskt efter roll (joxarprofil → joxare, annars kund)
-    if (!S.ready) { setHTML(root, `<div class="shell"><main class="page"><div class="empty">${S.noDb ? noDbMsg() : 'Laddar…'}</div></main></div>`); return; }
+    if (!S.ready) { setHTML(root, `<div class="shell"><main class="page">${S.noDb ? `<div class="empty">${noDbMsg()}</div>` : jxLoading()}</main></div>`); return; }
     // Startsida: väljer kund eller joxare. Har man bara en profil går man direkt dit.
     const hasK = !!S.d.customers[S.uid], hasJ = !!S.d.workers[S.uid];
     if (hasK !== hasJ) { const to = hasJ ? 'joxare' : 'kund'; setTimeout(() => { if (!route()) go(to, true); }, 0); return; }
     setHTML(root, startPage()); return;
   }
-  if (!S.ready) { setHTML(root, `<div class="shell"><main class="page"><div class="empty">${S.noDb ? noDbMsg() : S.slow ? 'Datan kan inte nås just nu. Kontrollera anslutningen – sidan försöker igen av sig själv.' : 'Laddar…'}</div></main></div>`); return; }
+  if (!S.ready) { setHTML(root, `<div class="shell"><main class="page">${S.noDb ? `<div class="empty">${noDbMsg()}</div>` : jxLoading(S.slow ? 'Det tar lite längre tid än vanligt. Sidan försöker igen av sig själv.' : '')}</main></div>`); return; }
   if (app === 'admin') { setHTML(root, adminView()); return; }
   const prof = app === 'kund' ? S.d.customers[S.uid] : S.d.workers[S.uid];
   if (r.endsWith('-login') || !prof || !sess(app)) { setHTML(root, loginView(app, prof)); return; }
@@ -423,8 +423,8 @@ function loginView(app, prof) {
     <button type="button" class="linkbtn" data-act="authmode" data-app="${app}" data-v="forgot" style="align-self:flex-start">Glömt lösenord?</button></form>
     <div class="newacc"><span>👋 Är du ny?</span><button class="btn" data-act="authmode" data-app="${app}" data-v="register">Skapa konto</button></div>`;
   const heading = mode === 'register' ? (k ? 'Skapa kundkonto' : 'Skapa joxarkonto') : (k ? 'Kund – logga in' : 'Joxare – logga in');
-  return `<div class="shell"><header class="topbar"><span class="brand">${logo()}Joxat <small>${k ? 'Kund' : 'Joxare'}</small></span></header>
-  <main class="page stack"><h1>${heading}</h1>
+  return `<div class="shell jx-login"><header class="topbar"><span class="brand">${logo()}Joxat <small>${k ? 'Kund' : 'Joxare'}</small></span></header>
+  ${window.jxScene ? jxScene() : ''}<main class="page stack"><h1>${heading}</h1>
   ${HOSTED ? `<p class="mute">Du är inloggad. Fyll i uppgifterna nedan för att börja använda Joxat som ${k ? 'kund' : 'joxare'}.</p>` : ''}${body}
   <p class="switchline">${k ? 'Student och vill jobba extra? <a href="#joxare">Bli joxare</a>' : 'Söker du hjälp hemma? <a href="#kund">Gå till kundsidan</a>'}</p>
   <p class="mute small">${HOSTED ? 'Kund- och joxarprofilen hör till samma Joxat-konto.' : 'Kund- och joxarkonto registreras och loggas in var för sig, även med samma e-post. Kontot är kopplat till ditt claude.ai-konto.'}</p></main></div>`;
