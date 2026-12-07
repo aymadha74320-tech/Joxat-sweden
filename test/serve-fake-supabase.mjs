@@ -71,6 +71,13 @@ http.createServer(async (req, res) => {
       if (codes.get(lid + 'C') === h) { Object.assign(x, { status: 'verified', verifiedAt: Date.now(), codeStep: 2, events: [...(x.events || []), { kind: 'verified', by: uid, at: Date.now() }] }); touch(p); return send(200, { ok: true, step: 2 }); }
       x.attW = (x.attW || 0) + 1; touch(p); return send(200, { ok: false, step: 0, message: 'Fel kod.' });
     }
+    if (op === 'rpc/joxat_finalize_price') {
+      const { lid } = body(); const p = 'listings/' + lid; const x = docs.get(p);
+      if (!x || x.customerId !== uid) return send(403, { message: 'Bara kunden kan godkänna slutpriset.' });
+      if (x.billing !== 'job' || (x.pay && x.pay.final)) return send(200, x.pay);
+      const mins = Math.max(60, Math.ceil(((x.endReqAt || Date.now()) - x.startedAt) / 60000)); const price = Math.round(x.pay.rate * mins / 60), fee = Math.round(price * 0.15);
+      x.pay = { ...x.pay, price, fee, payout: price - fee, minutes: mins, final: true }; touch(p); return send(200, x.pay);
+    }
     return send(404, { message: 'okänd operation ' + op });
   } catch (e) { return send(e.status || 500, { message: e.message || String(e), code: e.status === 403 ? '42501' : 'error' }); }
 }).listen(PORT, () => console.log('fake supabase on', PORT));

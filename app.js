@@ -138,6 +138,21 @@ const isNowJob = x => LIVE.includes(x.status) || (x.when === 'now' && ['open', '
 const L = id => S.listings.find(x => x.id === id);
 const pubName = p => p ? `${p.firstName || ''} ${(p.lastName || '').slice(0, 1)}${p.lastName ? '.' : ''}`.trim() : 'Okänd';
 function rating(uid, fromRole) { const r = S.reviews.filter(x => x.to === uid && x.role === fromRole); const n = r.length; return { n, avg: n ? r.reduce((a, b) => a + b.stars, 0) / n : 0, list: r }; }
+const isJob = x => x.billing === 'job';
+const ratePrice = (rate, min) => Math.round(rate * Math.max(60, min) / 60);
+const workedMin = x => x.startedAt ? Math.max(0, Math.ceil(((x.status === 'started' ? now() : (x.endReqAt || now())) - x.startedAt) / 60000)) : 0;
+function priceNote(x) {
+  if (!isJob(x)) return `Pris för bokad tid: ${fmtDur(x.dur)}. Joxaren arbetar bara den tiden.`;
+  if (x.pay && x.pay.final) return `Slutpris för ${x.pay.minutes} min verklig arbetstid (minst 1 timme).`;
+  return `Preliminärt pris för ungefär ${fmtDur(x.dur)}. Slutpriset räknas på tiden joxaren faktiskt arbetar (minst 1 timme).`;
+}
+async function finalizePrice(x) {
+  if (!isJob(x) || !x.pay || x.pay.final) return x;
+  const mins = Math.max(60, Math.ceil(((x.endReqAt || now()) - x.startedAt) / 60000)); let pay;
+  if (window.JOXAT_RPC && window.JOXAT_RPC.finalizePrice) pay = await window.JOXAT_RPC.finalizePrice(x.id);
+  else { const price = ratePrice(x.pay.rate, mins), fee = Math.round(price * COMMISSION); pay = { ...x.pay, price, fee, payout: price - fee, minutes: mins, final: true }; await doc('listings/' + x.id).update({ pay }); }
+  return { ...x, pay };
+}
 function workerRate(wid) { const done = S.listings.filter(x => x.workerId === wid && x.status === 'done').length; const r = rating(wid, 'kund'); const good = r.list.filter(x => x.stars >= 4).length; const rate = Math.min(200, 90 + good * 5); return { rate, done, good, ...r }; }
 function events(uid, kind) { let n = 0; for (const x of S.listings) for (const e of (x.events || [])) if (e.by === uid && e.kind === kind && (kind !== 'cancel' || e.late)) n++; return n; }
 function inSchool(w, t = now()) {
@@ -362,7 +377,7 @@ const INFO = {
   faq: ['Vanliga frågor', `<h2>Hur funkar det?</h2><p>Kunden lägger upp en syssla. Joxare som är online ser den i sin radar och visar intresse. Kunden väljer bland de intresserade, och joxaren får den exakta adressen först när den blivit vald.</p>
   <h2>Vem är joxarna?</h2><p>Gymnasieelever och studenter på Linnéuniversitetet, i Växjö och närliggande orter i Kronobergs län. Joxat är alltid ett extrajobb vid sidan av studierna – aldrig ett heltidsjobb. Joxare kan inte gå online under schemalagd skoltid.</p>
   <h2>Så går ett jobb till</h2><p>1) När joxaren kommer fram visar kunden sin fyrsiffriga kod och joxaren matar in den. 2) Kunden väljer vem som tar bilder: båda eller bara joxaren. Bilder före och efter tas alltid. 3) Kameran öppnas för före-bild – bilden syns bara för den som tog den. 4) Joxaren aktiverar livekartan och startar jobbet. 5) När joxaren trycker Avsluta jobb svarar kunden JA eller NEJ. 6) Vid JA tas efter-bilder, sedan är jobbet klart.</p>
-  <h2>Vad kostar det och hur betalar jag?</h2><p>Joxarens timpris visas på profilen och stiger med erfarenhet och betyg. Priset (timpris × uppskattad tid) låses när du väljer joxare. Du betalar med Swish till Joxat med bokningens referens. Joxat behåller 15 % i avgift och 85 % blir joxarens krediter när jobbet är klart. Joxaren tar ut sina krediter via Swish. Kortbetalning finns inte ännu.</p>
+  <h2>Vad kostar det och hur betalar jag?</h2><p>Joxarens timpris visas på profilen och stiger med erfarenhet och betyg. Du kan boka en fast tid (till exempel för en flytt) – då betalar du för hela den bokade tiden och joxaren arbetar bara den tiden. Eller så beskriver du ett jobb och gissar ungefär hur lång tid det tar – då betalar du för tiden joxaren faktiskt arbetar, aldrig mindre än 1 timme, och priset stiger medan jobbet pågår. Du betalar med Swish till Joxat med bokningens referens. Joxat behåller 15 % i avgift och 85 % blir joxarens krediter när jobbet är klart. Joxaren tar ut sina krediter via Swish. Kortbetalning finns inte ännu.</p>
   <h2>RUT-avdrag</h2><p>Vissa hushållsnära tjänster kan ge rätt till RUT-avdrag enligt Skatteverkets regler. Joxat hanterar inte RUT i bokningen – läs mer hos Skatteverket.</p>
   <h2>Försäkring</h2><p>Det finns ingen UF-försäkring. Kunden förlitar sig på sin egen hemförsäkring, och joxaren godkänner ett digitalt avtal med villkor och ansvarsfriskrivning vid registreringen.</p>`],
   villkor: ['Villkor', `<p>Genom att använda Joxat Sweden godkänner du följande:</p><ul><li>Joxat förmedlar kontakt mellan kunder och joxare i Växjö. Uppdragen gäller enkla vardagssysslor, inte yrkestjänster.</li><li>Joxaren utför uppdrag som extrajobb vid sidan av studier och godkänner ett digitalt avtal om villkor och ansvarsfriskrivning.</li><li>Det finns ingen UF-försäkring; kunden förlitar sig på sin egen hemförsäkring.</li><li>Avbokning: kort ångerfönster för direktjobb; avbokning nära schemalagd tid kräver orsak och upprepade sena avbokningar ger varning. Utebliven joxare eller kund kan rapporteras.</li><li>Kunden betalar bokningens pris till Joxat via Swish. Joxat tar 15 % i avgift; 85 % krediteras joxaren när jobbet är godkänt och klart. En betalning räknas först när Joxat har bekräftat att pengarna har kommit in. Återbetalning vid avbokning hanteras via kundtjänst.</li></ul><p>Kundtjänst: ${esc(SUPPORT_EMAIL)}</p>`],
@@ -459,14 +474,14 @@ const myListings = () => S.listings.filter(x => x.customerId === S.uid).sort((a,
 function lateWarn(uid) { const n = events(uid, 'cancel'); return n >= 2 ? `<div class="note warn">Du har ${n} sena avbokningar. Upprepade sena avbokningar kan leda till att kontot spärras.</div>` : ''; }
 // Förslag efter säsong: vinter = snö först, sommar = trädgård först
 const POPULAR = () => { const m = new Date().getMonth(); const winter = m >= 10 || m <= 2; return (winter ? [['sno', 'Skotta snö']] : [['tradgard', 'Klippa gräs']]).concat([['arenden', 'Handla mat'], ['arenden', 'Hämta paket'], ['teknik', 'Hjälp med mobilen'], ['djur', 'Rasta hund'], ['bara', 'Bära möbler'], ['stad', 'Dammsuga & torka']]); };
-const HOW_STEPS = [['Lägg upp sysslan', 'Välj tjänst, tid och ungefär hur lång tid det tar.'], ['Joxare visar intresse', 'Granskade elever och studenter i Kronoberg som är online ser jobbet.'], ['Välj och chatta', 'Jämför profiler och betyg. Priset låses när du väljer.'], ['Koder vid dörren', 'Ni matar in varandras fyrsiffriga koder när joxaren kommer.'], ['Godkänn och betala', 'Godkänn jobbet, swisha till Joxat och lämna ett betyg.']];
-const TRUST = [['🪪', 'Granskade joxare', 'Joxat kontrollerar ID, skola och CV innan en joxare får synas.'], ['🔢', 'Koder vid ankomst', 'Jobbet startar först när joxaren har matat in din kod.'], ['🔒', 'Fast pris', 'Priset låses när du väljer joxare – inga överraskningar.'], ['⭐', 'Betyg åt båda håll', 'Kund och joxare betygsätter varandra efter varje jobb.']];
+const HOW_STEPS = [['Lägg upp sysslan', 'Välj tjänst, tid och ungefär hur lång tid det tar.'], ['Joxare visar intresse', 'Granskade elever och studenter i Kronoberg som är online ser jobbet.'], ['Välj och chatta', 'Jämför profiler och betyg. Fast tid betalas som bokat, annars betalar du för verklig arbetstid (minst 1 timme).'], ['Koder vid dörren', 'Du visar din fyrsiffriga kod när joxaren kommer.'], ['Godkänn och betala', 'Godkänn jobbet, swisha till Joxat och lämna ett betyg.']];
+const TRUST = [['🪪', 'Granskade joxare', 'Joxat kontrollerar ID, skola och CV innan en joxare får synas.'], ['🔢', 'Koder vid ankomst', 'Jobbet startar först när joxaren har matat in din kod.'], ['🔒', 'Rättvist pris', 'Bokad tid betalas som bokat. Annars betalar du bara för tiden jobbet faktiskt tar, minst 1 timme.'], ['⭐', 'Betyg åt båda håll', 'Kund och joxare betygsätter varandra efter varje jobb.']];
 function kHome() {
   const me = S.d.customers[S.uid]; const live = myListings().filter(isNowJob).sort((a, b) => (a.startAt || 0) - (b.startAt || 0));
   return `<div class="stack"><h1>Hej ${esc(me.firstName)}!</h1><p class="mute">Vad behöver du hjälp med? Välj en tjänst.</p>
   ${live.length ? `<div class="sec" style="margin-top:4px"><h2>⚡ Pågående just nu</h2><div class="stack">${live.map(listingCard).join('')}</div></div>` : ''}
   ${lateWarn(S.uid)}
-  <div class="sec"><h2>🧰 Tjänster</h2><div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}"><span class="em fig-em" aria-hidden="true">${fig(c.id, 54)}</span>${c.name}<span class="small mute">${c.tpl.length ? c.tpl.length + ' val + övrigt' : 'Beskriv själv'}</span></button>`).join('')}</div></div>
+  <div class="sec"><h2>🧰 Tjänster</h2><div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}"><span class="em fig-em" aria-hidden="true">${fig(c.id, 54)}</span>${c.name}</button>`).join('')}</div></div>
   <div class="sec"><h2>🔥 Vanligt just nu</h2><div class="chips">${POPULAR().map(([c, t]) => `<button class="chip" data-act="svcpick" data-cat="${c}" data-tpl="${esc(t)}"><span aria-hidden="true">${tplEm(catOf(c), t)}</span>${esc(t)}</button>`).join('')}</div></div>
   ${myListings().length ? '' : `<div class="sec"><h2>Så funkar det</h2><ol class="howto">${HOW_STEPS.map(([h, b]) => `<li><strong>${h}</strong><span class="mute small">${b}</span></li>`).join('')}</ol></div>`}
   <div class="trust"><h2>🛡️ Tryggt med Joxat</h2><ul>${TRUST.map(([e, h, b]) => `<li><span class="em" aria-hidden="true">${e}</span><div><strong>${h}</strong><span class="mute small">${b}</span></div></li>`).join('')}</ul></div>
@@ -532,7 +547,10 @@ function kNew() {
   <fieldset class="stack" style="border:0;padding:0;margin:0"><legend class="fq" style="margin-bottom:6px">När ska jobbet göras?</legend>
    <div class="seg" role="group"><button type="button" data-act="nlwhen" data-v="now" aria-pressed="${n.when !== 'scheduled'}">Så snart som möjligt</button><button type="button" data-act="nlwhen" data-v="scheduled" aria-pressed="${n.when === 'scheduled'}">Välj dag och tid</button></div>
    ${n.when === 'scheduled' ? calPicker(n) : '<p class="mute small">Joxare som är online nu ser jobbet direkt och kan komma inom kort.</p>'}</fieldset>
-  <label class="f"><span class="fq">Hur lång tid tar jobbet ungefär?</span> <span class="hint">I minuter, minst 60 (1 timme) och högst 480 (8 timmar). Första timmen kostar timpriset, därefter timpriset ÷ 60 för varje minut.</span><input class="i" type="number" name="dur" min="60" max="480" step="1" inputmode="numeric" value="${esc(n.dur || 60)}" required></label>
+  <fieldset class="stack" style="border:0;padding:0;margin:0"><legend class="fq" style="margin-bottom:6px">Hur ska jobbet prissättas?</legend>
+   <div class="seg" role="group"><button type="button" data-act="nlbill" data-v="job" aria-pressed="${n.billing === 'job'}">Betala för verklig tid</button><button type="button" data-act="nlbill" data-v="time" aria-pressed="${n.billing !== 'job'}">Boka fast tid</button></div>
+   <p class="mute small">${n.billing === 'job' ? 'Du gissar ungefär hur länge jobbet tar, men betalar för tiden joxaren faktiskt arbetar – minst 1 timme. Priset stiger medan jobbet pågår.' : 'Du bokar joxaren för en bestämd tid, till exempel en flytt. Du betalar för hela tiden och joxaren arbetar bara den tiden.'}</p></fieldset>
+  <label class="f"><span class="fq">${n.billing === 'job' ? 'Hur lång tid tar jobbet ungefär?' : 'Hur lång tid vill du boka joxaren?'}</span> <span class="hint">I minuter, minst 60 (1 timme) och högst 480 (8 timmar). Första timmen kostar timpriset, därefter timpriset ÷ 60 för varje minut.</span><input class="i" type="number" name="dur" min="60" max="480" step="1" inputmode="numeric" value="${esc(n.dur || 60)}" required></label>
   <p class="note small">📸 På plats tas alltid bilder före och efter jobbet. När joxaren har matat in din kod väljer du om ni båda tar bilder eller bara joxaren.</p>
   ${e ? `<p class="err" role="alert">${esc(e)}</p>` : ''}
   ${n.editId ? `<button class="btn pri big" ${S.busy ? 'disabled' : ''}>Spara ändringar</button>
@@ -541,7 +559,7 @@ function kNew() {
   <p class="mute small" style="text-align:center">Ett utkast syns bara för dig. Du hittar det under plusknappen.</p></form>`}`;
 }
 // Utkast sparas i kundens privata dokument, så de finns kvar på alla enheter
-const DRAFT_KEYS = ['cat', 'tpl', 'other', 'desc', 'follow', 'address', 'instr', 'when', 'startAt', 'dur', 'img'];
+const DRAFT_KEYS = ['cat', 'tpl', 'other', 'desc', 'follow', 'address', 'instr', 'when', 'startAt', 'dur', 'billing', 'img'];
 const myDrafts = () => Object.entries((S.cpriv || {}).drafts || {}).map(([id, d]) => ({ id, ...d })).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
 function draftsHTML() {
   const ds = myDrafts(); if (!ds.length) return '';
@@ -587,7 +605,7 @@ function kSettings() {
   <form class="card stack" data-form="kAddr"><h2>Adresser</h2>${(cp.addresses || []).map((a, i) => `<div class="row between"><span>${esc(a)}${a === cp.address ? ' <span class="pill">Standard</span>' : ''}</span><span class="row">${a !== cp.address ? `<button type="button" class="btn sm" data-act="addrdef" data-i="${i}">Gör standard</button>` : ''}<button type="button" class="btn sm bad" data-act="addrdel" data-i="${i}">Ta bort</button></span></div>`).join('') || '<p class="mute">Inga sparade adresser.</p>'}
    <label class="f">Ny adress<input class="i" name="addr" placeholder="Gatan 1, Växjö"></label><button class="btn">Lägg till</button></form>
   <div class="card stack"><h2>Notiser</h2><p class="mute small">Notiser visas i appen under klockan och finns kvar efter omladdning. Push-notiser och e-post skickas inte i den här versionen.</p></div>
-  <div class="card stack"><h2>Betalningar</h2><p class="mute small">Du betalar varje bokning med Swish direkt i bokningen. Priset låses när du väljer joxare. Kortbetalning finns inte ännu.</p>${(() => { const pl = myListings().filter(x => x.pay && paidOf(x.id)); return pl.length ? `<p class="small">Betalt hittills: <strong>${kr(pl.reduce((a, x) => a + paidOf(x.id).amount, 0))}</strong> för ${pl.length} ${pl.length === 1 ? 'bokning' : 'bokningar'}.</p>` : ''; })()}</div>
+  <div class="card stack"><h2>Betalningar</h2><p class="mute small">Du betalar varje bokning med Swish direkt i bokningen. Priset beror på bokad tid eller på verklig arbetstid (minst 1 timme). Kortbetalning finns inte ännu.</p>${(() => { const pl = myListings().filter(x => x.pay && paidOf(x.id)); return pl.length ? `<p class="small">Betalt hittills: <strong>${kr(pl.reduce((a, x) => a + paidOf(x.id).amount, 0))}</strong> för ${pl.length} ${pl.length === 1 ? 'bokning' : 'bokningar'}.</p>` : ''; })()}</div>
   <form class="card stack" data-form="changePw" data-app="kund"><h2>Byt lösenord</h2><label class="f">Nuvarande lösenord<input class="i" name="cur" type="password" autocomplete="current-password"></label><div class="grid2"><label class="f">Nytt lösenord<input class="i" name="pw" type="password" autocomplete="new-password"></label><label class="f">Bekräfta<input class="i" name="pw2" type="password" autocomplete="new-password"></label></div><button class="btn">Byt lösenord</button></form>${modeCard('kund', pm)}${supportCard('kund')}
   <div class="card stack"><h2>Integritet & info</h2><div class="row"><button class="btn sm" data-act="page" data-p="integritet">Integritet</button><button class="btn sm" data-act="page" data-p="villkor">Villkor</button><button class="btn sm" data-act="page" data-p="faq">Vanliga frågor</button></div></div>
   <button class="btn big bad" data-act="logout" data-app="kund">Logga ut</button></div>`;
@@ -920,11 +938,11 @@ const OV = {
       ${PHOTO_CHOICES.map(m => `<button class="card tap choice" data-act="setphoto" data-id="${x.id}" data-v="${m}"><strong>${m === 'both' ? '👥' : '🧑‍🔧'} ${PHOTO[m]}</strong><p class="mute small">${PHOTO_DESC[m]}</p></button>`).join('')}
       <p class="mute small">Bilderna är privata för den som tar dem och visas inte för den andra parten.</p>${skipBtn(x, o.role)}</div></div></div>`;
     if (o.t === 'pay') return head('💰 Dags att betala') + `<div class="stack"><p>Jobbet <strong>${title}</strong> är klart. Swisha nu till Joxat för att avsluta bokningen.</p>
-      <div class="card stack" style="text-align:center"><p class="mute small">Att betala</p><p class="bigamt">${kr(x.pay.price)}</p><p class="mute small">Fast pris för ${fmtDur(x.dur)}</p></div>
+      <div class="card stack" style="text-align:center"><p class="mute small">Att betala</p><p class="bigamt">${kr(x.pay.price)}</p><p class="mute small">${esc(priceNote(x))}</p></div>
       ${swishButton(x)}
       <button class="btn pri big" data-act="payrep" data-id="${x.id}">✅ Jag har swishat</button>
       <p class="mute small">Meddelandet kopplar betalningen till din bokning. Joxat bekräftar när pengarna har kommit in. Problem med betalningen? Mejla ${esc(SUPPORT_EMAIL)}.</p>${skipBtn(x, o.role)}</div></div></div>`;
-    if (o.t === 'decide') return head('Vill du godkänna avslut?') + `<div class="stack"><p>Joxaren vill avsluta <strong>${title}</strong>.</p>
+    if (o.t === 'decide') return head('Vill du godkänna avslut?') + `<div class="stack"><p>Joxaren vill avsluta <strong>${title}</strong>.</p>${isJob(x) && x.pay ? `<div class="note">Joxaren har arbetat ${fmtDur(workedMin(x) / 60)}. Slutpris: <strong>${kr(ratePrice(x.pay.rate, workedMin(x)))}</strong> (minst 1 timme).</div>` : ''}
       <button class="btn pri big" data-act="decide" data-id="${x.id}" data-v="yes">✅ JA – godkänn avslut</button><button class="btn big" data-act="decide" data-id="${x.id}" data-v="no">❌ NEJ – inte klart</button>
       <p class="mute small">${x.photoMode && x.photoMode !== 'none' ? 'Vid JA öppnas kameran för efter-bild enligt bildvalet.' : 'Vid JA avslutas jobbet.'} Vid NEJ fortsätter joxaren arbeta.</p>${skipBtn(x, o.role)}</div></div></div>`;
     const before = o.kind === 'before';
@@ -998,13 +1016,13 @@ function payBlock(x, k) {
   if (['open'].includes(x.status)) return '';
   if (!x.pay) return '<div class="note small">Den här bokningen gjordes innan betalning fanns i appen – inget pris är satt.</div>';
   const p = x.pay; const paid = paidOf(x.id); const rep = (S.myReports || {})[x.id];
-  const brk = `<dl class="kv"><dt>Pris</dt><dd><strong>${kr(p.price)}</strong> <span class="mute small">(${p.rate} kr/h × ${fmtDur(x.dur)})</span></dd><dt>Plattformsavgift ${Math.round(COMMISSION * 100)} %</dt><dd>${kr(p.fee)}</dd><dt>Till joxaren</dt><dd>${kr(p.payout)}</dd><dt>Referens</dt><dd><code>${esc(p.ref)}</code></dd></dl>`;
+  const brk = `<dl class="kv"><dt>Pris</dt><dd><strong>${kr(p.price)}</strong> <span class="mute small">(${p.rate} kr/h × ${isJob(x) && p.final ? fmtDur(p.minutes / 60) : fmtDur(x.dur)})</span></dd><dt>Plattformsavgift ${Math.round(COMMISSION * 100)} %</dt><dd>${kr(p.fee)}</dd><dt>Till joxaren</dt><dd>${kr(p.payout)}</dd><dt>Referens</dt><dd><code>${esc(p.ref)}</code></dd></dl>`;
   if (!k) return `<div class="card stack"><h3>💰 Betalning</h3>${brk}<p class="small">${paid ? '✅ Kundens betalning är mottagen av Joxat.' : '⏳ Väntar på att kundens betalning bekräftas.'} ${x.status === 'done' && paid ? `<strong>${kr(paid.payout)} är tillagt i din plånbok.</strong>` : `${kr(p.payout)} läggs i din plånbok när jobbet är klart och betalningen bekräftad.`}</p></div>`;
   if (paid) return `<div class="card stack"><h3>💰 Betalning</h3><p>✅ <strong>Betalning mottagen</strong> – ${kr(paid.amount)} den ${fmtD(paid.at)}.</p>${brk}</div>`;
-  if (x.status !== 'done' && x.status !== 'cancelled' && !rep) return `<div class="card stack"><h3>💰 Betalning</h3><p class="bigamt">${kr(p.price)}</p><p class="mute small" style="margin-top:-6px">Fast pris för ${fmtDur(x.dur)}. <strong>Du swishar när jobbet är helt klart</strong> – då får du en betalningsförfrågan här i appen.</p>${brk}</div>`;
+  if (x.status !== 'done' && x.status !== 'cancelled' && !rep) return `<div class="card stack"><h3>💰 Betalning</h3><p class="bigamt">${kr(p.price)}</p><p class="mute small" style="margin-top:-6px">${esc(priceNote(x))} <strong>Du swishar när jobbet är helt klart</strong> – då får du en betalningsförfrågan här i appen.</p>${brk}</div>`;
   if (x.status === 'cancelled') return rep ? `<div class="note warn small">Du angav att du har swishat ${kr(p.price)} för en avbokad bokning. Kontakta kundtjänst (${esc(SUPPORT_EMAIL)}) med referens ${esc(p.ref)} för återbetalning.</div>` : '';
   const sw = swishInfo();
-  return `<div class="card stack"><h3>💰 Att betala</h3><p class="bigamt">${kr(p.price)}</p><p class="mute small" style="margin-top:-6px">Fast pris för ${fmtDur(x.dur)} · betalas till Joxat med Swish</p>${brk}
+  return `<div class="card stack"><h3>💰 Att betala</h3><p class="bigamt">${kr(p.price)}</p><p class="mute small" style="margin-top:-6px">${esc(priceNote(x))} Betalas till Joxat med Swish.</p>${brk}
    ${rep ? `<div class="note">⏳ Du angav ${fmtDT(rep.at)} att du har swishat. Joxat bekräftar när pengarna har kommit in – det syns här och i en notis.</div><button class="btn sm" data-act="payundo" data-id="${x.id}">Jag har inte swishat ändå</button>`
     : sw ? `${swishButton(x)}
      <button class="btn pri big" data-act="payrep" data-id="${x.id}">✅ Jag har swishat</button>`
@@ -1040,7 +1058,7 @@ function jobSheet(o) {
   if (x.status === 'arrived') parts.push(codeBlock(x, k));
   if (['verified', 'started', 'awaiting', 'after'].includes(x.status)) parts.push(flowBlock(x, role));
   if (x.status === 'verified' && !k) { const why = startBlock(x); parts.push(`<button class="btn pri big" data-act="start" data-id="${x.id}" ${why ? 'disabled' : ''}>▶ Starta jobb</button>${why ? `<p class="mute small">🔒 ${esc(why)}</p>` : ''}`); }
-  if (x.status === 'started') parts.push(`<div class="card" style="text-align:center"><p class="mute small">Jobbet startade ${fmtT(x.startedAt)}</p><div class="timer" data-since="${x.startedAt}">00:00:00</div></div>`
+  if (x.status === 'started') parts.push(`<div class="card" style="text-align:center"><p class="mute small">Jobbet startade ${fmtT(x.startedAt)}</p><div class="timer" data-since="${x.startedAt}">00:00:00</div>${isJob(x) && x.pay ? `<p class="mute small" style="margin-top:6px">Pris just nu: <strong class="livep" data-since="${x.startedAt}" data-rate="${x.pay.rate}">${kr(ratePrice(x.pay.rate, workedMin(x)))}</strong> · stiger medan jobbet pågår</p>` : ''}</div>`
     + (k ? '<p class="mute small">När joxaren trycker <strong>Avsluta jobb</strong> får du godkänna med JA eller NEJ.</p>' : `<button class="btn pri big" data-act="endreq" data-id="${x.id}">🏁 Avsluta jobb</button>`));
   if (x.status === 'awaiting' && !k) parts.push('<div class="note">⏳ Väntar på att kunden svarar JA eller NEJ.</div>');
   if (x.status === 'approved' && !k) parts.push(`<button class="btn pri big" data-act="finish" data-id="${x.id}">Avsluta pass</button>`);
@@ -1300,7 +1318,7 @@ function adminHome() {
 /* =====================================================================
    AFTER DRAW: timers, swipe, review prompts
    ===================================================================== */
-function tick() { document.querySelectorAll('.timer[data-since]').forEach(el => { const s = Math.max(0, Math.floor((now() - +el.dataset.since) / 1000)); el.textContent = [s / 3600, (s % 3600) / 60, s % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':'); }); }
+function tick() { document.querySelectorAll('.livep[data-since]').forEach(el => { el.textContent = kr(ratePrice(+el.dataset.rate, Math.ceil((now() - +el.dataset.since) / 60000))); }); document.querySelectorAll('.timer[data-since]').forEach(el => { const s = Math.max(0, Math.floor((now() - +el.dataset.since) / 1000)); el.textContent = [s / 3600, (s % 3600) / 60, s % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':'); }); }
 setInterval(tick, 1000);
 function afterDraw() {
   tick(); bindSwipe(); bindFiles(); initWheels();
@@ -1402,12 +1420,13 @@ const act = {
   svcpick(d) { openOv({ type: 'svcdesc', id: d.cat, tpl: d.tpl, other: !!d.other }); },
   nlimgdel() { saveNl(); S.ui.nl.img = null; render(true); },
   nlstep(d) { saveNl(); S.ui.nl.step = +d.s; S.ui.err.nl = null; render(true); },
+  nlbill(d) { saveNl(); S.ui.nl.billing = d.v === 'job' ? 'job' : 'time'; render(true); },
   nlwhen(d) { saveNl(); S.ui.nl.when = d.v; if (d.v === 'scheduled' && !S.ui.nl.startAt) S.ui.nl.startAt = defaultStart(); render(true); },
   booktab(d) { S.ui.bookTab = d.v; render(true); },
   rmode(d) { S.ui.radarMode = d.v; render(true); },
   ledit(d) { const x = L(d.id); if (!x || x.status !== 'open' || x.customerId !== S.uid) return;
     const sd = new Date(x.startAt || now()); const c = catOf(x.cat);
-    S.ui.nl = { step: 3, editId: x.id, cat: x.cat, tpl: x.tpl || c.name, other: !c.tpl.includes(x.tpl), desc: x.desc || '', follow: x.follow || '', address: x.address || '', instr: x.instr || '', when: x.when, startAt: x.when === 'scheduled' ? `${ymd(sd)}T${pad2(sd.getHours())}:${pad2(sd.getMinutes())}` : null, dur: Math.round((x.dur || 1) * 60), img: x.img || null };
+    S.ui.nl = { step: 3, editId: x.id, cat: x.cat, tpl: x.tpl || c.name, other: !c.tpl.includes(x.tpl), desc: x.desc || '', follow: x.follow || '', address: x.address || '', instr: x.instr || '', when: x.when, startAt: x.when === 'scheduled' ? `${ymd(sd)}T${pad2(sd.getHours())}:${pad2(sd.getMinutes())}` : null, dur: Math.round((x.dur || 1) * 60), billing: x.billing === 'job' ? 'job' : 'time', img: x.img || null };
     S.ui.err.nl = null; S.ov = null; go('kund-new'); },
   plusnew() { if (S.ui.nl && S.ui.nl.editId) S.ui.nl = null; S.ov = null; S.ui.err.nl = null; if (route() === 'kund-new') { render(true); scrollTo(0, 0); } else go('kund-new'); },
   leditcancel() { const id = S.ui.nl?.editId; S.ui.nl = null; if (id) S.nextOv = { type: 'job', id }; go('kund'); },
@@ -1460,7 +1479,8 @@ const act = {
   endreq(d) { guard(async () => { const x = L(d.id); if (!x || x.status !== 'started') return; await setListing(x.id, { status: 'awaiting', endReqAt: now() }, { kind: 'endreq', by: S.uid }); await notify(x.customerId, 'kund', 'Joxaren vill avsluta jobbet – svara JA eller NEJ.', x.id); toast('Väntar på kundens svar'); }); },
   decide(d) { guard(async () => { const x = L(d.id); if (!x || x.status !== 'awaiting' || x.customerId !== S.uid) return;
     if (d.v === 'no') { await setListing(x.id, { status: 'started' }, { kind: 'endno', by: S.uid }); await notify(x.workerId, 'joxare', 'Kunden svarade NEJ – jobbet är inte klart. Fortsätt arbeta.', x.id); return toast('Joxaren får fortsätta arbeta'); }
-    if (x.photoMode === 'none' || phaseDone(x, 'after')) return finishJob(x);
+    const fx = await finalizePrice(x);
+    if (x.photoMode === 'none' || phaseDone(x, 'after')) return finishJob(fx);
     await setListing(x.id, { status: 'after', approvedAt: now() }, { kind: 'endyes', by: S.uid }); await notify(x.workerId, 'joxare', 'Kunden godkände avslut – ta efter-bilden.', x.id); }); },
   snap(d) { snapPhoto(d.id, d.kind); },
   testerdel(d) { guard(async () => { if (!confirm('Ta bort ' + d.email + ' som testkonto?')) return; await HOSTED.setTester(d.email, false); S.testers = null; toast(d.email + ' är inte längre testkonto'); render(); }); },
@@ -1679,12 +1699,12 @@ const forms = {
     if (n.editId) { const x = L(n.editId);
       if (!x || x.status !== 'open' || x.customerId !== S.uid) return err('Annonsen kan inte längre ändras.');
       return guard(async () => {
-        await doc('listings/' + x.id).update({ cat: n.cat, tpl: n.tpl || null, follow: n.follow || '', desc: n.desc.trim().slice(0, 800), address: n.address.trim().slice(0, 160), instr: (n.instr || '').trim().slice(0, 400), when: n.when === 'scheduled' ? 'scheduled' : 'now', startAt, dur, img: n.img || null, editedAt: now() });
+        await doc('listings/' + x.id).update({ cat: n.cat, tpl: n.tpl || null, follow: n.follow || '', desc: n.desc.trim().slice(0, 800), address: n.address.trim().slice(0, 160), instr: (n.instr || '').trim().slice(0, 400), when: n.when === 'scheduled' ? 'scheduled' : 'now', startAt, dur, billing: n.billing === 'job' ? 'job' : 'time', img: n.img || null, editedAt: now() });
         for (const i of activeInts(x)) await notify(i.workerId, 'joxare', `Annonsen "${x.tpl || catOf(x.cat).name}" har ändrats. Titta igenom den igen.`, x.id); S.ui.nl = null; S.ui.calView = null; toast('Ändringarna är sparade.'); S.nextOv = { type: 'job', id: x.id }; go('kund');
       }); }
     await guard(async () => {
       const id = nid();
-      await doc('listings/' + id).set({ customerId: S.uid, cat: n.cat, tpl: n.tpl || null, follow: n.follow || '', desc: n.desc.trim().slice(0, 800), address: n.address.trim().slice(0, 160), instr: (n.instr || '').trim().slice(0, 400), when: n.when === 'scheduled' ? 'scheduled' : 'now', startAt, dur, img: n.img || null, photoMode: null, ph: {}, status: 'open', workerId: null, events: [], createdAt: now() });
+      await doc('listings/' + id).set({ customerId: S.uid, cat: n.cat, tpl: n.tpl || null, follow: n.follow || '', desc: n.desc.trim().slice(0, 800), address: n.address.trim().slice(0, 160), instr: (n.instr || '').trim().slice(0, 400), when: n.when === 'scheduled' ? 'scheduled' : 'now', startAt, dur, billing: n.billing === 'job' ? 'job' : 'time', img: n.img || null, photoMode: null, ph: {}, status: 'open', workerId: null, events: [], createdAt: now() });
       const cp = S.cpriv || {}; if (!(cp.addresses || []).includes(n.address.trim())) await cprivSet({ addresses: [...(cp.addresses || []), n.address.trim()] });
       if (n.draftId) { const ds = { ...((S.cpriv || {}).drafts || {}) }; delete ds[n.draftId]; await cprivSet({ drafts: ds }); }
       S.ui.nl = null; S.ui.calView = null;
