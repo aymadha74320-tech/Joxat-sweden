@@ -325,10 +325,10 @@ function shell(app, body, active, key) {
     ? [['kund', 'Tjänster', I.grid], ['kund-workers', 'Joxare', I.people], ['kund-new', '', I.plus, 1], ['kund-schema', 'Schema', I.cal], ['kund-settings', 'Inställn.', I.cog]]
     : [['joxare', 'Radar', I.radar], ['joxare-schema', 'Schema', I.cal], ['joxare-wallet', 'Plånbok', I.wallet], ['joxare-profile', 'Profil', I.user], ['joxare-settings', 'Inställn.', I.cog]];
   const n = unread(app);
-  return `<div class="shell">
+  return `<div class="shell">${window.jxStrip ? jxStrip() : ''}
   <header class="topbar"><a class="brand" href="#" style="text-decoration:none">${logo()}Joxat <small>${app === 'kund' ? 'Kund' : 'Joxare'}</small></a>
   <button class="iconbtn" data-act="ov" data-type="notifs" aria-label="Notiser${n ? ', ' + n + ' olästa' : ''}">${I.bell}${n ? `<span class="badge">${n}</span>` : ''}</button></header>
-  <main class="page">${window.jxHero ? jxHero(key || active) : ''}${body}${window.jxEnd ? jxEnd(key || active) : ''}</main>
+  <main class="page">${window.jxHero ? jxHero(key || active) : ''}${body}</main>
   <nav class="bottomnav" aria-label="Huvudmeny">${tabs.map(t => t[3]
     ? `<a href="#${t[0]}" data-act="plusnew" aria-label="Skapa annons"><span class="plus">${t[2]}</span></a>`
     : `<a href="#${t[0]}" ${active === t[0] ? 'aria-current="page"' : ''}>${t[2]}${t[1]}${t[0] === 'joxare-schema' && S.d.workers[S.uid] && myActive().length ? `<span class="badge nb" aria-label="${myActive().length} aktiva jobb">${myActive().length}</span>` : ''}</a>`).join('')}</nav></div>`;
