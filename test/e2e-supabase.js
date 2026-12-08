@@ -226,6 +226,31 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await A.fill('.sheet form[data-form=treqMsg] input[name=text]', 'Låter bra!'); await A.click('.sheet form[data-form=treqMsg] button.pri'); await A.waitForSelector('.sheet >> text=Låter bra!');
     await A.click('.sheet [data-act=treqacc]'); await A.waitForSelector('.sheet >> text=Överenskommet', { timeout: 15000 });
   });
+  await step('team: kunden swishar, admin bekräftar, utbetalning till teamets konto, kontobyte', async () => {
+    await A.waitForSelector('.sheet .swcard-pay'); const sw = await A.innerText('.sheet .swcard-pay');
+    if (!/900 kr/.test(sw) || !/Joxat \(Testteamet\) 900 kr T[0-9A-Z]{6}/.test(sw)) throw new Error('fel teamswish ' + sw.replace(/\s+/g, ' '));
+    await A.screenshot({ path: '/tmp/s-team-pay.png' });
+    await A.click('.sheet [data-act=tpayrep]'); await A.waitForSelector('.sheet >> text=Du angav');
+    await B.goto(BASE + 'joxare-settings'); await B.click('[data-type=team][data-id=t1]'); await B.waitForSelector('.sheet [data-type=treq]'); await B.click('.sheet [data-type=treq]');
+    await B.waitForSelector('.sheet >> text=Väntar på kundens betalning'); await B.waitForSelector('.sheet >> text=inte lagt in ert utbetalningskonto');
+    C.on('dialog', d => d.accept());
+    await C.goto(BASE + 'admin'); await C.click('[data-act=atab][data-v=teams]'); await C.waitForSelector('tr:has-text("Testteamet")');
+    await C.click('[data-act=apayload]'); await C.waitForSelector('text=Kunden har swishat');
+    const tr = C.locator('tr:has-text("Testteamet") input[name=nr]'); await tr.fill('070 123 45 67'); await C.locator('tr:has-text("Testteamet") input[name=name]').fill('Testteamet AB'); await C.locator('[data-act=tacctsave][data-id=t1]').click();
+    await C.waitForSelector('text=Bekräfta mottagen'); await C.click('[data-act=tpaid]'); await C.waitForSelector('text=Markera utbetald till 070 123 45 67');
+    const paid = await C.evaluate(async () => (await fetch('/fake/select', { method: 'POST', body: JSON.stringify({ parent: 'paid' }) }).then(r => r.json())).map(x => x.data).filter(d => d.team));
+    if (paid.length !== 1 || paid[0].amount !== 900 || paid[0].fee !== 108 || paid[0].payout !== 792) throw new Error('fel paid ' + JSON.stringify(paid));
+    await C.click('[data-act=tpayout]'); await C.waitForSelector('text=Utbetald', { timeout: 15000 });
+    await B.waitForSelector('.sheet >> text=Utbetalt', { timeout: 15000 }); await A.waitForSelector('.sheet >> text=är mottagen', { timeout: 15000 });
+    // ledaren begär kontobyte, admin godkänner
+    await B.goto(BASE + 'joxare-settings'); await B.click('[data-type=team][data-id=t1]'); await B.waitForSelector('.sheet form[data-form=teamAcctReq]');
+    await B.fill('.sheet form[data-form=teamAcctReq] input[name=nr]', '0709999999'); await B.fill('.sheet form[data-form=teamAcctReq] input[name=name]', 'Nytt konto'); await B.click('.sheet form[data-form=teamAcctReq] button');
+    await B.waitForSelector('.sheet >> text=Begäran om nytt konto väntar', { timeout: 8000 }).catch(async e => { console.log('DBG', (await B.innerText('.sheet')).replace(/\s+/g, ' ').slice(0, 900), await B.evaluate(async () => JSON.stringify(await fetch('/fake/select', { method: 'POST', body: JSON.stringify({ parent: 'teampayreq' }) }).then(r => r.json())))); throw e; });
+    await C.goto(BASE + 'admin'); await C.click('[data-act=atab][data-v=teams]'); await C.waitForSelector('[data-act=tacctdec][data-v="1"]'); await C.click('[data-act=tacctdec][data-v="1"]');
+    await C.waitForFunction(() => !document.querySelector('[data-act=tacctdec]'));
+    const a = await C.evaluate(async () => (await fetch('/fake/select', { method: 'POST', body: JSON.stringify({ path: 'teampay/t1' }) }).then(r => r.json()))[0]);
+    if (!a || a.data.nr !== '0709999999') throw new Error('kontot byttes inte ' + JSON.stringify(a));
+  });
   await step('team: admin godkänner team och sätter avtalad provision', async () => {
     await A.evaluate(async () => { const up = (path, data) => fetch('/fake/upsert', { method: 'POST', body: JSON.stringify({ path, data }) });
       await fetch('/fake/delete', { method: 'POST', body: JSON.stringify({ path: 'teamok/t1' }) }).catch(() => {});
