@@ -423,6 +423,8 @@ function loginView(app, prof) {
     <label class="f">Gatuadress<input class="i" name="address" autocomplete="street-address" placeholder="Gatan 1" required></label>
     <div class="grid2"><label class="f">E-post<input class="i" name="email" type="email" autocomplete="email" required${HOSTED ? ` value="${esc(HOSTED.email)}" readonly` : ''}></label><label class="f">Telefon<input class="i" name="phone" type="tel" autocomplete="tel" placeholder="070-123 45 67" required></label></div>
     ${pwFields('new-password')}
+    <label class="f">Profilbild <span class="hint">Obligatorisk. JPG/PNG, max 10 MB</span><input class="i" name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
+    ${trustNote()}
     <label class="check"><input type="checkbox" name="terms"> <span>Jag godkänner <a href="#villkor">villkoren</a> och har läst <a href="#integritet">integritetsinformationen</a>.</span></label>
     <p class="err" role="alert" data-err></p>
     <button class="btn pri big">Skapa konto</button></form>`
@@ -435,6 +437,7 @@ function loginView(app, prof) {
     <div class="grid2"><label class="f">E-post <span class="hint">Privat</span><input class="i" name="email" type="email" autocomplete="email" required${HOSTED ? ` value="${esc(HOSTED.email)}" readonly` : ''}></label><label class="f">Telefon <span class="hint">Privat</span><input class="i" name="phone" type="tel" required></label></div>
     ${pwFields('new-password')}
     <label class="f">Profilbild <span class="hint">Obligatorisk. JPG/PNG, max 10 MB</span><input class="i" name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
+    ${trustNote()}
     <label class="f">CV <span class="hint">Obligatoriskt. PDF, max 10 MB</span><input class="i" name="cv" type="file" accept="application/pdf" required></label>
     <label class="f">Kort bio <span class="hint">Valfritt</span><textarea class="i" name="bio" maxlength="400"></textarea></label>
     <label class="f">Studieprogram <span class="hint">Valfritt</span><input class="i" name="program"></label>
@@ -467,6 +470,8 @@ async function pwHash(pw, salt) {
 }
 async function newCreds(email, pw) { if (HOSTED) return { email: HOSTED.email }; const salt = nid() + nid(); return { email: email.trim().toLowerCase(), pwSalt: salt, pwHash: await pwHash(pw, salt) }; }
 function pwErr(v) { if (HOSTED) return ''; if (!validPw(v.pw || '')) return 'Lösenordet måste vara minst 8 tecken och innehålla både bokstav och siffra.'; if (v.pw !== v.pw2) return 'Lösenorden matchar inte.'; return ''; }
+const TRUST_PIC = 'Trygghet: alla på Joxat har en profilbild, både joxare och kunder, så du alltid vet vem du möter.';
+const trustNote = () => `<p class="safe small"><span aria-hidden="true">🛡️</span> ${TRUST_PIC}</p>`;
 function avatar(p, k, cls = '') { return p && p.photo ? `<img class="avatar ${cls}" src="${blob(p.photo)}" alt="">` : `<span class="avatar ${cls}" aria-hidden="true">${esc((p?.firstName || '?').slice(0, 1))}</span>`; }
 function validPnr(v) {
   const s = v.replace(/[-+\s]/g, ''); if (!/^(\d{10}|\d{12})$/.test(s)) return false;
@@ -626,6 +631,7 @@ document.addEventListener('scroll', e => { const w = e.target; if (!(w instanceo
 function kSettings() {
   const me = S.d.customers[S.uid]; const cp = S.cpriv || {}; const pm = modePref('kund');
   return `<div class="stack"><h1>Inställningar</h1>
+  <div class="card stack"><h2>Profilbild</h2>${me.photo ? '' : '<div class="note warn small">Du saknar profilbild. Ladda upp en så att joxare och team vet vem de möter.</div>'}<div class="row">${avatar(me, 1, 'lg')}<label class="btn sm">🖼️ ${me.photo ? 'Byt profilbild' : 'Ladda upp profilbild'}<input type="file" accept="image/png,image/jpeg,image/webp" data-change="kphoto" hidden></label></div>${trustNote()}</div>
   <form class="card stack" data-form="kProfile"><h2>Profil</h2><div class="grid2"><label class="f">Förnamn<input class="i" name="firstName" value="${esc(me.firstName)}" required></label><label class="f">Efternamn<input class="i" name="lastName" value="${esc(me.lastName)}" required></label></div>
    <label class="f">Telefon <span class="hint">Privat</span><input class="i" name="phone" type="tel" value="${esc(cp.phone || '')}"></label><button class="btn pri">Spara profil</button></form>
   <form class="card stack" data-form="kAddr"><h2>Adresser</h2>${(cp.addresses || []).map((a, i) => `<div class="row between"><span>${esc(a)}${a === cp.address ? ' <span class="pill">Standard</span>' : ''}</span><span class="row">${a !== cp.address ? `<button type="button" class="btn sm" data-act="addrdef" data-i="${i}">Gör standard</button>` : ''}<button type="button" class="btn sm bad" data-act="addrdel" data-i="${i}">Ta bort</button></span></div>`).join('') || '<p class="mute">Inga sparade adresser.</p>'}
@@ -1676,13 +1682,15 @@ const forms = {
     if (!validEmail(v.email || '')) return err('Fyll i en giltig e-postadress.');
     if (!validPhone(v.phone)) return err('Fyll i ett giltigt svenskt telefonnummer.');
     { const pe = pwErr(v); if (pe) return err(pe); }
+    if (!v.photo || !v.photo.size) return err('Profilbild krävs så att joxaren vet vem de möter.');
     if (!v.terms) return err('Du behöver godkänna villkoren.');
     if (S.d.customers[S.uid]) return err('Det finns redan ett kundkonto för dig. Logga in i stället.');
     err('');
     await guard(async () => {
       const addr = /,/.test(v.address) ? v.address.trim() : `${v.address.trim()}, ${v.ort}`;
       await doc('cprivate/' + S.uid).set({ phone: v.phone.trim(), address: addr, addresses: [addr], entry: '', ...(await newCreds(v.email, v.pw)) });
-      await doc('customers/' + S.uid).set({ firstName: v.firstName.trim().slice(0, 40), lastName: v.lastName.trim().slice(0, 40), ort: v.ort, createdAt: now(), terms: now() });
+      const photo = await upload(v.photo, 'image');
+      await doc('customers/' + S.uid).set({ firstName: v.firstName.trim().slice(0, 40), lastName: v.lastName.trim().slice(0, 40), ort: v.ort, photo, createdAt: now(), terms: now() });
       S.ui.auth = { ...(S.ui.auth || {}), kund: 'login' }; setSess('kund', true); go('kund'); toast('Välkommen till Joxat!');
     });
   },
@@ -1858,6 +1866,7 @@ const changes = {
     render(true); },
   distance(el) { el.previousElementSibling && (el.closest('label').querySelector('output').textContent = el.value + ' km'); clearTimeout(changes.dt); changes.dt = setTimeout(() => doc('workers/' + S.uid).update({ distance: +el.value }).catch(e => toast(dbErr(e))), 600); },
   async camfile(el) { const f = el.files[0]; if (!f) return; if (f.lastModified && now() - f.lastModified > 10 * 60e3) { el.value = ''; return toast('Bilden måste tas nu med kameran – äldre bilder från galleriet godtas inte.'); } await savePhoto(el.dataset.id, el.dataset.kind, f); },
+  async kphoto(el) { const f = el.files[0]; if (!f) return; try { toast('Laddar upp…'); const id = await upload(f, 'image'); await doc('customers/' + S.uid).update({ photo: id }); toast('Profilbilden är uppdaterad'); } catch (e) { toast(e.msg || dbErr(e)); } render(true); },
   async wphoto(el) { const f = el.files[0]; if (!f) return; try { toast('Laddar upp…'); const id = await upload(f, 'image'); await doc('workers/' + S.uid).update({ photo: id }); toast('Profilbilden är uppdaterad'); } catch (e) { toast(e.msg || dbErr(e)); } render(true); },
   async idimg(el) { const f = el.files[0]; if (!f) return; const k = el.dataset.k; if (!['idFront', 'idSelfie'].includes(k)) return;
     try { toast('Laddar upp bilden…'); const id = await upload(f, 'image', 'id'); await doc('idchecks/' + S.uid).set({ ...(S.idcheck || {}), [k]: id }); toast('Bilden är sparad'); } catch (e) { toast(e.msg || dbErr(e)); } },
@@ -2008,7 +2017,7 @@ Object.assign(OV, {
      ${t.bio ? `<div class="card"><h3>Om teamet</h3><p style="margin-top:4px">${esc(t.bio)}</p></div>` : ''}
      <h3>Så jobbar teamet</h3>${mem.map(memberRow).join('') || '<div class="empty">Inga verifierade medlemmar.</div>'}
      ${canAsk ? `<button class="btn pri big" data-act="treqnew" data-id="${esc(t.id)}">Skicka förfrågan</button>` : (!mine && ok && !S.d.customers[S.uid] ? '<div class="note">Skapa ett kundkonto för att skicka förfrågan till teamet.</div>' : '')}
-     ${mine ? `${teamAcctCard(t)}<button class="btn" data-act="ov" data-type="teamform" data-id="${esc(t.id)}">Redigera team</button>${reqs.length ? `<h3>Förfrågningar</h3>${reqs.map(x => `<button class="card tap" data-act="ov" data-type="treq" data-id="${esc(x.id)}"><div class="row between"><strong>${esc(pubName(S.d.customers[x.customerId]))}</strong><span class="pill ${x.status === 'accepted' ? 'ok' : x.status === 'open' ? 'warn' : ''}">${TSTAT[x.status] || x.status}</span></div><p class="mute small">${esc((x.desc || '').slice(0, 90))}</p></button>`).join('')}` : ''}` : ''}</div>`);
+     ${mine ? `${teamAcctCard(t)}<button class="btn" data-act="ov" data-type="teamform" data-id="${esc(t.id)}">Redigera team</button>${reqs.length ? `<h3>Förfrågningar</h3>${reqs.map(x => `<button class="card tap" data-act="ov" data-type="treq" data-id="${esc(x.id)}"><div class="row between"><span class="row">${avatar(S.d.customers[x.customerId], 1, 'sm')}<strong>${esc(pubName(S.d.customers[x.customerId]))}</strong></span><span class="pill ${x.status === 'accepted' ? 'ok' : x.status === 'open' ? 'warn' : ''}">${TSTAT[x.status] || x.status}</span></div><p class="mute small">${esc((x.desc || '').slice(0, 90))}</p></button>`).join('')}` : ''}` : ''}</div>`);
   },
   treqnew(o) {
     const t = teamById(o.id); if (!t) return sheet('Förfrågan', '<div class="empty">Teamet finns inte.</div>');
@@ -2026,7 +2035,7 @@ Object.assign(OV, {
     const offerForm = isL && x.status !== 'accepted' && x.status !== 'declined' ? `<form class="card stack" data-form="treqOffer" data-id="${esc(x.id)}"><h3>${of ? 'Ändra prisförslag' : 'Lämna prisförslag'}</h3><label class="f">Totalpris (kr)<input class="i" name="price" type="number" min="10" step="10" inputmode="numeric" required value="${of ? of.price : ''}"></label><label class="f">Datum<input class="i" name="date" type="date" value="${of && of.date ? esc(of.date) : ''}"></label><div class="grid2"><label class="f">Från<input class="i" name="from" type="time" value="${of && of.from ? esc(of.from) : ''}"></label><label class="f">Till<input class="i" name="to" type="time" value="${of && of.to ? esc(of.to) : ''}"></label></div><label class="f">Kommentar<input class="i" name="note" maxlength="300" value="${of && of.note ? esc(of.note) : ''}" placeholder="T.ex. inkluderar material"></label><button class="btn pri">${of ? 'Skicka nytt förslag' : 'Skicka prisförslag'}</button></form>` : '';
     const dec = isC && x.status === 'offered' ? `<div class="row"><button class="btn pri grow" data-act="treqacc" data-id="${esc(x.id)}">Godkänn förslaget</button><button class="btn bad" data-act="treqdec" data-id="${esc(x.id)}">Avböj</button></div>` : '';
     return sheet(t.name, `<div class="stack"><div class="row between"><span class="pill ${x.status === 'accepted' ? 'ok' : x.status === 'offered' ? 'warn' : ''}">${TSTAT[x.status] || x.status}</span><span class="mute small">${fmtDT(x.at)}</span></div>
-     <dl class="kv"><dt>Kund</dt><dd>${esc(pubName(S.d.customers[x.customerId]))}</dd><dt>Jobb</dt><dd>${esc(x.desc)}</dd>${x.wish ? `<dt>Önskad tid</dt><dd>${esc(x.wish)}</dd>` : ''}${x.budget ? `<dt>Budget</dt><dd>${kr(x.budget)}</dd>` : ''}</dl>
+     <div class="row">${avatar(S.d.customers[x.customerId], 1)}<strong>${esc(pubName(S.d.customers[x.customerId]))}</strong></div>${trustNote()}<dl class="kv"><dt>Kund</dt><dd>${esc(pubName(S.d.customers[x.customerId]))}</dd><dt>Jobb</dt><dd>${esc(x.desc)}</dd>${x.wish ? `<dt>Önskad tid</dt><dd>${esc(x.wish)}</dd>` : ''}${x.budget ? `<dt>Budget</dt><dd>${kr(x.budget)}</dd>` : ''}</dl>
      ${offerBox}${dec}${x.status === 'accepted' ? '<div class="note ok">Överenskommet!</div>' : ''}${teamPayBox(x)}${offerForm}
      <h3>Diskussion</h3>${msgs || '<p class="mute small">Inga meddelanden än.</p>'}
      ${x.status !== 'declined' ? `<form class="row" data-form="treqMsg" data-id="${esc(x.id)}"><input class="i grow" name="text" maxlength="500" placeholder="Skriv ett meddelande" required aria-label="Meddelande"><button class="btn pri">Skicka</button></form>` : ''}</div>`);

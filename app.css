@@ -1366,3 +1366,5 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 .seg button[aria-pressed=true]{background:var(--pri);color:#fff}
 .tlogo{width:56px;height:56px;border-radius:16px;object-fit:cover;flex:none;display:grid;place-items:center;font-weight:800;font-size:20px;overflow:hidden;background:var(--pri-soft)}
 .tlogo.lg{width:84px;height:84px;border-radius:22px;font-size:28px}
+
+.safe{display:flex;gap:8px;align-items:flex-start;background:var(--pri-soft);border-radius:12px;padding:10px 12px;margin:0}

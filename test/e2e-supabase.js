@@ -61,7 +61,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   await step('kund skapar konto och registrerar sig', async () => {
     await signup(A, 'anna@x.se', 'hemligt12');
     if (!/\/kund$/.test(new URL(A.url()).pathname)) throw new Error('hamnade inte automatiskt på /kund: ' + A.url()); await A.waitForSelector('form[data-form=regKund]'); if (await A.locator('[name=pw]').count()) throw new Error('lösenordsfält visas');
-    await A.fill('[name=firstName]', 'Anna'); await A.fill('[name=lastName]', 'Berg'); await A.selectOption('[name=ort]', 'Växjö'); await A.fill('[name=address]', 'Storgatan 5, 352 31 Växjö'); await A.fill('[name=phone]', '070-123 45 67'); await A.check('[name=terms]');
+    await A.fill('[name=firstName]', 'Anna'); await A.fill('[name=lastName]', 'Berg'); await A.selectOption('[name=ort]', 'Växjö'); await A.fill('[name=address]', 'Storgatan 5, 352 31 Växjö'); await A.fill('[name=phone]', '070-123 45 67'); await A.setInputFiles('form[data-form=regKund] [name=photo]', '/tmp/p.png'); await A.check('[name=terms]');
     await A.click('form[data-form=regKund] button.pri'); await A.waitForSelector('text=Hej Anna!'); await A.screenshot({ path: '/tmp/s-02-khome.png', fullPage: true });
   });
   await step('kund lägger upp jobb (adress hamnar i privat dokument)', async () => {
@@ -170,7 +170,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await A.goto(BASE); await A.waitForFunction(() => location.pathname === '/kund', null, { timeout: 10000 });
     if (await A.locator('.door').count()) throw new Error('startsidan visas fortfarande');
     const F = await mkCtx('nav'); await signup(F, 'nav@x.se', 'hemligt56');
-    await F.fill('[name=firstName]', 'Nora'); await F.fill('[name=lastName]', 'Ek'); await F.selectOption('[name=ort]', 'Växjö'); await F.fill('[name=address]', 'Lillgatan 2, Växjö'); await F.fill('[name=phone]', '0702223344'); await F.check('[name=terms]');
+    await F.fill('[name=firstName]', 'Nora'); await F.fill('[name=lastName]', 'Ek'); await F.selectOption('[name=ort]', 'Växjö'); await F.fill('[name=address]', 'Lillgatan 2, Växjö'); await F.fill('[name=phone]', '0702223344'); await F.setInputFiles('form[data-form=regKund] [name=photo]', '/tmp/p.png'); await F.check('[name=terms]');
     await F.click('form[data-form=regKund] button.pri'); await F.waitForSelector('text=Hej Nora!');
     await F.goto(BASE + 'kund/settings'); await F.waitForSelector('h1 >> text=Inställningar');
     if (new URL(F.url()).pathname !== '/kund/settings') throw new Error('djuplänken ändrades: ' + F.url());
