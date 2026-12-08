@@ -199,6 +199,62 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await A.screenshot({ path: '/tmp/s-pay.png' });
     await A.click('.sheet [data-act=payrep]'); await A.waitForSelector('text=Dags att betala', { state: 'detached', timeout: 15000 });
   });
+  await step('team: exempelteam och exempeljoxare syns men går inte att skicka förfrågan till', async () => {
+    await A.goto(BASE + 'kund-workers'); await A.waitForSelector('[data-act=wtab]');
+    await A.click('[data-act=wtab][data-v=joxare]'); await A.waitForSelector('text=Elin A.');
+    await A.click('[data-act=wtab][data-v=team]'); await A.waitForSelector('text=Växjö Städteam'); await A.screenshot({ path: '/tmp/s-teams.png' });
+    await A.click('[data-type=team][data-id=demo-t1]'); await A.waitForSelector('.sheet >> text=Så jobbar teamet'); await A.waitForSelector('.sheet >> text=900–1 400 kr'); await A.waitForSelector('.sheet >> text=Extra städtimme'); await A.waitForTimeout(900); await A.screenshot({ path: '/tmp/s-team.png' });
+    await A.click('.sheet [data-act=treqnew]'); await A.fill('.sheet textarea[name=desc]', 'Flyttstäd av en trea');
+    await A.click('.sheet form[data-form=treqNew] button.pri'); await A.waitForSelector('.sheet .err:visible:has-text("inte emot")');
+  });
+  await step('team: godkänt team → förfrågan → prisförslag → kunden godkänner', async () => {
+    await A.evaluate(async () => { const sel = b => fetch('/fake/select', { method: 'POST', body: JSON.stringify(b) }).then(r => r.json());
+      const up = (path, data) => fetch('/fake/upsert', { method: 'POST', body: JSON.stringify({ path, data }) });
+      const w = await sel({ parent: 'workers' }); const id = w[0].id;
+      await up('teams/t1', { name: 'Testteamet', cat: 'stad', focus: 'Hemstäd', services: [{ name: 'Hemstädning', from: 900, to: 1400, unit: 'job' }], hours: [{ days: 'Vardagar', from: '17:00', to: '19:00' }], members: [id, 'demo-1'], leader: id, bio: 'Vi städar snabbt.', at: Date.now() });
+      await up('teamok/t1', { ok: true, fee: 0.12, at: Date.now() }); });
+    await A.goto(BASE + 'kund-workers'); await A.click('[data-act=wtab][data-v=team]'); await A.waitForSelector('[data-type=team][data-id=t1]');
+    await A.click('[data-type=team][data-id=t1]'); await A.waitForSelector('.sheet [data-act=treqnew]'); await A.click('.sheet [data-act=treqnew]');
+    await A.fill('.sheet textarea[name=desc]', 'Städa en trea på 70 kvm'); await A.fill('.sheet input[name=wish]', 'lördag förmiddag');
+    await A.click('.sheet form[data-form=treqNew] button.pri'); await A.waitForSelector('.sheet >> text=Väntar på teamet');
+    await B.goto(BASE + 'joxare-settings'); await B.waitForSelector('[data-type=team][data-id=t1]'); await B.click('[data-type=team][data-id=t1]');
+    await B.waitForSelector('.sheet [data-type=treq]'); await B.click('.sheet [data-type=treq]');
+    await B.waitForSelector('.sheet form[data-form=treqOffer]'); await B.screenshot({ path: '/tmp/s-treq-leader.png' });
+    await B.fill('.sheet input[name=price]', '900'); await B.fill('.sheet input[name=date]', '2026-12-20'); await B.fill('.sheet input[name=from]', '09:00'); await B.fill('.sheet input[name=to]', '12:00');
+    await B.click('.sheet form[data-form=treqOffer] button.pri'); await B.waitForSelector('.sheet >> text=Joxat behåller 12 %');
+    await A.waitForSelector('.sheet [data-act=treqacc]', { timeout: 15000 }); await A.screenshot({ path: '/tmp/s-treq-kund.png' });
+    await A.fill('.sheet form[data-form=treqMsg] input[name=text]', 'Låter bra!'); await A.click('.sheet form[data-form=treqMsg] button.pri'); await A.waitForSelector('.sheet >> text=Låter bra!');
+    await A.click('.sheet [data-act=treqacc]'); await A.waitForSelector('.sheet >> text=Överenskommet', { timeout: 15000 });
+  });
+  await step('team: admin godkänner team och sätter avtalad provision', async () => {
+    await A.evaluate(async () => { const up = (path, data) => fetch('/fake/upsert', { method: 'POST', body: JSON.stringify({ path, data }) });
+      await fetch('/fake/delete', { method: 'POST', body: JSON.stringify({ path: 'teamok/t1' }) }).catch(() => {});
+      const sel = b => fetch('/fake/select', { method: 'POST', body: JSON.stringify(b) }).then(r => r.json()); const w = await sel({ parent: 'workers' });
+      await up('teams/t2', { name: 'Väntande Team', cat: 'tradgard', focus: 'Gräs', services: [{ name: 'Gräsklippning', from: 500, to: null, unit: 'job' }], hours: [{ days: 'Helger', from: '10:00', to: '14:00' }], members: [w[0].id], leader: w[0].id, at: Date.now() }); });
+    await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=teams]'); await C.click('[data-act=atab][data-v=teams]');
+    await C.waitForSelector('tr:has-text("Väntande Team")'); await C.screenshot({ path: '/tmp/s-admin-teams.png' });
+    const row = C.locator('tr:has-text("Väntande Team")'); await row.locator('input[name=fee]').fill('20'); await row.locator('[data-act=teamdec][data-ok="1"]').click();
+    await C.waitForSelector('tr:has-text("Väntande Team") .pill.ok');
+    const ok = await C.evaluate(async () => (await fetch('/fake/select', { method: 'POST', body: JSON.stringify({ path: 'teamok/t2' }) }).then(r => r.json()))[0]);
+    if (!ok || !ok.data.ok || Math.abs(ok.data.fee - 0.2) > 1e-9) throw new Error('fel teamok ' + JSON.stringify(ok));
+  });
+  await step('team: bara admin skapar team (joxare kan inte), logga/pris/tider sparas', async () => {
+    await A.evaluate(async () => { const up = (path, data) => fetch('/fake/upsert', { method: 'POST', body: JSON.stringify({ path, data }) });
+      await up('workers/w2x', { firstName: 'Kim', lastName: 'Test', school: 'Linnéuniversitetet', createdAt: Date.now() }); await up('verifications/w2x', { idVerified: true, schoolVerified: true }); });
+    // joxare utan admin: formuläret öppnas inte
+    await B.goto(BASE + 'joxare-settings'); await B.waitForSelector('a.btn[href^="mailto:contact@joxat.se"]');
+    const href = await B.getAttribute('a.btn[href^="mailto:contact@joxat.se"]', 'href'); if (!/Erfarenhet/.test(decodeURIComponent(href))) throw new Error('mejlmallen saknar frågor');
+    if (await B.locator('[data-type=teamform]').count() && (await B.locator('.card [data-type=teamform]').count())) throw new Error('joxare ser Skapa team-knapp');
+    await C.goto(BASE + 'admin'); await C.click('[data-act=atab][data-v=teams]'); await C.waitForSelector('[data-type=teamform]'); await C.click('button[data-type=teamform]:not([data-id])');
+    await C.waitForSelector('.sheet form[data-form=teamSave]');
+    const opts = await C.$$eval('.sheet select[name=leader] option', o => o.length); if (opts < 2) throw new Error('för få ledare ' + opts);
+    await C.fill('.sheet input[name=name]', 'Adminskapat Team'); await C.fill('.sheet input[name=sn0]', 'Flyttstädning'); await C.fill('.sheet input[name=sf0]', '1800'); await C.fill('.sheet input[name=st0]', '3500'); await C.fill('.sheet input[name=fee]', '18');
+    await C.fill('.sheet input[name=hf0]', '08:00'); await C.fill('.sheet input[name=ht0]', '12:00');
+    await C.selectOption('.sheet select[name=leader]', 'w2x'); const boxes = await C.$$('.sheet input[name=m]'); for (const bx of boxes) { const v = await bx.getAttribute('value'); if (v !== 'w2x') { await bx.check(); break; } }
+    await C.click('.sheet form[data-form=teamSave] button.pri'); await C.waitForSelector('tr:has-text("Adminskapat Team") .pill.ok', { timeout: 15000 });
+    const ok = await C.evaluate(async () => { const t = (await fetch('/fake/select', { method: 'POST', body: JSON.stringify({ parent: 'teamok' }) }).then(r => r.json())); return t.map(x => x.data); });
+    if (!ok.some(x => x.ok && Math.abs(x.fee - 0.18) < 1e-9)) throw new Error('fel provision ' + JSON.stringify(ok));
+  });
   await step('logga ut och in igen', async () => {
     const D = await mkCtx('ny'); await signup(D, 'ny@x.se', 'hemligt34');
     await D.waitForSelector('text=Inloggad som ny@x.se'); D.on('dialog', d => d.accept()); await D.click('[data-act=logout]'); await D.waitForSelector('#jx-auth');
