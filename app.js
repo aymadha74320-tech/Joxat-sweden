@@ -12,7 +12,7 @@ const LATE_MS = 24 * 3600 * 1000;
 
 const S = {
   db: null, user: null, assets: null, uid: null, admin: false, ready: false, slow: false, noDb: false,
-  d: { customers: {}, workers: {}, verifications: {}, blocks: {}, paid: {}, payouts: {}, teams: {}, teamok: {} }, treqs: [],
+  d: { customers: {}, workers: {}, verifications: {}, blocks: {}, paid: {}, payouts: {}, teams: {}, teamok: {}, teampay: {}, teampayreq: {} }, treqs: [],
   myReports: {}, myPayReq: [],
   listings: [], interests: [], reviews: [], notifs: [],
   priv: {}, idcheck: null, cpriv: null, tickets: [],
@@ -199,7 +199,7 @@ const mustPay = x => x.status === 'done' && x.customerId === S.uid && x.pay && !
 // bokstäver, siffror, mellanslag och :;.,?!()- – referensen sist kopplar betalningen till bokningen.
 function swishMsg(x) {
   const clean = t => String(t || '').replace(/[^0-9A-Za-zÅÄÖåäöÉéÜü :;.,?!()\-]/g, '').replace(/\s+/g, ' ').trim();
-  const tail = ` ${x.pay.price} kr ${x.pay.ref}`; const name = clean(pubName(S.d.workers[x.workerId]) || 'joxare');
+  const tail = ` ${x.pay.price} kr ${x.pay.ref}`; const name = clean(x.teamName || pubName(S.d.workers[x.workerId]) || 'joxare');
   let head = `Joxat (${name})`; if ((head + tail).length > 50) head = `Joxat (${name.slice(0, Math.max(1, 50 - tail.length - 8))})`;
   return (head + tail).slice(0, 50);
 }
@@ -1283,7 +1283,7 @@ const AI = {
   chevR: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
 };
 function admShell(t, tabs, content) {
-  const badge = { verif: Object.keys(S.d.workers).filter(id => !(S.d.verifications[id] || {}).idVerified).length, pay: admPending().length, teams: Object.keys(S.d.teams).filter(id => !S.d.teamok[id]).length };
+  const badge = { verif: Object.keys(S.d.workers).filter(id => !(S.d.verifications[id] || {}).idVerified).length, pay: admPending().length, teams: Object.keys(S.d.teams).filter(id => !S.d.teamok[id]).length + Object.keys(S.d.teampayreq).length };
   return `<div class="adm">${window.jxBg ? jxBg('admin', true) : ''}<nav class="admrail" aria-label="Admin"><a class="admlogo" href="#admin" aria-label="Joxat admin">${LOGO_SVG}</a>${tabs.map(([v, l]) => `<button class="admico" data-act="atab" data-v="${v}" aria-pressed="${t === v}" aria-label="${l}" title="${l}">${AI[v]}${badge[v] ? `<span class="admdot" aria-hidden="true"></span>` : ''}<span class="admtip">${l}</span></button>`).join('')}${(() => { const dk = mode('admin') === 'dark'; const l = dk ? 'Ljust läge' : 'Mörkt läge'; return `<button class="admico mode" data-act="amode" aria-label="${l}" title="${l}">${dk ? AI.sun : AI.moon}<span class="admtip">${l}</span></button>`; })()}<a class="admico exit" href="#" aria-label="Till appen" title="Till appen">${AI.exit}<span class="admtip">Till startsidan</span></a></nav>
    <main class="admframe">${content}</main></div>`;
 }
@@ -1991,7 +1991,7 @@ function wTeamsCard() {
 function adminTeams() {
   const rows = Object.entries(S.d.teams).map(([id, t]) => { const ok = S.d.teamok[id]; const ld = S.d.workers[t.leader]; const names = (t.members || []).map(m => { const w = S.d.workers[m]; return w ? `${esc(pubName(w))}${verifiedW(m) ? '' : ' ⚠️ ej verifierad'}` : 'okänd'; }).join(', ');
     return `<tr><td><div class="row">${teamLogo(t)}<span><strong>${esc(t.name)}</strong><br><span class="small">${catOf(t.cat).em} ${esc(t.focus || catOf(t.cat).name)}</span></span></div></td><td>${esc(ld ? ld.firstName + ' ' + ld.lastName : 'okänd')}<br><span class="small">${names}</span></td><td>${priceText(t)}<br><span class="small">${esc(hoursText(t))}</span></td><td><span class="pill ${ok ? (ok.ok ? 'ok' : 'bad') : 'warn'}">${ok ? (ok.ok ? 'Godkänt' : 'Avslaget') : 'Väntar'}</span></td><td><label class="small">Provision % <input class="i" type="number" name="fee" min="0" max="60" step="0.5" value="${Math.round(((ok && typeof ok.fee === 'number') ? ok.fee : TEAM_FEE_DEFAULT) * 1000) / 10}" style="width:80px"></label></td><td><div class="row"><button class="btn sm pri" data-act="teamdec" data-id="${esc(id)}" data-ok="1">${ok && ok.ok ? 'Spara provision' : 'Godkänn'}</button><button class="btn sm" data-act="ov" data-type="teamform" data-id="${esc(id)}">Ändra</button><button class="btn sm bad" data-act="teamdec" data-id="${esc(id)}" data-ok="0">${ok && ok.ok ? 'Dra tillbaka' : 'Avslå'}</button></div></td></tr>`; });
-  return `<p class="mute small" style="max-width:720px">Joxare mejlar er när de vill starta ett team. När du beslutat att ett team är okej skapar du det här åt dem. Provisionen avtalar du med varje team – det är den procent Joxat behåller på teamets jobb.</p><div><button class="btn pri" data-act="ov" data-type="teamform">Skapa team</button></div>${rows.length ? `<div class="scroll"><table><thead><tr><th>Team</th><th>Ledare och medlemmar</th><th>Pris och tider</th><th>Status</th><th>Avgift</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<div class="empty">Inga team ännu.</div>'}`;
+  return `<p class="mute small" style="max-width:720px">Joxare mejlar er när de vill starta ett team. När du beslutat att ett team är okej skapar du det här åt dem. Provisionen avtalar du med varje team – det är den procent Joxat behåller på teamets jobb.</p><div><button class="btn pri" data-act="ov" data-type="teamform">Skapa team</button></div>${rows.length ? `<div class="scroll"><table><thead><tr><th>Team</th><th>Ledare och medlemmar</th><th>Pris och tider</th><th>Status</th><th>Avgift</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<div class="empty">Inga team ännu.</div>'}${adminTeamPay()}`;
 }
 const demoCard = () => `<div class="card stack" style="max-width:640px;margin-top:16px"><h2>Exempelprofiler</h2><label class="switch"><span>Visa exempelteam och exempeljoxare för kunder</span><input type="checkbox" data-act="acfgdemo" ${showDemo() ? 'checked' : ''}></label><p class="mute small">Exempelprofilerna ligger bara i appen, inte i databasen, och kunder kan inte skicka förfrågan till dem. Stäng av innan skarp lansering.</p></div>`;
 
@@ -2008,7 +2008,7 @@ Object.assign(OV, {
      ${t.bio ? `<div class="card"><h3>Om teamet</h3><p style="margin-top:4px">${esc(t.bio)}</p></div>` : ''}
      <h3>Så jobbar teamet</h3>${mem.map(memberRow).join('') || '<div class="empty">Inga verifierade medlemmar.</div>'}
      ${canAsk ? `<button class="btn pri big" data-act="treqnew" data-id="${esc(t.id)}">Skicka förfrågan</button>` : (!mine && ok && !S.d.customers[S.uid] ? '<div class="note">Skapa ett kundkonto för att skicka förfrågan till teamet.</div>' : '')}
-     ${mine ? `<button class="btn" data-act="ov" data-type="teamform" data-id="${esc(t.id)}">Redigera team</button>${reqs.length ? `<h3>Förfrågningar</h3>${reqs.map(x => `<button class="card tap" data-act="ov" data-type="treq" data-id="${esc(x.id)}"><div class="row between"><strong>${esc(pubName(S.d.customers[x.customerId]))}</strong><span class="pill ${x.status === 'accepted' ? 'ok' : x.status === 'open' ? 'warn' : ''}">${TSTAT[x.status] || x.status}</span></div><p class="mute small">${esc((x.desc || '').slice(0, 90))}</p></button>`).join('')}` : ''}` : ''}</div>`);
+     ${mine ? `${teamAcctCard(t)}<button class="btn" data-act="ov" data-type="teamform" data-id="${esc(t.id)}">Redigera team</button>${reqs.length ? `<h3>Förfrågningar</h3>${reqs.map(x => `<button class="card tap" data-act="ov" data-type="treq" data-id="${esc(x.id)}"><div class="row between"><strong>${esc(pubName(S.d.customers[x.customerId]))}</strong><span class="pill ${x.status === 'accepted' ? 'ok' : x.status === 'open' ? 'warn' : ''}">${TSTAT[x.status] || x.status}</span></div><p class="mute small">${esc((x.desc || '').slice(0, 90))}</p></button>`).join('')}` : ''}` : ''}</div>`);
   },
   treqnew(o) {
     const t = teamById(o.id); if (!t) return sheet('Förfrågan', '<div class="empty">Teamet finns inte.</div>');
@@ -2027,7 +2027,7 @@ Object.assign(OV, {
     const dec = isC && x.status === 'offered' ? `<div class="row"><button class="btn pri grow" data-act="treqacc" data-id="${esc(x.id)}">Godkänn förslaget</button><button class="btn bad" data-act="treqdec" data-id="${esc(x.id)}">Avböj</button></div>` : '';
     return sheet(t.name, `<div class="stack"><div class="row between"><span class="pill ${x.status === 'accepted' ? 'ok' : x.status === 'offered' ? 'warn' : ''}">${TSTAT[x.status] || x.status}</span><span class="mute small">${fmtDT(x.at)}</span></div>
      <dl class="kv"><dt>Kund</dt><dd>${esc(pubName(S.d.customers[x.customerId]))}</dd><dt>Jobb</dt><dd>${esc(x.desc)}</dd>${x.wish ? `<dt>Önskad tid</dt><dd>${esc(x.wish)}</dd>` : ''}${x.budget ? `<dt>Budget</dt><dd>${kr(x.budget)}</dd>` : ''}</dl>
-     ${offerBox}${dec}${x.status === 'accepted' ? '<div class="note ok">Överenskommet! Betalning via Swish för teamjobb aktiveras inom kort – Joxat kontaktar er när det är dags.</div>' : ''}${offerForm}
+     ${offerBox}${dec}${x.status === 'accepted' ? '<div class="note ok">Överenskommet!</div>' : ''}${teamPayBox(x)}${offerForm}
      <h3>Diskussion</h3>${msgs || '<p class="mute small">Inga meddelanden än.</p>'}
      ${x.status !== 'declined' ? `<form class="row" data-form="treqMsg" data-id="${esc(x.id)}"><input class="i grow" name="text" maxlength="500" placeholder="Skriv ett meddelande" required aria-label="Meddelande"><button class="btn pri">Skicka</button></form>` : ''}</div>`);
   },
@@ -2109,6 +2109,60 @@ Object.assign(forms, {
   }
 });
 
+
+// ---- Team steg 2: betalning via Joxats Swish, utbetalning till teamets avtalade konto ----
+const teamRef = id => 'T' + String(id).slice(-6).toUpperCase();
+const teamPayOf = x => { const price = Number(x.offer && x.offer.price) || 0; const fee = Math.round(price * teamFee(x.tid)); return { price, fee, payout: price - fee, ref: teamRef(x.id) }; };
+const teamPayX = x => ({ id: x.id, teamName: (teamById(x.tid) || {}).name || 'Team', pay: teamPayOf(x) });
+const teamAcct = tid => S.d.teampay[tid] || null;
+function teamPayBox(x) {
+  if (x.status !== 'accepted' || !x.offer) return '';
+  const px = teamPayX(x); const pd = S.d.paid[x.id]; const po = S.d.payouts[x.id]; const isC = x.customerId === S.uid, isL = x.leader === S.uid; const rep = (S.myReports || {})[x.id]; const sw = swishInfo();
+  if (isL) { const a = teamAcct(x.tid);
+    return `<div class="card stack"><h3>💰 Betalning</h3><p class="mute small">Kunden swishar ${kr(px.pay.price)} till Joxat. Joxat behåller ${Math.round(teamFee(x.tid) * 1000) / 10} % och swishar ${kr(px.pay.payout)} till teamets konto${a ? ' (' + esc(a.nr) + ', ' + esc(a.name) + ')' : ''}.</p>
+     <p>${po ? `<span class="pill ok">Utbetalt ${fmtD(po.at)}</span>` : pd ? '<span class="pill warn">Kunden har betalat – utbetalning på väg</span>' : '<span class="pill">Väntar på kundens betalning</span>'}</p>${a ? '' : '<div class="note warn small">Joxat har inte lagt in ert utbetalningskonto än.</div>'}</div>`; }
+  if (!isC) return '';
+  if (pd) return `<div class="note ok">✅ Din betalning på ${kr(px.pay.price)} är mottagen. Tack!</div>`;
+  if (!sw) return '<div class="note">Joxat lägger snart in Swish-uppgifter här.</div>';
+  return `<div class="card stack"><h3>💰 Betala</h3><p class="mute small">Du swishar ${kr(px.pay.price)} till Joxat. Joxat betalar sedan ut till teamet.</p>${rep ? `<div class="note">⏳ Du angav ${fmtDT(rep.at)} att du har swishat. Joxat bekräftar när pengarna kommit in.</div><button class="btn sm" data-act="payundo" data-id="${esc(x.id)}">Jag har inte swishat ändå</button>` : `${swishButton(px)}<button class="btn pri big" data-act="tpayrep" data-id="${esc(x.id)}">✅ Jag har swishat</button>`}</div>`;
+}
+function teamAcctCard(t) {
+  const a = teamAcct(t.id); const rq = S.d.teampayreq[t.id];
+  return `<div class="card stack"><h3>Utbetalningskonto</h3><p class="mute small">Det Swish-konto Joxat betalar ut teamets pengar till, enligt avtalet. Ledaren tar emot hela beloppet och delar det.</p>
+   ${a ? `<p><strong>${esc(a.nr)}</strong> · ${esc(a.name)}</p>` : '<p class="mute small">Inget konto inlagt än – Joxat lägger in det.</p>'}
+   ${rq ? `<div class="note small">⏳ Begäran om nytt konto väntar: ${esc(rq.nr)} (${esc(rq.name)})${rq.why ? ' – ' + esc(rq.why) : ''}.</div><button class="btn sm" data-act="tacctcancel" data-id="${esc(t.id)}">Ta tillbaka begäran</button>`
+   : `<form class="stack" data-form="teamAcctReq" data-id="${esc(t.id)}"><p class="small"><strong>Begär att byta konto</strong></p><div class="grid2"><label class="f">Swish-nummer<input class="i" name="nr" required placeholder="070 123 45 67"></label><label class="f">Kontoinnehavare<input class="i" name="name" required maxlength="60"></label></div><label class="f">Anledning<input class="i" name="why" maxlength="200" placeholder="Valfritt"></label><p class="err small" data-err></p><button class="btn">Skicka begäran till Joxat</button></form>`}</div>`;
+}
+function adminTeamPay() {
+  const reqs = S.treqs.filter(x => x.status === 'accepted' && x.offer).sort((a, b) => (b.acceptedAt || 0) - (a.acceptedAt || 0));
+  const reps = S.adminReps || [];
+  const accts = Object.entries(S.d.teams).map(([id, t]) => { const a = teamAcct(id); const rq = S.d.teampayreq[id];
+    return `<tr><td>${esc(t.name)}</td><td>${rq ? `<span class="pill warn">Begäran</span> ${esc(rq.nr)} (${esc(rq.name)})${rq.why ? '<br><span class="small mute">' + esc(rq.why) + '</span>' : ''}<br><button class="btn sm pri" data-act="tacctdec" data-id="${esc(id)}" data-v="1">Godkänn byte</button> <button class="btn sm bad" data-act="tacctdec" data-id="${esc(id)}" data-v="0">Avslå</button>` : '–'}</td><td><div class="row"><input class="i" name="nr" value="${esc(a ? a.nr : '')}" placeholder="Swish-nummer" style="width:150px"><input class="i" name="name" value="${esc(a ? a.name : '')}" placeholder="Kontoinnehavare" style="width:170px"><button class="btn sm pri" data-act="tacctsave" data-id="${esc(id)}">Spara konto</button></div></td></tr>`; }).join('');
+  const jobs = reqs.map(x => { const p = teamPayOf(x); const t = teamById(x.tid) || { name: 'Team' }; const pd = S.d.paid[x.id]; const po = S.d.payouts[x.id]; const rp = reps.find(r => r.id === x.id && r.uid === x.customerId); const a = teamAcct(x.tid);
+    return `<tr><td>${esc(t.name)}<br><span class="small mute">${esc(pubName(S.d.customers[x.customerId]))} · <code>${esc(p.ref)}</code></span></td><td>${kr(p.price)}<br><span class="small mute">avgift ${kr(p.fee)} · till team ${kr(p.payout)}</span></td><td>${pd ? `<span class="pill ok">Mottagen ${fmtD(pd.at)}</span>` : rp ? '📲 Kunden har swishat ' + fmtDT(rp.at) : '<span class="pill warn">Ej mottagen</span>'}</td><td>${po ? `<span class="pill ok">Utbetald ${fmtD(po.at)}</span>` : pd ? `<button class="btn sm pri" data-act="tpayout" data-id="${esc(x.id)}" ${a ? '' : 'disabled title="Lägg in utbetalningskonto först"'}>Markera utbetald${a ? ' till ' + esc(a.nr) : ''}</button>` : '–'}</td><td>${pd ? (po ? '' : `<button class="btn sm" data-act="tunpaid" data-id="${esc(x.id)}">Ångra</button>`) : `<button class="btn sm pri" data-act="tpaid" data-id="${esc(x.id)}">Bekräfta mottagen</button>`}</td></tr>`; }).join('');
+  return `<h2>Utbetalningskonton</h2><div class="scroll"><table><thead><tr><th>Team</th><th>Begäran om byte</th><th>Konto enligt avtal</th></tr></thead><tbody>${accts || '<tr><td colspan="3" class="mute">Inga team.</td></tr>'}</tbody></table></div>
+   <div class="row between"><h2>Teamjobb att betala</h2><button class="btn sm" data-act="apayload">Hämta kundernas betalanmälningar</button></div><div class="scroll"><table><thead><tr><th>Team och kund</th><th>Belopp</th><th>Kundens betalning</th><th>Utbetalning</th><th></th></tr></thead><tbody>${jobs || '<tr><td colspan="5" class="mute">Inga godkända teamjobb ännu.</td></tr>'}</tbody></table></div>`;
+}
+
+Object.assign(act, {
+  tpayrep(d) { guard(async () => { const x = S.treqs.find(r => r.id === d.id); if (!x || x.customerId !== S.uid || x.status !== 'accepted') return; const p = teamPayOf(x); await doc(`payreports/${S.uid}/items/${x.id}`).set({ lid: x.id, team: true, amount: p.price, ref: p.ref, method: 'swish', at: now() }); toast('Tack! Joxat bekräftar betalningen när den kommit in.'); }); },
+  tpaid(d) { guard(async () => { if (!S.admin) return; const x = S.treqs.find(r => r.id === d.id); if (!x || !x.offer || S.d.paid[x.id]) return; const p = teamPayOf(x); await doc('paid/' + x.id).set({ lid: x.id, team: true, tid: x.tid, customerId: x.customerId, workerId: x.leader, amount: p.price, fee: p.fee, payout: p.payout, ref: p.ref, method: 'swish', at: now(), by: S.uid }); await notify(x.customerId, 'kund', `Din betalning på ${kr(p.price)} (${p.ref}) är mottagen. Tack!`, null); await notify(x.leader, 'joxare', `Kundens betalning på ${kr(p.price)} är mottagen. Joxat swishar ${kr(p.payout)} till teamets konto.`, null); toast('Betalningen är bekräftad'); }); },
+  tunpaid(d) { guard(async () => { if (!S.admin || S.d.payouts[d.id]) return; await doc('paid/' + d.id).delete(); }); },
+  tpayout(d) { const x = S.treqs.find(r => r.id === d.id); const a = x && teamAcct(x.tid); if (!S.admin || !x || !a || !S.d.paid[x.id] || S.d.payouts[x.id]) return; const p = teamPayOf(x); if (!confirm(`Har du swishat ${kr(p.payout)} till ${a.nr} (${a.name})? Detta registrerar utbetalningen.`)) return;
+    guard(async () => { await doc('payouts/' + x.id).set({ team: true, tid: x.tid, amount: p.payout, to: a.nr, state: 'paid', at: now(), by: S.uid }); await notify(x.leader, 'joxare', `Utbetalning på ${kr(p.payout)} är swishad till teamets konto (${a.nr}).`, null); toast('Utbetalningen är registrerad'); }); },
+  tacctsave(d, el) { if (!S.admin) return; const row = el.closest('tr'); const nr = row.querySelector('input[name=nr]').value.trim(), name = row.querySelector('input[name=name]').value.trim().slice(0, 60);
+    if (!/^(123\d{7}|0\d{8,9}|\+46\d{8,9})$/.test(nr.replace(/[\s-]/g, '')) || !name) return toast('Ange ett giltigt Swish-nummer och ett kontonamn.');
+    guard(async () => { await doc('teampay/' + d.id).set({ nr, name, at: now(), by: S.uid }); toast('Utbetalningskontot är sparat'); }); },
+  tacctdec(d) { if (!S.admin) return; const rq = S.d.teampayreq[d.id]; const t = S.d.teams[d.id]; if (!rq || !t) return;
+    guard(async () => { if (d.v === '1') await doc('teampay/' + d.id).set({ nr: rq.nr, name: rq.name, at: now(), by: S.uid }); await doc('teampayreq/' + d.id).delete(); await notify(t.leader, 'joxare', d.v === '1' ? `Ert utbetalningskonto är bytt till ${rq.nr} (${rq.name}).` : 'Joxat avslog begäran om att byta utbetalningskonto. Kontakta oss vid frågor.', null); toast(d.v === '1' ? 'Kontot är bytt' : 'Begäran avslagen'); }); },
+  tacctcancel(d) { guard(async () => { await doc('teampayreq/' + d.id).delete(); toast('Begäran är borttagen'); }); }
+});
+Object.assign(forms, {
+  async teamAcctReq(fd, f) { const t = S.d.teams[f.dataset.id]; if (!t || t.leader !== S.uid) return; const nr = String(fd.get('nr') || '').trim(), name = String(fd.get('name') || '').trim().slice(0, 60), why = String(fd.get('why') || '').trim().slice(0, 200);
+    if (!/^(123\d{7}|0\d{8,9}|\+46\d{8,9})$/.test(nr.replace(/[\s-]/g, '')) || !name) return toast('Ange ett giltigt Swish-nummer och ett kontonamn.');
+    await guard(async () => { await doc('teampayreq/' + f.dataset.id).set({ nr, name, why, by: S.uid, at: now() }); toast('Begäran är skickad till Joxat'); }); }
+});
+
 async function init() {
   render(true);
   const slow = setTimeout(() => { S.slow = true; render(); }, 10000);
@@ -2121,7 +2175,7 @@ async function init() {
   const onErr = k => e => { console.warn(k, e); done(k); };
   const mapSub = (name) => { pending++; S.db.collection(name).onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.d[name] = m; done(name); }, onErr(name)); };
   const listSub = (name, key, q) => { pending++; (q || S.db.collection(name)).onSnapshot(s => { S[key] = s.docs.map(d => ({ id: d.id, ...d.data() })); done(key); }, onErr(key)); };
-  ['customers', 'workers', 'verifications', 'blocks', 'paid', 'payouts', 'teams', 'teamok'].forEach(mapSub);
+  ['customers', 'workers', 'verifications', 'blocks', 'paid', 'payouts', 'teams', 'teamok', 'teampay', 'teampayreq'].forEach(mapSub);
   listSub('teamreq', 'treqs');
   pending++; S.db.collection(`payreports/${S.uid}/items`).onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.myReports = m; done('myReports'); }, onErr('myReports'));
   listSub(`payoutreq/${S.uid}/items`, 'myPayReq');
