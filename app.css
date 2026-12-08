@@ -2,13 +2,13 @@
 VOICE: Snabb vardagstjänst – kunden får lugn och tydlighet, joxaren får lekfull energi.
 IDEA: En budapp à la Foodora/Uber: stora knappar, kort, en upphöjd plusknapp, svepbara kort.
 PICTURE: Själva appen är bilden – svepkort med stora profilbilder och jobbkort.
-COLOUR and TYPE: Kund: vitt/bläck + kobolt, Inter. Joxare: varm korall + solgul på djupt plommon i mörkt läge, Sora.
+COLOUR and TYPE: Kund: vitt/bläck + kobolt. Joxare: varm korall + solgul på djupt plommon i mörkt läge. Typsnitt: Poppins (rubriker) och DM Sans (text).
 LAYOUT: Mobil först, max 560px app-kolumn centrerad på desktop, bottennavigering.
 */
 :root{color-scheme:light dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
-body{font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;background:#f3f4f6}
+body{font:16px/1.5 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;background:#f3f4f6}
 button,input,select,textarea{font:inherit;color:inherit}
 img{max-width:100%;display:block}
 a{color:inherit}
@@ -18,11 +18,11 @@ a{color:inherit}
 :where(#app,#overlay-root):is([data-app=portal],[data-app=kund],[data-app=admin]){
   --bg:#f5f6f8;--card:#fff;--ink:#0f172a;--mute:#5b6475;--line:#e3e6ec;
   --pri:#e8630a;--pri-ink:#fff;--pri-soft:#ffe9da;--acc:#e8630a;--ok:#0f7a4b;--warn:#a15c00;--bad:#c42b2b;
-  --font:Inter,system-ui,sans-serif;--dfont:Inter,system-ui,sans-serif}
+  --font:"DM Sans",system-ui,sans-serif;--dfont:Poppins,"DM Sans",system-ui,sans-serif}
 :where(#app,#overlay-root)[data-app=joxare]{
   --bg:#fff7f2;--card:#fff;--ink:#2a1530;--mute:#6f5a72;--line:#f1dfd6;
   --pri:#ff5a3c;--pri-ink:#fff;--pri-soft:#ffe6de;--acc:#ffb000;--ok:#0f7a4b;--warn:#a15c00;--bad:#c42b2b;
-  --font:Inter,system-ui,sans-serif;--dfont:Sora,Inter,system-ui,sans-serif;
+  --font:"DM Sans",system-ui,sans-serif;--dfont:Poppins,"DM Sans",system-ui,sans-serif;
   --sh:0 1px 0 rgb(255 255 255/.7) inset,0 2px 0 rgb(42 21 48/.05),0 10px 24px -8px rgb(255 90 60/.28)}
 :where(#app,#overlay-root)[data-mode=dark]:is([data-app=portal],[data-app=kund],[data-app=admin]){
   --bg:#0c111c;--card:#151c2b;--ink:#e8ecf4;--mute:#9aa4b8;--line:#263045;--pri:#ff8a3d;--pri-ink:#0c111c;--pri-soft:#3a2416;--ok:#4cc38a;--warn:#f0b35a;--bad:#ff7a7a}
@@ -118,7 +118,7 @@ textarea.i{min-height:90px;resize:vertical}
 .door{border-radius:24px;padding:26px;min-height:240px;display:flex;flex-direction:column;justify-content:space-between;text-decoration:none;border:1px solid var(--line);position:relative;overflow:hidden}
 .door h2{font-size:28px}
 .door.k{background:var(--card);color:var(--ink)}
-.door.r{background:linear-gradient(150deg,#ff6b4a,#ff3d6e 60%,#b4237a);color:#fff;border-color:transparent;font-family:Sora,Inter,sans-serif;box-shadow:0 18px 40px -16px rgb(255 61 110/.6)}
+.door.r{background:linear-gradient(150deg,#ff6b4a,#ff3d6e 60%,#b4237a);color:#fff;border-color:transparent;font-family:Poppins,"DM Sans",sans-serif;box-shadow:0 18px 40px -16px rgb(255 61 110/.6)}
 .door .go{display:inline-flex;align-items:center;gap:8px;font-weight:700;min-height:48px;padding:0 18px;border-radius:14px;background:var(--pri);color:#fff;align-self:flex-start}
 .door.r .go{background:#fff;color:#b4237a}
 .door svg.art{position:absolute;right:-10px;bottom:-10px;width:150px;height:150px;opacity:.9}
@@ -174,7 +174,7 @@ input.code{font-size:28px;letter-spacing:.4em;text-align:center;font-weight:700}
 .online.on{background:linear-gradient(150deg,#ff6b4a,#ff3d6e 60%,#b4237a)}
 .online .switch input:checked{background:#ffc94d}
 .wallet{border-radius:22px;padding:22px;color:#fff;background:linear-gradient(135deg,#2a1530,#5b2453 60%,#ff5a3c);box-shadow:0 18px 40px -18px rgb(91 36 83/.8)}
-.wallet .amt{font-family:Sora,sans-serif;font-size:42px;font-weight:800}
+.wallet .amt{font-family:Poppins,sans-serif;font-size:42px;font-weight:800}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .tabs button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -183,7 +183,7 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--mute);font-weight:600}
 .scroll{overflow-x:auto}
-#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:90;background:#111827;color:#fff;padding:12px 18px;border-radius:12px;font:600 14.5px Inter,sans-serif;max-width:min(92vw,480px);transition:.25s}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:90;background:#111827;color:#fff;padding:12px 18px;border-radius:12px;font:600 14.5px "DM Sans",sans-serif;max-width:min(92vw,480px);transition:.25s}
 #toast.show{opacity:1;transform:translateX(-50%)}
 .prose h2{margin:18px 0 6px}.prose p,.prose li{color:var(--ink);margin:0 0 8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -263,7 +263,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:var(--p
   --bg:#0b0a0b;--card:rgb(255 255 255/.045);--ink:#f2eee9;--mute:#9d958d;--line:rgb(255 255 255/.09);
   --pri:#f07a1e;--pri-ink:#fff;--pri-soft:rgb(240 122 30/.16);--acc:#f3a338;--ok:#5fd394;--warn:#f2c14e;--bad:#ff7d6b;
   --glass:rgb(255 255 255/.045);--glass2:rgb(255 255 255/.07);--gl:rgb(255 255 255/.085);--r:22px;
-  --font:"Outfit","Urbanist",Inter,system-ui,sans-serif;--dfont:"Outfit","Urbanist",Inter,system-ui,sans-serif;--sh:none;color-scheme:dark}
+  --font:"DM Sans",system-ui,sans-serif;--dfont:Poppins,"DM Sans",system-ui,sans-serif;--sh:none;color-scheme:dark}
 #app[data-app=admin]{background:
   radial-gradient(60vw 34vh at 50% -6%,rgb(255 196 120/.38),transparent 70%),
   radial-gradient(40vw 40vh at 12% 30%,rgb(196 98 26/.18),transparent 70%),
@@ -575,7 +575,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:var(--p
   --bg:#0b0a0b;--card:rgb(255 255 255/.055);--ink:#f2eee9;--mute:#a59d95;--line:rgb(255 255 255/.1);
   --pri:#f07a1e;--pri-ink:#fff;--pri-soft:rgb(240 122 30/.16);--acc:#f3a338;--ok:#5fd394;--warn:#f2c14e;--bad:#ff7d6b;
   --glow:rgb(255 210 150/.12);--r:20px;--sh:none;color-scheme:dark;
-  --font:"Outfit","Urbanist",Inter,system-ui,sans-serif;--dfont:"Outfit","Urbanist",Inter,system-ui,sans-serif}
+  --font:"DM Sans",system-ui,sans-serif;--dfont:Poppins,"DM Sans",system-ui,sans-serif}
 #app[data-app=joxare]{background:
   radial-gradient(90vw 30vh at 50% -4%,rgb(255 196 120/.34),transparent 70%),
   radial-gradient(70vw 40vh at 0% 35%,rgb(196 98 26/.16),transparent 70%),
@@ -1223,7 +1223,7 @@ details.manual[open] summary{margin-bottom:8px}
 .jx-bg{position:fixed;left:50%;transform:translateX(-50%);bottom:78px;width:min(560px,100%);height:210px;pointer-events:none;z-index:0;display:flex;align-items:flex-end;justify-content:center}
 .jx-bg.nonav{bottom:0}
 .jx-bg .jx-pair{height:100%;width:auto;max-width:100%;overflow:visible;filter:drop-shadow(0 6px 6px rgb(0 0 0/.14));animation:jx-bob 3.6s ease-in-out infinite;transform-origin:50% 100%}
-.jx-say{position:absolute;left:50%;top:-6px;transform:translateX(-50%);background:#fff;color:#0f172a;font:600 13px/1.25 Inter,system-ui,sans-serif;padding:7px 12px;border-radius:14px;box-shadow:0 4px 14px rgb(0 0 0/.12);white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.jx-say{position:absolute;left:50%;top:-6px;transform:translateX(-50%);background:#fff;color:#0f172a;font:600 13px/1.25 "DM Sans",system-ui,sans-serif;padding:7px 12px;border-radius:14px;box-shadow:0 4px 14px rgb(0 0 0/.12);white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 .jx-say:after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:#fff;transform:translateX(-50%) rotate(45deg)}
 .jx-has-bg main.page,.jx-login main.page,.adm .admframe,.start-in{position:relative;z-index:1}
 
@@ -1255,7 +1255,7 @@ details.manual[open] summary{margin-bottom:8px}
 @media(prefers-reduced-motion:reduce){.jx-slot,.ld-fig,.ld-g1,.ld-g2,.ld-belt,.ld-w,.ld-item,.ld-bar i{animation:none!important}.ld-msgs span:first-child{opacity:1;animation:none}}
 
 .jx-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:0 0 14px;padding:14px 8px 0 18px;border-radius:24px;background:linear-gradient(135deg,var(--pri-soft,#ffe9da),#fff6ef);box-shadow:var(--sh);min-height:150px;overflow:hidden}
-.jx-hero-t{align-self:center;font:700 18px/1.25 Sora,Inter,system-ui,sans-serif;color:var(--ink,#0f172a);flex:1;padding-bottom:14px}
+.jx-hero-t{align-self:center;font:700 18px/1.25 Poppins,"DM Sans",system-ui,sans-serif;color:var(--ink,#0f172a);flex:1;padding-bottom:14px}
 .jx-hero .jx-pair{height:150px;width:auto;flex:none;filter:drop-shadow(0 4px 5px rgb(0 0 0/.15))}
 .jx-one{display:block;overflow:visible;filter:drop-shadow(0 3px 4px rgb(0 0 0/.15))}
 .jx-emptyfig{display:flex;justify-content:center;margin-bottom:6px}
@@ -1302,7 +1302,7 @@ body,.shell,[data-app=kund] .shell,[data-app=joxare] .shell{background:#FFE8E0!i
 .jx-strip{display:none!important}
 .jx-hero{position:relative;overflow:hidden;flex-direction:column;align-items:center;text-align:center;gap:0;min-height:210px;padding:18px 14px 0;border-radius:26px;background:linear-gradient(180deg,#F7B7A0,#F29B80);box-shadow:none}
 .jx-hero.has-pill{min-height:250px}
-.jx-hero-t{color:#3a1d12;font:800 20px/1.2 Sora,Inter,system-ui,sans-serif;padding:0 8px 6px;flex:none}
+.jx-hero-t{color:#3a1d12;font:800 20px/1.2 Poppins,"DM Sans",system-ui,sans-serif;padding:0 8px 6px;flex:none}
 .jx-hero-art{display:flex;justify-content:center;align-items:flex-end;margin-bottom:-4px}
 .jx-hero .jx-pair{height:150px;width:auto;animation:none;filter:drop-shadow(0 4px 5px rgb(0 0 0/.14))}
 .jx-search{position:absolute;left:14px;right:14px;bottom:14px;display:flex;align-items:center;gap:10px;background:#fff;color:#1d1d1f;text-decoration:none;font-weight:600;font-size:15px;padding:14px 16px;border-radius:999px;box-shadow:0 6px 18px rgb(0 0 0/.12)}

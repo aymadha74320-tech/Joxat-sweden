@@ -1014,7 +1014,7 @@ const OV = {
     const me = S.d.workers[S.uid]; const done = S.listings.filter(x => x.workerId === S.uid && x.status === 'done'); const r = workerRate(S.uid);
     const byCat = {}; done.forEach(x => { const n = catOf(x.cat).name; byCat[n] = (byCat[n] || 0) + 1; });
     const txt = `${me.firstName} ${me.lastName}\n${me.school}${me.program ? ' – ' + me.program : ''}\n\nErfarenhet via Joxat Sweden (Växjö)\n${Object.entries(byCat).map(([k, v]) => `• ${k}: ${v} uppdrag`).join('\n')}\nTotalt ${done.length} avslutade och kundgodkända uppdrag${r.n ? `, snittbetyg ${r.avg.toFixed(1)}/5 från ${r.n} omdömen` : ''}.\nPeriod: ${fmtD(Math.min(...done.map(x => x.doneAt)))} – ${fmtD(Math.max(...done.map(x => x.doneAt)))}`;
-    return sheet('CV från jobb', `<pre class="card" style="white-space:pre-wrap;font:15px/1.5 Inter,sans-serif">${esc(txt)}</pre><button class="btn pri big" data-act="copy" data-text="${esc(txt)}">Kopiera CV-text</button><p class="mute small">Nedladdning av fil stöds inte i den här miljön – klistra in texten i ditt dokument.</p>`);
+    return sheet('CV från jobb', `<pre class="card" style="white-space:pre-wrap;font:15px/1.5 "DM Sans",sans-serif">${esc(txt)}</pre><button class="btn pri big" data-act="copy" data-text="${esc(txt)}">Kopiera CV-text</button><p class="mute small">Nedladdning av fil stöds inte i den här miljön – klistra in texten i ditt dokument.</p>`);
   },
   cancel(o) {
     const x = L(o.id); if (!x) return sheet('Avboka', '<div class="empty">Annonsen finns inte längre.</div>'); const role = myRole(x); const info = cancelInfo(x, role);
