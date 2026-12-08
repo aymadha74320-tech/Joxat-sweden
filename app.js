@@ -4,7 +4,7 @@
    Data: claude db (delad, realtid). Identitet: claude user. Filer: assets.
    ===================================================================== */
 const SUPPORT_EMAIL = 'support@joxat.se';
-const CONTACT_EMAIL = 'kontakt@joxat.se', INFO_EMAIL = 'info@joxat.se';
+const CONTACT_EMAIL = 'contact@joxat.se', INFO_EMAIL = 'info@joxat.se';
 const COMMISSION = 0.15; // plattformens avgift – resten (85 %) blir joxarens kredit
 const MAX_CODE_TRIES = 5;
 const REGRET_MS = 3 * 60 * 1000;
