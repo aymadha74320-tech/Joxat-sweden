@@ -12,7 +12,7 @@ const LATE_MS = 24 * 3600 * 1000;
 
 const S = {
   db: null, user: null, assets: null, uid: null, admin: false, ready: false, slow: false, noDb: false,
-  d: { customers: {}, workers: {}, verifications: {}, blocks: {}, paid: {}, payouts: {} },
+  d: { customers: {}, workers: {}, verifications: {}, blocks: {}, paid: {}, payouts: {}, teams: {}, teamok: {} }, treqs: [],
   myReports: {}, myPayReq: [],
   listings: [], interests: [], reviews: [], notifs: [],
   priv: {}, idcheck: null, cpriv: null, tickets: [],
@@ -154,7 +154,7 @@ async function finalizePrice(x) {
   else { const price = ratePrice(x.pay.rate, mins), fee = Math.round(price * COMMISSION); pay = { ...x.pay, price, fee, payout: price - fee, minutes: mins, final: true }; await doc('listings/' + x.id).update({ pay }); }
   return { ...x, pay };
 }
-function workerRate(wid) { const done = S.listings.filter(x => x.workerId === wid && x.status === 'done').length; const r = rating(wid, 'kund'); const good = r.list.filter(x => x.stars >= 4).length; const rate = Math.min(200, 90 + good * 5); return { rate, done, good, ...r }; }
+function workerRate(wid) { if (DEMO.w[wid]) return DEMO.rate(wid); const done = S.listings.filter(x => x.workerId === wid && x.status === 'done').length; const r = rating(wid, 'kund'); const good = r.list.filter(x => x.stars >= 4).length; const rate = Math.min(200, 90 + good * 5); return { rate, done, good, ...r }; }
 function events(uid, kind) { let n = 0; for (const x of S.listings) for (const e of (x.events || [])) if (e.by === uid && e.kind === kind && (kind !== 'cancel' || e.late)) n++; return n; }
 function inSchool(w, t = now()) {
   if (!SCHEDULE_ON || !w) return false; const d = new Date(t); const ds = d.toISOString().slice(0, 10);
@@ -542,9 +542,12 @@ function listingCard(x) {
   <p class="mute small" style="margin-top:4px">${sub}</p>${stepper(x)}${['started', 'awaiting', 'after'].includes(x.status) && x.startedAt ? `<div class="ctimer"><span class="livedot" aria-hidden="true"></span><span>${x.status === 'started' ? 'Jobbar just nu' : 'Jobbat i'}</span>${x.status === 'started' || !x.endReqAt ? `<b class="timer" data-since="${x.startedAt}">00:00:00</b>` : `<b>${hms(x.endReqAt - x.startedAt)}</b>`}<span class="mute small">sedan ${fmtT(x.startedAt)}</span></div>` : ''}${map}</button>`;
 }
 function kWorkers() {
-  const ws = Object.entries(S.d.workers).filter(([id]) => !S.d.blocks[id]?.blocked);
-  return `<div class="stack"><h1>Joxare</h1><p class="mute">Studenter i Växjö som jobbar extra.</p>
-  ${ws.length ? ws.map(([id, w]) => { const r = workerRate(id); const v = S.d.verifications[id] || {}; return `<button class="card tap" data-act="ov" data-type="worker" data-id="${esc(id)}"><div class="row">${avatar(w)}<div class="grow"><strong>${esc(pubName(w))}</strong>${id === S.uid ? ' <span class="pill">Det här är du</span>' : ''}<p class="mute small">${esc(w.school)}</p><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'Inga omdömen än'}</p></div><div style="text-align:right"><strong>${r.rate} kr/h</strong>${v.idVerified ? '<br><span class="pill ok">ID ✓</span>' : ''}</div></div></button>`; }).join('') : '<div class="empty">Inga joxare har registrerat sig ännu.</div>'}</div>`;
+  const tab = S.ui.wtab === 'team' ? 'team' : 'joxare';
+  const seg = `<div class="seg" role="group" aria-label="Visa"><button data-act="wtab" data-v="joxare" aria-pressed="${tab === 'joxare'}">Joxare</button><button data-act="wtab" data-v="team" aria-pressed="${tab === 'team'}">Team</button></div>`;
+  if (tab === 'team') return `<div class="stack"><h1>Team</h1>${seg}${kTeams()}</div>`;
+  const ws = [...Object.entries(S.d.workers).filter(([id]) => !S.d.blocks[id]?.blocked), ...(showDemo() ? Object.entries(DEMO.w) : [])];
+  return `<div class="stack"><h1>Joxare</h1>${seg}<p class="mute">Studenter i Växjö som jobbar extra.</p>
+  ${ws.length ? ws.map(([id, w]) => { const r = workerRate(id); const v = vById(id); return `<button class="card tap" data-act="ov" data-type="worker" data-id="${esc(id)}"><div class="row">${avatar(w)}<div class="grow"><strong>${esc(pubName(w))}</strong>${id === S.uid ? ' <span class="pill">Det här är du</span>' : ''}<p class="mute small">${esc(w.school)}</p><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'Inga omdömen än'}</p></div><div style="text-align:right"><strong>${r.rate} kr/h</strong>${v.idVerified ? '<br><span class="pill ok">ID ✓</span>' : ''}</div></div></button>`; }).join('') : '<div class="empty">Inga joxare har registrerat sig ännu.</div>'}</div>`;
 }
 function kNew() {
   const n = S.ui.nl || (S.ui.nl = { step: 1 }); const e = S.ui.err.nl;
@@ -863,6 +866,7 @@ function wSettings() {
   const me = S.d.workers[S.uid]; const pm = modePref('joxare');
   return `<div class="stack"><h1>Inställningar</h1>
   ${schedCard()}
+  ${wTeamsCard()}
   <div class="card stack"><h2>Lov</h2>${(me.holidays || []).map((h, i) => `<div class="row between"><span>${esc(h.from)} – ${esc(h.to)}</span><button class="btn sm bad" data-act="holdel" data-i="${i}">Ta bort</button></div>`).join('') || '<p class="mute">Inga lov inlagda.</p>'}
    <form class="row" data-form="holAdd"><input class="i" type="date" name="from" style="width:auto" aria-label="Från" required><input class="i" type="date" name="to" style="width:auto" aria-label="Till" required><button class="btn">Lägg till</button></form></div>
   <div class="card stack"><h2>Avstånd</h2><label class="f">Max avstånd: <output>${me.distance || 10} km</output><input type="range" min="1" max="30" value="${me.distance || 10}" data-change="distance" aria-label="Max avstånd i km"></label><p class="mute small">Alla jobb ligger i Växjö. Avståndsfiltrering kräver platsdata som inte samlas in ännu, så inställningen sparas men filtrerar inte.</p></div>
@@ -896,8 +900,8 @@ const OV = {
   },
   page(o) { const [t, b] = INFO[o.p]; return sheet(t, `<div class="prose">${b}</div>`); },
   worker(o) {
-    const w = S.d.workers[o.id]; if (!w) return sheet('Joxare', '<div class="empty">Profilen finns inte.</div>');
-    const r = workerRate(o.id); const v = S.d.verifications[o.id] || {};
+    const w = wById(o.id); if (!w) return sheet('Joxare', '<div class="empty">Profilen finns inte.</div>');
+    const r = workerRate(o.id); const v = vById(o.id);
     return sheet(pubName(w), `<div class="stack"><div class="row">${avatar(w, 0, 'lg')}<div><h2>${esc(pubName(w))}</h2><p class="mute">${esc(w.school)}${w.showProgram && w.program ? ' · ' + esc(w.program) : ''}</p><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'Inga omdömen än'}</p></div></div>
      <div class="row"><span class="pill">${r.rate} kr/h</span><span class="pill">${r.done} klara jobb</span><span class="pill ${v.idVerified ? 'ok' : 'warn'}">${v.idVerified ? 'ID verifierat' : 'ID ej verifierat'}</span><span class="pill ${v.schoolVerified ? 'ok' : 'warn'}">${v.schoolVerified ? 'Skola verifierad' : 'Skola ej verifierad'}</span></div>
      ${w.bio ? `<div class="card"><h3>Om mig</h3><p style="margin-top:4px">${esc(w.bio)}</p></div>` : ''}
@@ -1226,7 +1230,7 @@ function adminView() {
   const head = `<div class="row between"><h1>Admin</h1><a class="btn sm" href="#">Till appen</a></div>`;
   if (!S.admin) return `<div class="adm">${window.jxBg ? jxBg('admin', true) : ''}<main class="admframe stack">${head}<div class="note bad">Du har inte administratörsbehörighet. Admin är de som har rollen Editor eller Ägare på den här sidan – rollen kan inte tilldelas inifrån appen.</div></main></div>`;
   const t = S.ui.adminTab;
-  const tabs = [['home', 'Översikt'], ['verif', 'Verifieringar'], ['support', 'Support'], ['complaint', 'Klagomål'], ['users', 'Användare'], ['bookings', 'Bokningar'], ['pay', 'Betalningar'], ['cfg', 'Inställningar']];
+  const tabs = [['home', 'Översikt'], ['verif', 'Verifieringar'], ['teams', 'Team'], ['support', 'Support'], ['complaint', 'Klagomål'], ['users', 'Användare'], ['bookings', 'Bokningar'], ['pay', 'Betalningar'], ['cfg', 'Inställningar']];
   let body = '';
   if (t === 'home') return admShell(t, tabs, adminHome());
   if (t === 'verif') body = `<div class="scroll"><table><thead><tr><th>Joxare</th><th>Skola</th><th>Filer</th><th>Status</th><th></th></tr></thead><tbody>${Object.entries(S.d.workers).map(([id, w]) => { const v = S.d.verifications[id] || {}; const pn = S.ui.pnr?.[id]; return `<tr><td><div class="row">${avatar(w)}<span>${esc(w.firstName)} ${esc(w.lastName)}${pn ? `<br><span class="small">${esc(pn.pnr || '–')} · ${esc(pn.email || '')} · ${esc(pn.phone || '')}</span>` : ''}</span></div>${pn && (pn.idFront || pn.idSelfie) ? `<div class="idreview">${pn.idFront ? `<a href="${blob(pn.idFront)}" target="_blank" rel="noopener"><img src="${blob(pn.idFront)}" alt="ID-handling"></a>` : ''}${pn.idSelfie ? `<a href="${blob(pn.idSelfie)}" target="_blank" rel="noopener"><img src="${blob(pn.idSelfie)}" alt="Selfie med ID"></a>` : ''}</div>
@@ -1250,12 +1254,15 @@ function adminView() {
      <p class="mute small">Bekräfta bara när beloppet med rätt referens faktiskt syns i Joxats Swish/bank. Joxarens 85 % blir krediter när jobbet är klart och betalningen bekräftad.</p>`;
   }
   if (t === 'cfg' && HOSTED) body = testersCard() + `<form class="card stack" data-form="importData" style="max-width:640px;margin-bottom:16px"><h2>📦 Importera data från Claude-versionen</h2><p class="mute small">Välj exportfilen (joxat-export.json). Konton kopplas ihop via e-postadressen. Befintliga dokument med samma id skrivs över.</p><input class="i" type="file" name="file" accept="application/json,.json" required><button class="btn pri">Importera</button></form>`;
+  if (t === 'teams') body = adminTeams();
   if (t === 'cfg') body = (body || '') + `<div style="max-width:640px;margin-bottom:16px">${modeCard('admin', modePref('admin'))}</div><div class="card stack" style="max-width:640px"><h2>Livekarta vid start</h2><label class="switch"><span>Kräv aktiv livekarta för att joxaren ska kunna starta jobbet</span><input type="checkbox" data-act="acfg" ${reqLoc() ? 'checked' : ''}></label>
    <p class="mute small">Standard är på, enligt kravspecifikationen. Webbläsaren i Claude blockerar ofta platsåtkomst – då kan inget jobb startas. Stäng av spärren tillfälligt bara om ni behöver testa flödet där platsdelning inte fungerar.</p></div>`;
+  if (t === 'cfg') body += demoCard();
   const sub = { verif: 'Granska ID, skola och CV innan joxare får synas.', support: 'Frågor från kunder och joxare.', complaint: 'Anmälningar som behöver utredas.', users: 'Alla kund- och joxarprofiler.', bookings: 'Alla annonser och bokningar, senaste först.', pay: 'Swish-inbetalningar, avgifter och uttag.', cfg: 'Regler och inställningar för appen.' }[t] || '';
   return admShell(t, tabs, `<header class="admhead"><div><h1>${tabs.find(x => x[0] === t)[1]}</h1><p class="mute">${sub}</p></div></header><div class="admpanel stack">${body}</div>`);
 }
 const AI = {
+  teams: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 19.5c.7-3.3 3.2-5 6.2-5s5.5 1.7 6.2 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.3c2.3 0 3.8 1.4 4.3 3.7"/></svg>',
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>',
   moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>',
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>',
@@ -1276,7 +1283,7 @@ const AI = {
   chevR: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
 };
 function admShell(t, tabs, content) {
-  const badge = { verif: Object.keys(S.d.workers).filter(id => !(S.d.verifications[id] || {}).idVerified).length, pay: admPending().length };
+  const badge = { verif: Object.keys(S.d.workers).filter(id => !(S.d.verifications[id] || {}).idVerified).length, pay: admPending().length, teams: Object.keys(S.d.teams).filter(id => !S.d.teamok[id]).length };
   return `<div class="adm">${window.jxBg ? jxBg('admin', true) : ''}<nav class="admrail" aria-label="Admin"><a class="admlogo" href="#admin" aria-label="Joxat admin">${LOGO_SVG}</a>${tabs.map(([v, l]) => `<button class="admico" data-act="atab" data-v="${v}" aria-pressed="${t === v}" aria-label="${l}" title="${l}">${AI[v]}${badge[v] ? `<span class="admdot" aria-hidden="true"></span>` : ''}<span class="admtip">${l}</span></button>`).join('')}${(() => { const dk = mode('admin') === 'dark'; const l = dk ? 'Ljust läge' : 'Mörkt läge'; return `<button class="admico mode" data-act="amode" aria-label="${l}" title="${l}">${dk ? AI.sun : AI.moon}<span class="admtip">${l}</span></button>`; })()}<a class="admico exit" href="#" aria-label="Till appen" title="Till appen">${AI.exit}<span class="admtip">Till startsidan</span></a></nav>
    <main class="admframe">${content}</main></div>`;
 }
@@ -1892,6 +1899,216 @@ new MutationObserver(() => render(true)).observe(document.documentElement, { att
 /* =====================================================================
    INIT
    ===================================================================== */
+/* =====================================================================
+   TEAM (steg 1): grupper av verifierade joxare som kunder kan skicka förfrågan till.
+   teams/<id> = teamet (ledaren skriver) · teamok/<id> = Joxats godkännande + avtalad provision (bara admin)
+   teamreq/<id> = kundens förfrågan, teamets prisförslag och diskussionen
+   ===================================================================== */
+const TEAM_FEE_DEFAULT = 0.15; // bara förslag i adminrutan – provisionen avtalas med varje team och sparas i teamok/<id>.fee
+const TEAM_MAIL = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent('Ansökan om att starta ett team') + '&body=' + encodeURIComponent('Hej Joxat!\n\nVi vill starta ett team. Svar på dina frågor:\n\nTeamnamn:\nInriktning (t.ex. städ, flytt, trädgård, teknik, hårklippning):\nNamn på alla som är med (alla måste vara verifierade joxare):\nErfarenhet inom området:\nTidigare jobb eller referenser:\nÖnskat pris per timme för teamet:\nTider ni kan jobba (t.ex. 08–12 eller 17–19):\n\nMed vänlig hälsning\n');
+const TSTAT = { open: 'Väntar på teamet', offered: 'Prisförslag att svara på', accepted: 'Överenskommet', declined: 'Avböjd' };
+const TDAYS = ['Vardagar', 'Helger', 'Alla dagar', 'Måndagar', 'Tisdagar', 'Onsdagar', 'Torsdagar', 'Fredagar', 'Lördagar', 'Söndagar'];
+// Exempelprofiler (visas bara om admin inte stängt av dem under Inställningar). De ligger i koden, inte i databasen, och går inte att skicka förfrågan till.
+const DEMO = (() => {
+  const D = 24 * 3600 * 1000, t = Date.now();
+  const rv = [['Punktlig, trevlig och väldigt noggrann. Rekommenderas!', 5], ['Snabb hjälp och bra kommunikation.', 5], ['Jättebra jobbat, bokar igen.', 4], ['Duktig och glad – allt blev klart i tid.', 5], ['Mycket nöjd, tack!', 5]];
+  const mk = (n, f, l, school, program, bio, avg, cnt, done) => ({ id: 'demo-' + n, firstName: f, lastName: l, school, program, showProgram: true, bio, avg, cnt, done });
+  const ws = [
+    mk(1, 'Elin', 'Andersson', 'Linnéuniversitetet', 'Ekonomprogrammet', 'Noggrann och van vid att städa ihop med andra.', 4.9, 21, 26),
+    mk(2, 'Omar', 'Khalil', 'Linnéuniversitetet', 'Maskinteknik', 'Stark, ordentlig och bra på att planera bärjobb.', 4.8, 17, 20),
+    mk(3, 'Siri', 'Lindqvist', 'Katedralskolan', 'Samhällsprogrammet', 'Gillar att få saker att se fräscha ut.', 4.7, 12, 14),
+    mk(4, 'Noah', 'Berg', 'Teknikum', 'Teknikprogrammet', 'Hjälper gärna till med teknik och gör det enkelt att förstå.', 5.0, 9, 11),
+    mk(5, 'Maja', 'Sjöberg', 'Linnéuniversitetet', 'Biologi', 'Älskar trädgård och att vara utomhus.', 4.8, 15, 18),
+    mk(6, 'Leo', 'Holm', 'Kungsmadskolan', 'Naturvetenskap', 'Pålitlig och alltid i tid.', 4.6, 8, 10),
+    mk(7, 'Alva', 'Nilsson', 'Linnéuniversitetet', 'Design', 'Kreativ, och bra på att ge klipp och stil.', 4.9, 13, 16),
+    mk(8, 'Ali', 'Rashid', 'Teknikum', 'Fordon och transport', 'Praktisk och bra på tunga lyft.', 4.7, 10, 12),
+    mk(9, 'Ida', 'Persson', 'Katedralskolan', 'Estetiska programmet', 'Snabb, glad och noggrann.', 4.8, 11, 13),
+    mk(10, 'Hugo', 'Ek', 'Linnéuniversitetet', 'Datateknik', 'Teknikintresserad och tålmodig.', 4.9, 14, 17),
+    mk(11, 'Nora', 'Thorsson', 'Kungsmadskolan', 'Samhällsvetenskap', 'Ordning och reda är min grej.', 4.7, 7, 8),
+    mk(12, 'Jonas', 'Fransson', 'Linnéuniversitetet', 'Byggnadsteknik', 'Van vid att arbeta både ute och inne.', 4.8, 9, 11),
+    mk(13, 'Wilma', 'Dahl', 'Katedralskolan', 'Naturvetenskap', 'Hjälpsam och positiv.', 4.9, 6, 7),
+    mk(14, 'Samir', 'Mahmoud', 'Teknikum', 'Elprogrammet', 'Bra på tekniska uppgifter.', 4.8, 8, 9)
+  ];
+  const w = {}; ws.forEach(x => { w[x.id] = x; });
+  const rate = id => { const x = w[id]; const list = rv.slice(0, 3).map(([text, stars], i) => ({ stars, text, at: t - (6 + i * 9) * D })); const good = Math.round(x.cnt * 0.9); return { rate: Math.min(200, 90 + good * 5), done: x.done, good, avg: x.avg, n: x.cnt, list }; };
+  const hr = (a, b, c, d) => [{ days: a, from: b, to: c }, ...(d ? [{ days: d[0], from: d[1], to: d[2] }] : [])];
+  const tm = (n, name, cat, focus, leader, members, services, hours, bio) => ({ id: 'demo-t' + n, name, cat, focus, leader, members, services, hours, bio, priceNote: 'Slutpriset avtalas med dig i prisförslaget.' });
+  const sv = (name, from, to, unit) => ({ name, from, to: to || null, unit: unit || 'job' });
+  const teams = [
+    tm(1, 'Växjö Städteam', 'stad', 'Hemstäd och flyttstäd', 'demo-1', ['demo-1', 'demo-3', 'demo-9'], [sv('Hemstädning (upp till 60 kvm)', 900, 1400), sv('Flyttstädning', 1800, 3500), sv('Fönsterputs', 600, 1200), sv('Extra städtimme', 280, null, 'hour')], hr('Vardagar', '16:00', '19:00', ['Helger', '09:00', '15:00']), 'Tre studenter som städar tillsammans. Vi kommer med egen utrustning och är klara på halva tiden.'),
+    tm(2, 'Flyttkrafterna', 'bara', 'Flytt och tunga lyft', 'demo-2', ['demo-2', 'demo-8', 'demo-6', 'demo-12'], [sv('Flytt av lägenhet (1–2 rum)', 2500, 4000), sv('Flytt av lägenhet (3+ rum)', 4500, 8000), sv('Tömma förråd', 1200, 2500), sv('Extra bärtimme', 420, null, 'hour')], hr('Alla dagar', '08:00', '12:00', ['Alla dagar', '17:00', '19:00']), 'Fyra starka joxare för flytt, bärhjälp och tömning av förråd. Vi lyfter säkert och tar hand om dina saker.'),
+    tm(3, 'Grönt & Fint', 'tradgard', 'Trädgårdsskötsel', 'demo-5', ['demo-5', 'demo-13', 'demo-12'], [sv('Gräsklippning (villatomt)', 500, 900), sv('Häckklippning', 600, 1200), sv('Rensa rabatter', 700, 1300), sv('Snöskottning (uppfart)', 250, 450)], hr('Vardagar', '17:00', '19:00', ['Lördagar', '08:00', '14:00']), 'Gräsklippning, häckklippning, rensning och snöskottning med eget redskap.'),
+    tm(4, 'TechHjälpen', 'teknik', 'Hjälp med mobil, dator och wifi', 'demo-4', ['demo-4', 'demo-10', 'demo-14'], [sv('Sätta upp wifi och router', 500, 800), sv('Installera TV och ljud', 600, 1000), sv('Hjälp med mobil eller dator', 300, null, 'hour')], hr('Vardagar', '16:00', '19:00'), 'Vi sätter upp wifi, TV, mobiler och datorer och förklarar så att du förstår.'),
+    tm(5, 'Fade Crew', 'annat', 'Hårklippning', 'demo-7', ['demo-7', 'demo-11'], [sv('Herrklippning', 250, 350), sv('Damklippning', 350, 600), sv('Barnklippning', 200, 300)], hr('Helger', '10:00', '16:00', ['Vardagar', '17:00', '19:00']), 'Klippning och styling hemma hos dig. Vi har egen maskin och sax.')
+  ];
+  return { w, teams, rate };
+})();
+const showDemo = () => !S.cfg || S.cfg.showDemo !== false;
+const isDemo = id => String(id || '').startsWith('demo');
+const wById = id => S.d.workers[id] || (showDemo() ? DEMO.w[id] : null);
+const vById = id => S.d.verifications[id] || (isDemo(id) ? { idVerified: true, schoolVerified: true } : {});
+const verifiedW = id => { const v = vById(id); return !!(v.idVerified && v.schoolVerified); };
+const teamOk = id => isDemo(id) || !!(S.d.teamok[id] && S.d.teamok[id].ok);
+const teamFee = id => { const f = S.d.teamok[id] && S.d.teamok[id].fee; return typeof f === 'number' ? f : TEAM_FEE_DEFAULT; };
+const allTeams = () => [...Object.entries(S.d.teams).map(([id, t]) => ({ id, ...t })), ...(showDemo() ? DEMO.teams : [])];
+const teamById = id => allTeams().find(t => t.id === id);
+const liveTeams = () => allTeams().filter(t => teamOk(t.id));
+const myTeams = () => allTeams().filter(t => !isDemo(t.id) && (t.leader === S.uid || (t.members || []).includes(S.uid)));
+const teamMembers = t => (t.members || []).filter(id => wById(id) && verifiedW(id));
+const teamServices = t => (t.services && t.services.length) ? t.services : (t.rate ? [{ name: 'Arbete', from: t.rate, to: t.rateMax || null, unit: 'hour' }] : []);
+const svPrice = v => `${v.to && v.to > v.from ? v.from.toLocaleString('sv-SE') + '–' + v.to.toLocaleString('sv-SE') : v.from.toLocaleString('sv-SE')} kr${v.unit === 'hour' ? '/h' : ''}`;
+const priceText = t => { const l = teamServices(t); if (!l.length) return 'Pris enligt offert'; const m = l.reduce((a, v) => (v.from < a.from ? v : a), l[0]); return (l.length > 1 || (m.to && m.to > m.from) ? 'Från ' : '') + m.from.toLocaleString('sv-SE') + ' kr' + (m.unit === 'hour' ? '/h' : ''); };
+function teamStats(t) {
+  const ids = teamMembers(t); let n = 0, sum = 0, done = 0;
+  for (const id of ids) { const r = workerRate(id); n += r.n || 0; sum += (r.avg || 0) * (r.n || 0); done += r.done || 0; }
+  return { members: ids.length, n, avg: n ? sum / n : 0, done };
+}
+const hoursText = t => (t.hours || []).map(h => `${h.days} ${h.from}–${h.to}`).join(' · ') || 'Efter överenskommelse';
+function teamLogo(t, cls = '') {
+  if (t.logo) return `<img class="tlogo ${cls}" src="${blob(t.logo)}" alt="">`;
+  let h = 0; for (const c of String(t.name || '')) h = (h * 31 + c.charCodeAt(0)) % 360;
+  const ini = String(t.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+  return `<span class="tlogo ${cls}" style="background:linear-gradient(135deg,hsl(${h} 80% 62%),hsl(${(h + 30) % 360} 75% 42%));color:#fff" aria-hidden="true">${esc(ini)}</span>`;
+}
+const memberRow = id => { const w = wById(id); if (!w) return ''; const r = workerRate(id); return `<button class="card tap" data-act="ov" data-type="worker" data-id="${esc(id)}"><div class="row">${avatar(w, 0, 'sm')}<div class="grow"><strong>${esc(pubName(w))}</strong><p class="mute small">${esc(w.school || '')}${w.showProgram && w.program ? ' · ' + esc(w.program) : ''}</p><p class="small" style="margin-top:4px"><span class="pill ok">ID ✓</span> <span class="pill ok">Skola ✓</span> <span class="pill">${r.done} jobb</span></p></div><span class="small" style="text-align:right"><span class="stars">${stars(r.avg)}</span><br>${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'Inga omdömen'}</span></div></button>`; };
+function teamCard(t) {
+  const c = catOf(t.cat); const st = teamStats(t);
+  return `<button class="card tap" data-act="ov" data-type="team" data-id="${esc(t.id)}"><div class="row">${teamLogo(t)}<div class="grow"><strong>${esc(t.name)}</strong><p class="mute small">${c.em} ${esc(t.focus || c.name)} · ${st.members} joxare</p><p class="small"><span class="stars">${stars(st.avg)}</span> ${st.n ? st.avg.toFixed(1) + ' (' + st.n + ')' : 'Inga omdömen än'} · ${st.done} jobb</p><p class="mute small">${esc(hoursText(t))}</p></div><div style="text-align:right"><strong>${priceText(t)}</strong><br><span class="pill ok">Godkänt</span></div></div></button>`;
+}
+function kTeams() {
+  const list = liveTeams(); const mine = S.treqs.filter(x => x.customerId === S.uid).sort((a, b) => b.at - a.at);
+  return `${mine.length ? `<h2>Dina förfrågningar</h2>${mine.map(x => { const t = teamById(x.tid); return `<button class="card tap" data-act="ov" data-type="treq" data-id="${esc(x.id)}"><div class="row between"><strong>${esc(t ? t.name : 'Team')}</strong><span class="pill ${x.status === 'accepted' ? 'ok' : x.status === 'offered' ? 'warn' : ''}">${TSTAT[x.status] || x.status}</span></div><p class="mute small" style="margin-top:4px">${esc((x.desc || '').slice(0, 90))}</p></button>`; }).join('')}` : ''}
+  <p class="mute">Små grupper av verifierade joxare som jobbar tillsammans och sätter sitt eget pris. Skicka en förfrågan så svarar teamet med pris och tid.</p>
+  ${list.length ? list.map(teamCard).join('') : '<div class="empty">Inga team är öppna ännu.</div>'}`;
+}
+function wTeamsCard() {
+  const mine = myTeams(); const reqs = S.treqs.filter(x => x.leader === S.uid && x.status !== 'declined');
+  return `<div class="card stack"><h2>Team</h2><p class="mute small">Flera verifierade joxare kan jobba ihop som ett team med eget namn, egen logga och eget pris. Team startas inte i appen: du mejlar oss och ber om det, så skickar vi frågor om er erfarenhet. Joxat godkänner och skapar teamet åt er.</p>
+   ${mine.map(t => `<button class="card tap" data-act="ov" data-type="team" data-id="${esc(t.id)}"><div class="row">${teamLogo(t)}<div class="grow"><strong>${esc(t.name)}</strong><p class="mute small">${t.leader === S.uid ? 'Du är teamledare' : 'Du är med i teamet'}</p></div><span class="pill ${teamOk(t.id) ? 'ok' : (S.d.teamok[t.id] ? 'bad' : 'warn')}">${teamOk(t.id) ? 'Godkänt' : S.d.teamok[t.id] ? 'Avslaget' : 'Väntar på Joxat'}</span></div></button>`).join('')}
+   ${reqs.length ? `<p class="small"><strong>${reqs.length}</strong> förfrågan${reqs.length > 1 ? 'ar' : ''} till dina team.</p>` : ''}
+   <a class="btn" href="${TEAM_MAIL}">Mejla oss och be om ett team</a></div>`;
+}
+function adminTeams() {
+  const rows = Object.entries(S.d.teams).map(([id, t]) => { const ok = S.d.teamok[id]; const ld = S.d.workers[t.leader]; const names = (t.members || []).map(m => { const w = S.d.workers[m]; return w ? `${esc(pubName(w))}${verifiedW(m) ? '' : ' ⚠️ ej verifierad'}` : 'okänd'; }).join(', ');
+    return `<tr><td><div class="row">${teamLogo(t)}<span><strong>${esc(t.name)}</strong><br><span class="small">${catOf(t.cat).em} ${esc(t.focus || catOf(t.cat).name)}</span></span></div></td><td>${esc(ld ? ld.firstName + ' ' + ld.lastName : 'okänd')}<br><span class="small">${names}</span></td><td>${priceText(t)}<br><span class="small">${esc(hoursText(t))}</span></td><td><span class="pill ${ok ? (ok.ok ? 'ok' : 'bad') : 'warn'}">${ok ? (ok.ok ? 'Godkänt' : 'Avslaget') : 'Väntar'}</span></td><td><label class="small">Provision % <input class="i" type="number" name="fee" min="0" max="60" step="0.5" value="${Math.round(((ok && typeof ok.fee === 'number') ? ok.fee : TEAM_FEE_DEFAULT) * 1000) / 10}" style="width:80px"></label></td><td><div class="row"><button class="btn sm pri" data-act="teamdec" data-id="${esc(id)}" data-ok="1">${ok && ok.ok ? 'Spara provision' : 'Godkänn'}</button><button class="btn sm" data-act="ov" data-type="teamform" data-id="${esc(id)}">Ändra</button><button class="btn sm bad" data-act="teamdec" data-id="${esc(id)}" data-ok="0">${ok && ok.ok ? 'Dra tillbaka' : 'Avslå'}</button></div></td></tr>`; });
+  return `<p class="mute small" style="max-width:720px">Joxare mejlar er när de vill starta ett team. När du beslutat att ett team är okej skapar du det här åt dem. Provisionen avtalar du med varje team – det är den procent Joxat behåller på teamets jobb.</p><div><button class="btn pri" data-act="ov" data-type="teamform">Skapa team</button></div>${rows.length ? `<div class="scroll"><table><thead><tr><th>Team</th><th>Ledare och medlemmar</th><th>Pris och tider</th><th>Status</th><th>Avgift</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<div class="empty">Inga team ännu.</div>'}`;
+}
+const demoCard = () => `<div class="card stack" style="max-width:640px;margin-top:16px"><h2>Exempelprofiler</h2><label class="switch"><span>Visa exempelteam och exempeljoxare för kunder</span><input type="checkbox" data-act="acfgdemo" ${showDemo() ? 'checked' : ''}></label><p class="mute small">Exempelprofilerna ligger bara i appen, inte i databasen, och kunder kan inte skicka förfrågan till dem. Stäng av innan skarp lansering.</p></div>`;
+
+Object.assign(OV, {
+  team(o) {
+    const t = teamById(o.id); if (!t) return sheet('Team', '<div class="empty">Teamet finns inte.</div>');
+    const c = catOf(t.cat); const mem = teamMembers(t); const mine = t.leader === S.uid && !isDemo(t.id); const ok = teamOk(t.id);
+    const reqs = mine ? S.treqs.filter(x => x.tid === t.id).sort((a, b) => b.at - a.at) : [];
+    const canAsk = !mine && ok && !!S.d.customers[S.uid];
+    return sheet(t.name, `<div class="stack"><div class="row">${teamLogo(t, 'lg')}<div><h2>${esc(t.name)}</h2><p class="mute">${c.em} ${esc(t.focus || c.name)}</p><div class="row" style="gap:6px;flex-wrap:wrap"><span class="pill ${ok ? 'ok' : 'warn'}">${ok ? 'Godkänt av Joxat' : 'Väntar på godkännande'}</span><span class="pill">${mem.length} joxare</span></div></div></div>
+     ${(() => { const st = teamStats(t); const allV = mem.length > 0 && mem.every(verifiedW); return `<div class="grid2"><div class="card"><p class="mute small">Betyg</p><p style="font-size:1.25em"><strong>${st.n ? st.avg.toFixed(1) : '–'}</strong> <span class="stars">${stars(st.avg)}</span></p><p class="mute small">${st.n} omdömen</p></div><div class="card"><p class="mute small">Utförda jobb</p><p style="font-size:1.25em"><strong>${st.done}</strong></p><p class="mute small">av teamets joxare</p></div></div><div class="row" style="gap:6px;flex-wrap:wrap">${allV ? '<span class="pill ok">Alla ID-verifierade</span><span class="pill ok">Alla skolverifierade</span>' : ''}<span class="pill ok">Granskat av Joxat</span><span class="pill">Bara ungdomar</span></div>`; })()}
+     <div class="card stack"><h3>Priser</h3>${teamServices(t).map(v => `<div class="row between"><span>${esc(v.name)}</span><strong style="white-space:nowrap">${svPrice(v)}</strong></div>`).join('') || '<p class="mute">Pris enligt offert.</p>'}${t.priceNote ? `<p class="mute small">${esc(t.priceNote)}</p>` : ''}<p class="mute small">Teamet bestämmer sina priser själva. När du skickar en förfrågan svarar de med ett prisförslag och en tid, och ni kan diskutera innan du godkänner något.</p></div>
+     <div class="card stack"><h3>Arbetstider</h3>${(t.hours || []).map(h => `<div class="row between"><span>${esc(h.days)}</span><strong>${esc(h.from)}–${esc(h.to)}</strong></div>`).join('') || '<p class="mute">Efter överenskommelse.</p>'}</div>
+     ${t.bio ? `<div class="card"><h3>Om teamet</h3><p style="margin-top:4px">${esc(t.bio)}</p></div>` : ''}
+     <h3>Så jobbar teamet</h3>${mem.map(memberRow).join('') || '<div class="empty">Inga verifierade medlemmar.</div>'}
+     ${canAsk ? `<button class="btn pri big" data-act="treqnew" data-id="${esc(t.id)}">Skicka förfrågan</button>` : (!mine && ok && !S.d.customers[S.uid] ? '<div class="note">Skapa ett kundkonto för att skicka förfrågan till teamet.</div>' : '')}
+     ${mine ? `<button class="btn" data-act="ov" data-type="teamform" data-id="${esc(t.id)}">Redigera team</button>${reqs.length ? `<h3>Förfrågningar</h3>${reqs.map(x => `<button class="card tap" data-act="ov" data-type="treq" data-id="${esc(x.id)}"><div class="row between"><strong>${esc(pubName(S.d.customers[x.customerId]))}</strong><span class="pill ${x.status === 'accepted' ? 'ok' : x.status === 'open' ? 'warn' : ''}">${TSTAT[x.status] || x.status}</span></div><p class="mute small">${esc((x.desc || '').slice(0, 90))}</p></button>`).join('')}` : ''}` : ''}</div>`);
+  },
+  treqnew(o) {
+    const t = teamById(o.id); if (!t) return sheet('Förfrågan', '<div class="empty">Teamet finns inte.</div>');
+    return sheet('Förfrågan till ' + t.name, `<form class="stack" data-form="treqNew" data-id="${esc(t.id)}"><p class="mute small">Beskriv jobbet så svarar teamet med pris och tid. Inget är bindande förrän du själv godkänner förslaget.</p>
+     <label class="f">Vad behöver ni hjälp med?<textarea class="i" name="desc" rows="4" maxlength="800" required placeholder="T.ex. flyttstäd av en trea, ungefär 70 kvm"></textarea></label>
+     <label class="f">När vill du ha hjälp?<input class="i" name="wish" maxlength="120" placeholder="T.ex. lördag förmiddag"></label>
+     <label class="f">Din budget (valfritt, kr)<input class="i" name="budget" type="number" min="0" step="50" inputmode="numeric"></label>
+     <p class="err small" data-err></p><button class="btn pri big">Skicka förfrågan</button></form>`, { back: { act: 'close' } });
+  },
+  treq(o) {
+    const x = S.treqs.find(r => r.id === o.id); if (!x) return sheet('Förfrågan', '<div class="empty">Förfrågan finns inte.</div>');
+    const t = teamById(x.tid) || { name: 'Team', id: x.tid }; const isC = x.customerId === S.uid, isL = x.leader === S.uid; const of = x.offer; const fee = teamFee(x.tid);
+    const offerBox = of ? `<div class="card stack"><h3>Prisförslag</h3><p style="font-size:1.4em"><strong>${kr(of.price)}</strong></p><p>${esc(of.date ? new Date(of.date + 'T12:00').toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Datum enligt överenskommelse')}${of.from ? ' · ' + esc(of.from) + (of.to ? '–' + esc(of.to) : '') : ''}</p>${of.note ? `<p class="mute">${esc(of.note)}</p>` : ''}${isL ? `<p class="mute small">Joxat behåller ${Math.round(fee * 1000) / 10} % · du får ≈ ${kr(of.price * (1 - fee))}</p>` : ''}</div>` : '';
+    const msgs = (x.msgs || []).map(m => `<div class="note small"><strong>${m.from === x.customerId ? esc(pubName(S.d.customers[x.customerId])) : esc(t.name)}${m.from === S.uid ? ' (du)' : ''}:</strong> ${esc(m.text)}<br><span class="mute small">${fmtDT(m.at)}</span></div>`).join('');
+    const offerForm = isL && x.status !== 'accepted' && x.status !== 'declined' ? `<form class="card stack" data-form="treqOffer" data-id="${esc(x.id)}"><h3>${of ? 'Ändra prisförslag' : 'Lämna prisförslag'}</h3><label class="f">Totalpris (kr)<input class="i" name="price" type="number" min="10" step="10" inputmode="numeric" required value="${of ? of.price : ''}"></label><label class="f">Datum<input class="i" name="date" type="date" value="${of && of.date ? esc(of.date) : ''}"></label><div class="grid2"><label class="f">Från<input class="i" name="from" type="time" value="${of && of.from ? esc(of.from) : ''}"></label><label class="f">Till<input class="i" name="to" type="time" value="${of && of.to ? esc(of.to) : ''}"></label></div><label class="f">Kommentar<input class="i" name="note" maxlength="300" value="${of && of.note ? esc(of.note) : ''}" placeholder="T.ex. inkluderar material"></label><button class="btn pri">${of ? 'Skicka nytt förslag' : 'Skicka prisförslag'}</button></form>` : '';
+    const dec = isC && x.status === 'offered' ? `<div class="row"><button class="btn pri grow" data-act="treqacc" data-id="${esc(x.id)}">Godkänn förslaget</button><button class="btn bad" data-act="treqdec" data-id="${esc(x.id)}">Avböj</button></div>` : '';
+    return sheet(t.name, `<div class="stack"><div class="row between"><span class="pill ${x.status === 'accepted' ? 'ok' : x.status === 'offered' ? 'warn' : ''}">${TSTAT[x.status] || x.status}</span><span class="mute small">${fmtDT(x.at)}</span></div>
+     <dl class="kv"><dt>Kund</dt><dd>${esc(pubName(S.d.customers[x.customerId]))}</dd><dt>Jobb</dt><dd>${esc(x.desc)}</dd>${x.wish ? `<dt>Önskad tid</dt><dd>${esc(x.wish)}</dd>` : ''}${x.budget ? `<dt>Budget</dt><dd>${kr(x.budget)}</dd>` : ''}</dl>
+     ${offerBox}${dec}${x.status === 'accepted' ? '<div class="note ok">Överenskommet! Betalning via Swish för teamjobb aktiveras inom kort – Joxat kontaktar er när det är dags.</div>' : ''}${offerForm}
+     <h3>Diskussion</h3>${msgs || '<p class="mute small">Inga meddelanden än.</p>'}
+     ${x.status !== 'declined' ? `<form class="row" data-form="treqMsg" data-id="${esc(x.id)}"><input class="i grow" name="text" maxlength="500" placeholder="Skriv ett meddelande" required aria-label="Meddelande"><button class="btn pri">Skicka</button></form>` : ''}</div>`);
+  },
+  teamform(o) {
+    const t = o.id ? teamById(o.id) : null; if (!S.admin && (!t || t.leader !== S.uid || isDemo(t.id))) return sheet('Team', '<div class="empty">Team skapas av Joxat. Mejla oss om du vill starta ett.</div>');
+    const cand = Object.keys(S.d.workers).filter(id => verifiedW(id) && !S.d.blocks[id]?.blocked); const sel = new Set((t && t.members) || []);
+    const hrs = [0, 1, 2].map(i => (t && t.hours && t.hours[i]) || {});
+    return sheet(t ? 'Redigera team' : 'Skapa team', `<form class="stack" data-form="teamSave" ${t ? `data-id="${esc(t.id)}"` : ''}><p class="mute small">${S.admin ? 'Du skapar teamet åt en joxare. Det blir godkänt direkt.' : 'Du kan ändra teamets namn, pris, tider, logga och beskrivning. Medlemmar ändras av Joxat.'}</p>
+     ${S.admin ? `<label class="f">Teamledare<select class="i" name="leader" required>${Object.keys(S.d.workers).filter(id => verifiedW(id)).map(id => `<option value="${esc(id)}" ${t && t.leader === id ? 'selected' : ''}>${esc(S.d.workers[id].firstName)} ${esc(S.d.workers[id].lastName)}</option>`).join('')}</select></label><label class="f">Avtalad provision (%)<input class="i" name="fee" type="number" min="0" max="60" step="0.5" value="${t ? Math.round(teamFee(t.id) * 1000) / 10 : TEAM_FEE_DEFAULT * 100}"></label>` : ''}
+     <label class="f">Teamnamn<input class="i" name="name" maxlength="40" required value="${esc(t ? t.name : '')}"></label>
+     <label class="f">Kategori<select class="i" name="cat">${CATS.map(c => `<option value="${c.id}" ${t && t.cat === c.id ? 'selected' : ''}>${c.em} ${esc(c.name)}</option>`).join('')}</select></label>
+     <label class="f">Inriktning<input class="i" name="focus" maxlength="60" placeholder="T.ex. flyttstäd, hårklippning" value="${esc(t ? t.focus || '' : '')}"></label>
+     <label class="f">Om teamet<textarea class="i" name="bio" rows="3" maxlength="500">${esc(t ? t.bio || '' : '')}</textarea></label>
+     <h3>Priser</h3><p class="mute small">Lägg till de tjänster teamet utför och vad de kostar. Ange "till" om priset varierar. Välj "per timme" bara om teamet tar betalt per timme.</p>
+     ${[0, 1, 2, 3, 4].map(i => { const v = (t && teamServices(t)[i]) || {}; return `<div class="stack" style="gap:6px"><input class="i" name="sn${i}" maxlength="60" placeholder="Tjänst, t.ex. Flyttstädning" value="${esc(v.name || '')}" aria-label="Tjänst ${i + 1}"><div class="row"><input class="i" name="sf${i}" type="number" min="10" step="10" inputmode="numeric" placeholder="Pris från" value="${v.from || ''}" aria-label="Pris från"><input class="i" name="st${i}" type="number" min="10" step="10" inputmode="numeric" placeholder="till" value="${v.to || ''}" aria-label="Pris till"><select class="i" name="su${i}" aria-label="Enhet"><option value="job" ${v.unit !== 'hour' ? 'selected' : ''}>per tjänst</option><option value="hour" ${v.unit === 'hour' ? 'selected' : ''}>per timme</option></select></div></div>`; }).join('')}
+     <label class="f">Om priserna (valfritt)<input class="i" name="priceNote" maxlength="160" placeholder="T.ex. offert vid större jobb" value="${esc(t ? t.priceNote || '' : '')}"></label>
+     <h3>Arbetstider</h3><p class="mute small">Ange tidsfönster, till exempel 08–12 eller 17–19.</p>
+     ${hrs.map((h, i) => `<div class="row"><select class="i" name="hd${i}" aria-label="Dagar">${TDAYS.map(d => `<option ${h.days === d ? 'selected' : ''}>${d}</option>`).join('')}</select><input class="i" type="time" name="hf${i}" value="${esc(h.from || '')}" aria-label="Från"><input class="i" type="time" name="ht${i}" value="${esc(h.to || '')}" aria-label="Till"></div>`).join('')}
+     ${S.admin ? `<h3>Medlemmar</h3><p class="mute small">Teamledaren är med automatiskt. Bara verifierade joxare kan läggas till.</p>` : ''}
+     ${S.admin ? cand.map(id => { const w = S.d.workers[id]; return `<label class="card row"><input type="checkbox" name="m" value="${esc(id)}" ${sel.has(id) ? 'checked' : ''}>${avatar(w, 0, 'sm')}<span>${esc(pubName(w))}</span></label>`; }).join('') || '<div class="note">Det finns inga andra verifierade joxare att lägga till ännu.</div>' : ''}
+     <label class="f">Logga ${t && t.logo ? '(byt)' : ''}<input class="i" type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
+     <p class="err small" data-err></p><button class="btn pri big">${t ? 'Spara ändringar' : 'Skapa team'}</button></form>`, { back: { act: 'close' } });
+  }
+});
+Object.assign(act, {
+  wtab(d) { S.ui.wtab = d.v === 'team' ? 'team' : 'joxare'; render(true); },
+  treqnew(d) { openOv({ type: 'treqnew', id: d.id, back: S.ov }); },
+  treqacc(d) { guard(async () => { await doc('teamreq/' + d.id).update({ status: 'accepted', acceptedAt: now() }); const x = S.treqs.find(r => r.id === d.id); if (x) await notify(x.leader, 'joxare', 'Kunden godkände ert prisförslag.', null); toast('Du har godkänt förslaget'); }); },
+  treqdec(d) { guard(async () => { await doc('teamreq/' + d.id).update({ status: 'declined' }); const x = S.treqs.find(r => r.id === d.id); if (x) await notify(x.leader, 'joxare', 'Kunden avböjde prisförslaget.', null); toast('Du har avböjt förslaget'); }); },
+  teamdec(d, el) {
+    if (!S.admin) return;
+    const ok = d.ok === '1'; const inp = el.closest('tr').querySelector('input[name=fee]'); const pct = Math.max(0, Math.min(60, parseFloat(String(inp.value).replace(',', '.')) || 0));
+    guard(async () => { const t = S.d.teams[d.id]; await doc('teamok/' + d.id).set({ ok, fee: Math.round(pct * 10) / 1000, at: now() }); if (t) await notify(t.leader, 'joxare', ok ? `Teamet "${t.name}" är godkänt!` : `Teamet "${t.name}" blev inte godkänt. Kontakta oss på ${CONTACT_EMAIL}.`, null); toast(ok ? 'Teamet är godkänt' : 'Teamet är avslaget'); });
+  },
+  acfgdemo(d, el) { guard(async () => { await doc('config/app').set({ ...(S.cfg || {}), showDemo: !!el.checked, at: now() }); }); }
+});
+Object.assign(forms, {
+  async treqNew(fd, f) {
+    const err = m => { f.querySelector('[data-err]').textContent = m; }; const id = f.dataset.id; const t = teamById(id);
+    if (!t) return err('Teamet finns inte.');
+    if (isDemo(id) || !teamOk(id)) return err('Det här teamet tar inte emot förfrågningar just nu.');
+    const desc = String(fd.get('desc') || '').trim(); if (desc.length < 5) return err('Beskriv jobbet med några ord.');
+    const budget = Math.max(0, Math.round(+fd.get('budget') || 0));
+    await guard(async () => { const rid = nid(); await doc('teamreq/' + rid).set({ tid: id, customerId: S.uid, leader: t.leader, cat: t.cat, desc: desc.slice(0, 800), wish: String(fd.get('wish') || '').trim().slice(0, 120), ...(budget ? { budget } : {}), status: 'open', msgs: [], at: now() }); await notify(t.leader, 'joxare', `Ny förfrågan till teamet "${t.name}".`, null); toast('Förfrågan är skickad'); openOv({ type: 'treq', id: rid }); });
+  },
+  async treqOffer(fd, f) {
+    const x = S.treqs.find(r => r.id === f.dataset.id); if (!x || x.leader !== S.uid) return;
+    const price = Math.round(+fd.get('price') || 0); if (price < 1) return toast('Ange ett pris.');
+    const from = String(fd.get('from') || ''), to = String(fd.get('to') || ''); if (from && to && from >= to) return toast('Sluttiden måste vara efter starttiden.');
+    await guard(async () => { await doc('teamreq/' + x.id).update({ offer: { price, date: String(fd.get('date') || ''), from, to, note: String(fd.get('note') || '').trim().slice(0, 300), at: now() }, status: 'offered' }); await notify(x.customerId, 'kund', 'Teamet har skickat ett prisförslag.', null); toast('Prisförslaget är skickat'); });
+  },
+  async treqMsg(fd, f) {
+    const x = S.treqs.find(r => r.id === f.dataset.id); const text = String(fd.get('text') || '').trim(); if (!x || !text) return;
+    await guard(async () => { await doc('teamreq/' + x.id).update({ msgs: [...(x.msgs || []), { from: S.uid, text: text.slice(0, 500), at: now() }] }); await notify(x.customerId === S.uid ? x.leader : x.customerId, x.customerId === S.uid ? 'joxare' : 'kund', 'Nytt meddelande i en teamförfrågan.', null); });
+  },
+  async teamSave(fd, f) {
+    const err = m => { f.querySelector('[data-err]').textContent = m; }; const id = f.dataset.id; const old = id ? S.d.teams[id] : null;
+    if (!S.admin && !(old && old.leader === S.uid)) return err('Team skapas av Joxat. Mejla oss om du vill starta ett.');
+    const name = String(fd.get('name') || '').trim(); if (name.length < 2) return err('Ge teamet ett namn.');
+    const services = []; for (let i = 0; i < 5; i++) { const nm = String(fd.get('sn' + i) || '').trim(), fr = Math.round(+fd.get('sf' + i) || 0), to = Math.round(+fd.get('st' + i) || 0); if (!nm && !fr) continue; if (!nm || fr < 10) return err('Ange både tjänst och pris på varje rad du fyller i.'); if (to && to < fr) return err('Priset "till" kan inte vara lägre än "från".'); services.push({ name: nm.slice(0, 60), from: fr, to: to || null, unit: fd.get('su' + i) === 'hour' ? 'hour' : 'job' }); }
+    if (!services.length) return err('Lägg till minst en tjänst med pris.');
+    let leader = old ? old.leader : S.uid, members = old ? (old.members || []) : [];
+    if (S.admin) {
+      leader = String(fd.get('leader') || ''); if (!S.d.workers[leader] || !verifiedW(leader)) return err('Välj en verifierad joxare som teamledare.');
+      members = [leader, ...fd.getAll('m').filter(m => m !== leader && S.d.workers[m] && verifiedW(m))];
+      if (members.length < 2) return err('Ett team behöver minst två verifierade joxare.');
+    }
+    const hours = []; for (let i = 0; i < 3; i++) { const a = fd.get('hf' + i), b = fd.get('ht' + i); if (a && b) { if (a >= b) return err('Sluttiden måste vara efter starttiden.'); hours.push({ days: String(fd.get('hd' + i)), from: a, to: b }); } }
+    if (!hours.length) return err('Lägg till minst ett tidsfönster.');
+    const cat = CATS.some(c => c.id === fd.get('cat')) ? fd.get('cat') : 'annat';
+    await guard(async () => {
+      let logo = old && old.logo || null; const lf = fd.get('logo'); if (lf && lf.size) logo = await upload(lf, 'image');
+      const data = { name: name.slice(0, 40), cat, focus: String(fd.get('focus') || '').trim().slice(0, 60), bio: String(fd.get('bio') || '').trim().slice(0, 500), services, priceNote: String(fd.get('priceNote') || '').trim().slice(0, 160), hours, members, leader, logo, at: old ? old.at || now() : now() };
+      const tid = id || nid(); await doc('teams/' + tid).set(data);
+      if (S.admin) { const pct = Math.max(0, Math.min(60, parseFloat(String(fd.get('fee')).replace(',', '.')) || 0)); const cur = S.d.teamok[tid]; await doc('teamok/' + tid).set({ ok: cur ? cur.ok : true, fee: Math.round(pct * 10) / 1000, at: now() }); }
+      for (const m of members) if (m !== S.uid && !(old && (old.members || []).includes(m))) await notify(m, 'joxare', `Du är med i teamet "${data.name}".`, null);
+      toast(id ? 'Teamet är uppdaterat' : 'Teamet är skapat och godkänt'); openOv(null);
+    });
+  }
+});
+
 async function init() {
   render(true);
   const slow = setTimeout(() => { S.slow = true; render(); }, 10000);
@@ -1904,7 +2121,8 @@ async function init() {
   const onErr = k => e => { console.warn(k, e); done(k); };
   const mapSub = (name) => { pending++; S.db.collection(name).onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.d[name] = m; done(name); }, onErr(name)); };
   const listSub = (name, key, q) => { pending++; (q || S.db.collection(name)).onSnapshot(s => { S[key] = s.docs.map(d => ({ id: d.id, ...d.data() })); done(key); }, onErr(key)); };
-  ['customers', 'workers', 'verifications', 'blocks', 'paid', 'payouts'].forEach(mapSub);
+  ['customers', 'workers', 'verifications', 'blocks', 'paid', 'payouts', 'teams', 'teamok'].forEach(mapSub);
+  listSub('teamreq', 'treqs');
   pending++; S.db.collection(`payreports/${S.uid}/items`).onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.myReports = m; done('myReports'); }, onErr('myReports'));
   listSub(`payoutreq/${S.uid}/items`, 'myPayReq');
   // annonser; i webbversionen ligger adress och portinstruktioner i lsecret/<id> (bara kund, bokad joxare och admin får läsa)
