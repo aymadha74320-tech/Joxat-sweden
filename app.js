@@ -158,7 +158,7 @@ function workerRate(wid) { if (DEMO.w[wid]) return DEMO.rate(wid); const done = 
 function events(uid, kind) { let n = 0; for (const x of S.listings) for (const e of (x.events || [])) if (e.by === uid && e.kind === kind && (kind !== 'cancel' || e.late)) n++; return n; }
 function inSchool(w, t = now()) {
   if (!SCHEDULE_ON || !w) return false; const d = new Date(t); const ds = d.toISOString().slice(0, 10);
-  if ((w.holidays || []).some(h => ds >= h.from && ds <= h.to)) return false;
+  if (lovOn(ds)) return false;
   const hm = d.toTimeString().slice(0, 5);
   const day = (w.schedule || []).filter(s => +s.d === d.getDay()).sort((a, b) => a.f.localeCompare(b.f));
   if (day.some(s => hm >= s.f && hm < s.t)) return true;
@@ -167,6 +167,32 @@ function inSchool(w, t = now()) {
   return day.some((s, i) => { const n = day[i + 1]; return n && hm >= s.t && hm < n.f && mins(n.f) - mins(s.t) < MIN_BREAK; });
 }
 const MIN_BREAK = 90; // minuter
+/* Skollov i Växjö kommun (grundskola och kommunal gymnasieskola), från vaxjo.se/läsårstider. Jullov och sommarlov = dagarna mellan terminerna.
+   Uppdatera listan när kommunen publicerar nästa läsår. Sommarlovet 2028 slutar vid skolstart, som inte är publicerad än – slutdatumet är en uppskattning. */
+const KOMMUN_LOV = [
+  { n: 'Jullov', from: '2026-12-23', to: '2027-01-11' },
+  { n: 'Sportlov', from: '2027-02-22', to: '2027-02-26' },
+  { n: 'Påsklov', from: '2027-03-29', to: '2027-04-02' },
+  { n: 'Kristi himmelsfärd', from: '2027-05-06', to: '2027-05-07' },
+  { n: 'Sommarlov', from: '2027-06-12', to: '2027-08-16' },
+  { n: 'Höstlov', from: '2027-11-01', to: '2027-11-05' },
+  { n: 'Jullov', from: '2027-12-22', to: '2028-01-10' },
+  { n: 'Sportlov', from: '2028-02-21', to: '2028-02-25' },
+  { n: 'Påsklov', from: '2028-04-10', to: '2028-04-17' },
+  { n: 'Första maj', from: '2028-05-01', to: '2028-05-01' },
+  { n: 'Kristi himmelsfärd', from: '2028-05-25', to: '2028-05-26' },
+  { n: 'Nationaldagen', from: '2028-06-06', to: '2028-06-06' },
+  { n: 'Sommarlov', from: '2028-06-14', to: '2028-08-13', open: true }
+];
+const lovOn = ds => KOMMUN_LOV.find(h => ds >= h.from && ds <= h.to) || null;
+const lovDate = d => new Date(d + 'T12:00').toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' });
+function lovCard() {
+  const today = new Date().toISOString().slice(0, 10); const up = KOMMUN_LOV.filter(h => h.to >= today).slice(0, 6);
+  return `<div class="card stack"><div class="row between"><h2>Lov</h2><span class="pill">Växjö kommun</span></div>
+   <p class="mute small">Loven hämtas från Växjö kommuns läsårstider och läggs in automatiskt. Du behöver inte göra något.</p>
+   ${up.length ? `<ul class="lovlist">${up.map(h => { const now = today >= h.from; return `<li${now ? ' class="on"' : ''}><span><strong>${esc(h.n)}</strong>${now ? ' <span class="pill ok">Pågår nu</span>' : ''}</span><span class="mute small">${h.from === h.to ? lovDate(h.from) : lovDate(h.from) + ' – ' + (h.open ? 'skolstart' : lovDate(h.to))}</span></li>`; }).join('')}</ul>` : '<p class="mute small">Inga kommande lov inlagda än.</p>'}
+   <p class="mute small">Källa: <a href="https://www.vaxjo.se/sidor/forskola-och-skola/skola-6---16-ar/lasarstider-grundskola.html" target="_blank" rel="noopener">vaxjo.se – läsårstider</a></p></div>`;
+}
 const SCHEDULE_ON = false; // Skolschemat är arkiverat tills vidare (se archive/schedule). Sätt true för att slå på.
 const endOf = x => (x.startAt || x.createdAt) + (x.dur || 1) * 3600e3;
 const overlaps = (a, b) => (a.startAt || 0) < endOf(b) && (b.startAt || 0) < endOf(a);
@@ -746,7 +772,7 @@ function wSchema() {
   for (const i of S.interests.filter(i => i.workerId === S.uid && ['interested', 'waitlist'].includes(i.state))) { const x = L(i.listingId); if (!x || x.status !== 'open' || x.when !== 'scheduled') continue;
     items.push({ at: x.startAt, html: `<button class="card tap" data-act="ov" data-type="wjob" data-id="${x.id}"><div class="row between"><strong>${catOf(x.cat).em} ${esc(x.tpl || catOf(x.cat).name)}</strong><span class="pill">${i.state === 'waitlist' ? 'Väntelista' : 'Intresse skickat'}</span></div><p class="mute small">${fmtT(x.startAt)} · ${fmtDur(x.dur)} · 📍 Växjö (adress när du blir vald)</p></button>` }); }
   for (let d = 0; d < 14; d++) { const day = new Date(t0.getTime() + d * 864e5); const ds = day.toISOString().slice(0, 10);
-    if ((me.holidays || []).some(h => ds >= h.from && ds <= h.to)) continue;
+    if (lovOn(ds)) continue;
     for (const l of (me.schedule || []).filter(l => +l.d === day.getDay())) { const [hh, mm] = l.f.split(':'); const at = new Date(day); at.setHours(+hh, +mm);
       items.push({ at: at.getTime(), html: `<div class="card lesson"><strong>📚 Lektion</strong><p class="mute small">${esc(l.f)}–${esc(l.t)} · du kan inte gå online då</p></div>` }); } }
   const savedS = Object.keys(S.priv.saved || {}).map(L).filter(x => x && x.status === 'open' && x.when === 'scheduled');
@@ -900,8 +926,7 @@ function wSettings() {
   return `<div class="stack"><h1>Inställningar</h1>
   ${schedCard()}
   ${wTeamsCard()}
-  <div class="card stack"><h2>Lov</h2>${(me.holidays || []).map((h, i) => `<div class="row between"><span>${esc(h.from)} – ${esc(h.to)}</span><button class="btn sm bad" data-act="holdel" data-i="${i}">Ta bort</button></div>`).join('') || '<p class="mute">Inga lov inlagda.</p>'}
-   <form class="row" data-form="holAdd"><input class="i" type="date" name="from" style="width:auto" aria-label="Från" required><input class="i" type="date" name="to" style="width:auto" aria-label="Till" required><button class="btn">Lägg till</button></form></div>
+  ${lovCard()}
   <div class="card stack"><h2>Avstånd</h2><label class="f">Max avstånd: <output>${me.distance || 10} km</output><input type="range" min="1" max="30" value="${me.distance || 10}" data-change="distance" aria-label="Max avstånd i km"></label><p class="mute small">Alla jobb ligger i Växjö. Avståndsfiltrering kräver platsdata som inte samlas in ännu, så inställningen sparas men filtrerar inte.</p></div>
   <div class="card stack"><h2>Notiser</h2><p class="mute small">Notiser visas i appen under klockan. Push och e-post skickas inte i den här versionen.</p></div>
   <div class="card stack"><h2>Säkerhet</h2><p class="mute small">Varje jobb startar först när du har matat in kundens fyrsiffriga kod på plats. Kunden visar den för dig.</p></div>
@@ -1597,7 +1622,6 @@ const act = {
   schedsave() { const b = S.ui.scan && S.ui.scan.blocks; if (!b) return;
     guard(async () => { await doc('workers/' + S.uid).update({ schedule: b.map(x => ({ d: +x.d, f: x.f, t: x.t })), scheduleAt: now() }); S.ui.scan = null; toast('Ditt skolschema är sparat.'); }); },
   schdel(d) { guard(async () => { const s = [...(S.d.workers[S.uid].schedule || [])]; s.splice(+d.i, 1); await doc('workers/' + S.uid).update({ schedule: s }); }); },
-  holdel(d) { guard(async () => { const s = [...(S.d.workers[S.uid].holidays || [])]; s.splice(+d.i, 1); await doc('workers/' + S.uid).update({ holidays: s }); }); },
   diditgo() { guard(async () => { try { const r = await HOSTED.diditStart(location.origin + location.pathname); if (r && r.already) return toast('Ditt ID är redan verifierat.'); if (r && r.url) { location.href = r.url; return; } } catch (e) { S.ui.idvOff = true; render(true); toast(e.message || 'Kunde inte starta ID-kontrollen.'); } }); },
   idsend() { const c = S.idcheck || {}; if (!c.idFront || !c.idSelfie) return toast('Ta båda bilderna först.');
     guard(async () => { await doc('idchecks/' + S.uid).set({ ...c, idSentAt: now() }); toast('Skickat! Vi hör av oss när ID:t är granskat.'); }); },
@@ -1738,7 +1762,7 @@ const forms = {
     try {
       const photo = await upload(v.photo, 'image'); const cv = await upload(v.cv, 'pdf');
       await doc('idchecks/' + S.uid).set({ pnr: v.pnr.replace(/\s/g, ''), phone: v.phone.trim(), cvName: v.cv.name.slice(0, 100), ...(await newCreds(v.email, v.pw)) });
-      await doc('workers/' + S.uid).set({ firstName: v.firstName.trim().slice(0, 40), lastName: v.lastName.trim().slice(0, 40), school: v.school, ort: v.ort, bio: (v.bio || '').trim().slice(0, 400), program: (v.program || '').trim().slice(0, 80), showProgram: !!v.showProgram, photo, cv, online: false, schedule: [], holidays: [], distance: 10, createdAt: now(), agreement: now() });
+      await doc('workers/' + S.uid).set({ firstName: v.firstName.trim().slice(0, 40), lastName: v.lastName.trim().slice(0, 40), school: v.school, ort: v.ort, bio: (v.bio || '').trim().slice(0, 400), program: (v.program || '').trim().slice(0, 80), showProgram: !!v.showProgram, photo, cv, online: false, schedule: [], distance: 10, createdAt: now(), agreement: now() });
       S.busy = false; S.ui.auth = { ...(S.ui.auth || {}), joxare: 'login' }; setSess('joxare', true); go('joxare'); toast('Välkommen, joxare! 🎉'); render(true);
     } catch (e) { S.busy = false; err(e.msg || dbErr(e)); btn.disabled = false; btn.textContent = 'Skapa joxarkonto'; }
   },
@@ -1821,7 +1845,6 @@ const forms = {
       await doc('workers/' + S.uid).update(patch); toast('Profilen är sparad'); } catch (e) { toast(e.msg || dbErr(e)); } finally { S.busy = false; render(true); }
   },
   async schAdd(fd) { const v = Object.fromEntries(fd); const ds = fd.getAll('d').map(Number); if (!ds.length) return toast('Välj minst en dag.'); if (!v.f || !v.t || v.f >= v.t) return toast('Sluttiden måste vara efter starttiden.'); await guard(async () => { await doc('workers/' + S.uid).update({ schedule: [...(S.d.workers[S.uid].schedule || []), ...ds.map(d => ({ d, f: v.f, t: v.t }))] }); toast('Schemat är uppdaterat'); }); },
-  async holAdd(fd) { const v = Object.fromEntries(fd); if (!v.from || !v.to || v.from > v.to) return toast('Kontrollera datumen.'); await guard(async () => { await doc('workers/' + S.uid).update({ holidays: [...(S.d.workers[S.uid].holidays || []), { from: v.from, to: v.to }] }); }); },
   async chat(fd, f) { const t = fd.get('text'); f.reset(); await sendMsg(f.dataset.id, t); f.querySelector('input').focus(); },
   async code(fd, f) {
     const code = (fd.get('code') || '').trim(); const lid = f.dataset.id;
