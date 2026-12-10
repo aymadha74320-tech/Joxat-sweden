@@ -167,31 +167,25 @@ function inSchool(w, t = now()) {
   return day.some((s, i) => { const n = day[i + 1]; return n && hm >= s.t && hm < n.f && mins(n.f) - mins(s.t) < MIN_BREAK; });
 }
 const MIN_BREAK = 90; // minuter
-/* Skollov i Växjö kommun (grundskola och kommunal gymnasieskola), från vaxjo.se/läsårstider. Jullov och sommarlov = dagarna mellan terminerna.
-   Uppdatera listan när kommunen publicerar nästa läsår. Sommarlovet 2028 slutar vid skolstart, som inte är publicerad än – slutdatumet är en uppskattning. */
-const KOMMUN_LOV = [
+/* Skollov i Växjö kommun (grundskola och kommunal gymnasieskola). Hämtas automatiskt varje vecka från vaxjo.se av edge-funktionen
+   lov-sync och sparas i config/lov. Listan nedan används bara om den inte finns (läsåret 2026/27). */
+const LOV_FALLBACK = [
   { n: 'Jullov', from: '2026-12-23', to: '2027-01-11' },
   { n: 'Sportlov', from: '2027-02-22', to: '2027-02-26' },
   { n: 'Påsklov', from: '2027-03-29', to: '2027-04-02' },
   { n: 'Kristi himmelsfärd', from: '2027-05-06', to: '2027-05-07' },
-  { n: 'Sommarlov', from: '2027-06-12', to: '2027-08-16' },
-  { n: 'Höstlov', from: '2027-11-01', to: '2027-11-05' },
-  { n: 'Jullov', from: '2027-12-22', to: '2028-01-10' },
-  { n: 'Sportlov', from: '2028-02-21', to: '2028-02-25' },
-  { n: 'Påsklov', from: '2028-04-10', to: '2028-04-17' },
-  { n: 'Första maj', from: '2028-05-01', to: '2028-05-01' },
-  { n: 'Kristi himmelsfärd', from: '2028-05-25', to: '2028-05-26' },
-  { n: 'Nationaldagen', from: '2028-06-06', to: '2028-06-06' },
-  { n: 'Sommarlov', from: '2028-06-14', to: '2028-08-13', open: true }
+  { n: 'Sommarlov', from: '2027-06-12', to: '2027-08-16' }
 ];
-const lovOn = ds => KOMMUN_LOV.find(h => ds >= h.from && ds <= h.to) || null;
+const kommunLov = () => (S.lovCfg && Array.isArray(S.lovCfg.lov) && S.lovCfg.lov.length ? S.lovCfg.lov : LOV_FALLBACK);
+const lovOn = ds => kommunLov().find(h => ds >= h.from && ds <= h.to) || null;
 const lovDate = d => new Date(d + 'T12:00').toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' });
 function lovCard() {
-  const today = new Date().toISOString().slice(0, 10); const up = KOMMUN_LOV.filter(h => h.to >= today).slice(0, 6);
+  const today = new Date().toISOString().slice(0, 10); const all = kommunLov().filter(h => h.to >= today);
+  const end = (all.find(h => h.n === 'Sommarlov') || {}).to || '9999'; const up = all.filter(h => h.from <= end);
   return `<div class="card stack"><div class="row between"><h2>Lov</h2><span class="pill">Växjö kommun</span></div>
-   <p class="mute small">Loven hämtas från Växjö kommuns läsårstider och läggs in automatiskt. Du behöver inte göra något.</p>
+   <p class="mute small">Loven hämtas automatiskt från Växjö kommuns läsårstider. Du behöver inte göra något. Här visas det här läsåret.</p>
    ${up.length ? `<ul class="lovlist">${up.map(h => { const now = today >= h.from; return `<li${now ? ' class="on"' : ''}><span><strong>${esc(h.n)}</strong>${now ? ' <span class="pill ok">Pågår nu</span>' : ''}</span><span class="mute small">${h.from === h.to ? lovDate(h.from) : lovDate(h.from) + ' – ' + (h.open ? 'skolstart' : lovDate(h.to))}</span></li>`; }).join('')}</ul>` : '<p class="mute small">Inga kommande lov inlagda än.</p>'}
-   <p class="mute small">Källa: <a href="https://www.vaxjo.se/sidor/forskola-och-skola/skola-6---16-ar/lasarstider-grundskola.html" target="_blank" rel="noopener">vaxjo.se – läsårstider</a></p></div>`;
+   <p class="mute small">${S.lovCfg && S.lovCfg.at ? 'Uppdaterad ' + fmtD(S.lovCfg.at) + ' · ' : ''}Källa: <a href="https://www.vaxjo.se/sidor/forskola-och-skola/skola-6---16-ar/lasarstider-grundskola.html" target="_blank" rel="noopener">vaxjo.se – läsårstider</a></p></div>`;
 }
 const SCHEDULE_ON = false; // Skolschemat är arkiverat tills vidare (se archive/schedule). Sätt true för att slå på.
 const endOf = x => (x.startAt || x.createdAt) + (x.dur || 1) * 3600e3;
@@ -2294,6 +2288,7 @@ async function init() {
   listSub(`tickets/${S.uid}/items`, 'tickets');
   pending++; S.db.collection(`data/users/${S.uid}`).onSnapshot(s => { const p = {}; s.docs.forEach(d => p[d.id] = d.data()); S.priv = p; done('priv'); }, onErr('priv'));
   pending++; doc('config/app').onSnapshot(s => { S.cfg = s.exists ? s.data() : null; done('cfg'); }, onErr('cfg'));
+  doc('config/lov').onSnapshot(s => { S.lovCfg = s.exists ? s.data() : null; render(); }, () => {});
   pending++; S.db.collection(`photos/${S.uid}/items`).onSnapshot(s => { S.myPhotos = s.docs.map(d => ({ id: d.id, ...d.data() })); done('myPhotos'); }, onErr('myPhotos'));
   pending++; doc('idchecks/' + S.uid).onSnapshot(s => { S.idcheck = s.exists ? s.data() : null; done('idcheck'); }, onErr('idcheck'));
   pending++; doc('cprivate/' + S.uid).onSnapshot(s => { S.cpriv = s.exists ? s.data() : null; done('cpriv'); }, onErr('cpriv'));
