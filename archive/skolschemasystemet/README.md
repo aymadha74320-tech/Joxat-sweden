@@ -10,7 +10,12 @@ Skolschemasystemet är avstängt i appen. Det består av två delar: **skolschem
 
 ## Lov
 - Joxare lägger inte in lov själva. Appen använder Växjö kommuns skollov för grundskola och kommunal gymnasieskola: jullov, sportlov, påsklov, höstlov, sommarlov och lovdagar. Under ett lov räknas ingen dag som skoltid.
-- Edge Function `supabase/functions/lov-sync` hämtar kommunens läsårstider från vaxjo.se och sparar loven i `docs`: `config/lov`. Jullov och sommarlov räknas ut som dagarna mellan terminerna.
-- Funktionen körs automatiskt **en gång om året, den 1 juli** (pg_cron-jobbet `joxat-lov-sync`, se `supabase/migrations/20261210030000_joxat_lov_sync_cron.sql`). Hittas för få datum sparas inget, och den gamla listan ligger kvar.
-- Om `config/lov` saknas använder appen den inbyggda listan `LOV_FALLBACK` för läsåret 2026/27.
-- Lovkortet i joxarens inställningar (`lovCard()`) visar bara det pågående läsåret. Det döljs när `SCHEDULE_ON = false`.
+- **Avstängt just nu, också på servern.** Den årliga körningen är borttagen, och den deployade funktionen `lov-sync` svarar bara "avstängd" (410).
+- `lov-sync.ts` innehåller den riktiga funktionen. Den hämtar kommunens läsårstider från vaxjo.se och sparar loven i `docs`: `config/lov`. Jullov och sommarlov räknas ut som dagarna mellan terminerna, och hittas för få datum sparas inget.
+- `lov-sync-cron.sql` lägger in körningen en gång om året, den 1 juli kl 05:17 UTC (pg_cron-jobbet `joxat-lov-sync`).
+- I appen finns `LOV_FALLBACK` (läsåret 2026/27), `lovOn()` och `lovCard()`. De används bara när `SCHEDULE_ON = true`. Senast hämtade lov (2026/27 och 2027/28) ligger kvar i `config/lov`.
+
+### Slå på loven igen
+1. Deploya `archive/skolschemasystemet/lov-sync.ts` som Edge Function `lov-sync` (verify_jwt av).
+2. Kör `archive/skolschemasystemet/lov-sync-cron.sql`.
+3. Sätt `SCHEDULE_ON = true` i `app.js`. Då slås hela Skolschemasystemet på, alltså även skolschemat.

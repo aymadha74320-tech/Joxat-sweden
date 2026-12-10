@@ -168,7 +168,7 @@ function inSchool(w, t = now()) {
 }
 const MIN_BREAK = 90; // minuter
 /* Skolschemasystemet – lov (arkiverat, av när SCHEDULE_ON = false). Skollov i Växjö kommun (grundskola och kommunal gymnasieskola).
-   Hämtas automatiskt en gång om året (1 juli) från vaxjo.se av edge-funktionen lov-sync och sparas i config/lov.
+   Hämtningen (lov-sync) är avstängd just nu – se archive/skolschemasystemet. Senast hämtade lov ligger i config/lov.
    Listan nedan används bara om config/lov saknas (läsåret 2026/27). */
 const LOV_FALLBACK = [
   { n: 'Jullov', from: '2026-12-23', to: '2027-01-11' },
