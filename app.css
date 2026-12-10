@@ -1397,7 +1397,7 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 /* ---------- startsida: bild överst, vitt kort med valen nederst (Yepstr-upplägg) ---------- */
 .start{display:flex;flex-direction:column;place-items:initial;padding:0;background:color-mix(in srgb,var(--pri) 9%,#fff)}
 [data-mode=dark] .start{background:var(--bg)}
-.start-top{flex:1;display:grid;place-items:center;padding:28px 20px 20px}
+.start-top{flex:1;display:grid;place-items:center;padding:28px 20px 44px}
 .start-top>*{width:100%;max-width:420px}
 .start-sheet{background:#fff;border-radius:30px 30px 0 0;padding:26px 20px 30px;box-shadow:0 -8px 30px -12px rgb(0 0 0/.14)}
 [data-mode=dark] .start-sheet{background:var(--card)}
@@ -1411,3 +1411,16 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 .start-choice strong{font-size:18px}
 .start-choice .t span{font-size:14px;line-height:1.35}
 .start-foot{text-align:center}
+
+/* ---------- startsidan: figurerna utan ruta, lite 3D och vända mot varandra ---------- */
+.jx-gs{display:none}
+.start .jx-hero{background:none!important;box-shadow:none!important;min-height:0;overflow:visible;padding:0}
+.start .jx-hero-t{font-size:22px}
+.start .jx-hero .jx-pair{height:min(27vh,240px);width:auto;overflow:visible;filter:none;animation:none}
+.start .jx-gs{display:block;fill:rgb(60 25 10/.2);filter:blur(4px)}
+.start .jx-lean{transform-box:fill-box;transform-origin:50% 100%;filter:drop-shadow(0 4px 3px rgb(60 25 10/.22))}
+.start .jx-lean-l{transform:rotate(5deg) skewY(-4deg) scaleX(.94)}
+.start .jx-lean-r{transform:rotate(-5deg) skewY(4deg) scaleX(.94)}
+@media(prefers-reduced-motion:no-preference){.start .jx-lean-l{animation:jx-turn-l 4s ease-in-out infinite}.start .jx-lean-r{animation:jx-turn-r 4s ease-in-out infinite}}
+@keyframes jx-turn-l{50%{transform:rotate(7deg) skewY(-5deg) scaleX(.92)}}
+@keyframes jx-turn-r{50%{transform:rotate(-7deg) skewY(5deg) scaleX(.92)}}
