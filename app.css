@@ -1685,7 +1685,7 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 /* ================= Design v3: lugnare sidor, kompakt sidhuvud ================= */
 .hero-wrap.mini .jx-hero{flex-direction:row!important;align-items:center!important;justify-content:space-between!important;min-height:0!important;height:92px;padding:0 0 0 18px!important;margin:0 0 4px!important;border-radius:20px!important;overflow:hidden!important;background:linear-gradient(105deg,var(--card) 40%,color-mix(in srgb,var(--pri) 18%,var(--card)))!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px rgb(0 0 0/.04)!important;gap:8px!important}
 .hero-wrap.mini .jx-hero-t{text-align:left!important;font:700 16px/1.3 var(--dfont)!important;padding:0!important;flex:1!important;color:var(--ink)!important}
-.hero-wrap.mini .jx-hero-art{margin:0!important;height:92px!important;width:126px!important;max-width:none!important;align-self:flex-end!important;overflow:hidden!important;display:flex!important;align-items:flex-start!important;justify-content:flex-end!important;flex:none!important}
+.hero-wrap.mini .jx-hero-art{margin:0!important;height:92px!important;width:126px!important;max-width:none!important;align-self:flex-end!important;overflow:hidden!important;display:flex!important;align-items:flex-start!important;justify-content:flex-start!important;flex:none!important}
 .hero-wrap.mini .jx-pair{height:150px!important;max-width:none!important;width:auto!important;margin-top:-22px!important;animation:none!important;filter:drop-shadow(0 3px 4px rgb(0 0 0/.12))!important}
 .shell .page>.stack>h1:first-child,.shell .page>h1:first-child{font-size:30px;letter-spacing:-.03em;margin:6px 0 0}
 .shell .page :is(h2){letter-spacing:-.015em}
@@ -1848,3 +1848,98 @@ html.settled :is(.shell .page>.hero-wrap,.shell .page>.stack>*,.tm-list>*,.tm-re
 .cat .fig-em svg,.st2-ic svg,.jx-hero .jx-pair,.tm-head .tlogo{filter:none!important}
 /* rita inte om saker utanför skärmen i onödan */
 .tm-card,.card,.cat,.attn-row{contain:layout paint}
+
+/* ================= Fixa allt: liquid glass-meny, luft, tydlighet ================= */
+/* Liquid glass: svävande glasmeny som bryter ljuset bakom sig */
+html body .bottomnav{bottom:calc(10px + env(safe-area-inset-bottom))!important;width:calc(100% - 24px)!important;max-width:520px!important;border-radius:32px!important;padding:6px!important;overflow:visible!important;
+  background:linear-gradient(180deg,rgb(255 255 255/.62),rgb(255 255 255/.34))!important;
+  -webkit-backdrop-filter:blur(22px) saturate(190%) brightness(1.04)!important;backdrop-filter:blur(22px) saturate(190%) brightness(1.04)!important;
+  border:1px solid rgb(255 255 255/.75)!important;
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.95),inset 0 -1px 0 rgb(255 255 255/.3),inset 0 0 0 .5px rgb(255 255 255/.4),0 14px 34px -14px rgb(90 45 10/.38),0 2px 8px rgb(0 0 0/.06)!important}
+html body .bottomnav::before{content:"";position:absolute;inset:1px 1px 50% 1px;border-radius:31px 31px 18px 18px;background:linear-gradient(180deg,rgb(255 255 255/.55),rgb(255 255 255/0));pointer-events:none}
+html body .bottomnav a{position:relative;z-index:1;font-size:12px!important;border-radius:24px!important;color:#5A4A40!important;transition:background .25s,color .25s,transform .2s}
+html body .bottomnav a[aria-current=page]{color:var(--jx-pri,#C94F0A)!important;background:linear-gradient(180deg,rgb(255 255 255/.92),rgb(255 255 255/.6))!important;box-shadow:inset 0 1px 0 #fff,0 4px 12px -6px rgb(150 60 10/.45),inset 0 0 0 .5px rgb(201 79 10/.18)!important}
+html body .bottomnav a:active{transform:scale(.94)}
+html body .bottomnav .plus{box-shadow:0 10px 22px -8px rgb(201 79 10/.8),inset 0 1px 0 rgb(255 255 255/.45)!important}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html body .bottomnav{background:rgb(255 255 255/.96)!important}}
+/* mer luft längst ner så att inget hamnar under menyn */
+.shell .page{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}
+/* notiser ovanför menyn */
+#toast{bottom:calc(98px + env(safe-area-inset-bottom))!important}
+/* stjärnor och "Ny" */
+.stars{color:#B7791F}
+.newbadge{display:inline-block;font:700 11.5px/1 var(--font);padding:4px 8px;border-radius:99px;background:#E3F4EA;color:#127A47;letter-spacing:.02em}
+/* notissiffran: tydligare kontrast */
+.badge,.nbadge,.bell .n,.iconbtn .n{background:#C62828!important;color:#fff!important}
+/* större tryckyta för små textlänkar */
+a.hint,.linkbtn{display:inline-flex;align-items:center;min-height:40px}
+/* adminens teamtabell skrollar i sidled på mobil */
+.adm-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+.adm-scroll table{min-width:640px}
+/* svepbara rader: kategorier och snabbval går ut till skärmkanten så att nästa kort syns till hälften */
+.sec>.chips{margin-right:-16px;padding-right:16px}
+/* admin på mobil: ramen får inte bli bredare än skärmen, tabeller skrollar i sidled */
+.admframe{min-width:0;max-width:100%}
+@media (max-width:720px){.admframe{width:100%}.admframe .scroll,.admframe table{max-width:100%}.admframe .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}}
+@media (max-width:720px){.admrail{gap:2px!important;padding:5px!important}.admrail .admico{width:38px;height:38px}.admrail .admico.exit{margin-left:2px}}
+.safe-ic{display:inline-flex;vertical-align:-3px;color:#127A47;margin-right:2px}
+/* Visa lösenord */
+.pwbox{position:relative;display:block}
+.pwbox>input{width:100%;padding-right:52px!important}
+.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;color:var(--mute,#6b5f57);cursor:pointer}
+.pweye:active{background:rgb(0 0 0/.05)}
+/* Större text (Inställningar) */
+html.bigtext{font-size:118%}
+html.bigtext body{font-size:18px}
+html.bigtext :is(.small,.hint,.mute.small,small,label.f>span:not(.fq),.calsum){font-size:15px!important}
+html.bigtext :is(p,li,label,.btn,input.i,select.i,textarea.i){font-size:max(1em,17px)}
+html.bigtext .bottomnav a{font-size:13px!important}
+.jxa-big{text-align:center;margin-top:10px}.jxa-big .linkbtn{color:var(--mute,#6b5f57);font-weight:600}
+.wzstep{margin:-4px 0 -6px;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--jx-pri,#C94F0A)}
+.swhow{margin:0 0 6px;font-weight:700}.swcard-pay .swrow .btn.sm{min-height:44px;padding:0 16px}
+/* Notiser högst upp så att de inte täcker knappar, kalendrar eller menyn */
+#toast{top:calc(12px + env(safe-area-inset-top))!important;bottom:auto!important;transform:translateX(-50%) translateY(-16px)!important;background:#2B211B!important;box-shadow:0 12px 30px -10px rgb(0 0 0/.45)!important;text-align:center}
+#toast.show{transform:translateX(-50%) translateY(0)!important}
+#toast.show{pointer-events:auto;cursor:pointer}
+/* När kunden fyller i en annons göms menyn så att man inte råkar trycka bort sig; Nästa ligger kvar längst ner */
+.shell.focus .bottomnav{display:none!important}
+.shell.focus .page{padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
+.shell.focus .wznav{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgb(250 246 241/0),var(--jx-bg,#FAF6F1) 30%)}
+.wc-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgb(255 255 255/.7);color:var(--jx-pri,#C94F0A);font-size:0}
+.morebox{border:1px solid rgb(0 0 0/.08);border-radius:16px;padding:12px 14px;background:rgb(255 255 255/.6)}
+.morebox>summary{cursor:pointer;font-weight:700;list-style:none;display:flex;flex-direction:column;gap:2px;min-height:40px;justify-content:center}
+.morebox>summary::-webkit-details-marker{display:none}
+.morebox>summary::after{content:"Visa ▾";position:absolute;right:28px;font-size:13px;color:var(--jx-pri,#C94F0A)}
+.morebox{position:relative}.morebox[open]>summary::after{content:"Dölj ▴"}
+.card:has(>details.idalt[open])>[data-act=diditgo]{display:none}
+.editbox>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;position:relative;min-height:44px;justify-content:center}
+.editbox>summary::-webkit-details-marker{display:none}
+.editbox>summary h2{margin:0}
+.editbox>summary::after{content:"Ändra ▾";position:absolute;right:0;top:50%;transform:translateY(-50%);font-weight:700;font-size:14px;color:var(--jx-pri,#C94F0A)}
+.editbox[open]>summary::after{content:"Stäng ▴"}
+.radarbox .radar .core small{font-size:13px!important;line-height:1.25!important}
+.radar-sub .tojobs{display:inline-flex;margin:8px auto 0;min-height:40px}
+.radar-sub{display:flex;flex-direction:column;align-items:center;gap:2px}
+/* Läsbarhet: ingen hjälptext under 13,5 px och tillräcklig kontrast */
+label.f .hint,div.f .hint{font-size:13.5px!important;color:#6B5E55}
+.pill{font-size:13px}
+.safe-ic{flex:none;width:18px;height:18px;margin-top:1px}.safe-ic svg{width:18px;height:18px}
+/* Mörkt läge: toppraden och glasmenyn får mörk bakgrund och ljus text */
+#app[data-mode=dark] .topbar{background:var(--bg,#16110E)!important}
+#app[data-mode=dark] .topbar .brand,#app[data-mode=dark] .topbar .brand small{color:#F4ECE4!important}
+#app[data-mode=dark] .bottomnav{background:linear-gradient(180deg,rgb(70 56 48/.72),rgb(34 27 23/.62))!important;border-color:rgb(255 255 255/.16)!important;box-shadow:inset 0 1px 0 rgb(255 255 255/.18),0 14px 34px -14px rgb(0 0 0/.7)!important}
+#app[data-mode=dark] .bottomnav::before{background:linear-gradient(180deg,rgb(255 255 255/.12),rgb(255 255 255/0))!important}
+#app[data-mode=dark] .bottomnav a{color:#E6DCD3!important}
+#app[data-mode=dark] .bottomnav a[aria-current=page]{color:#FFB070!important;background:rgb(255 255 255/.12)!important;box-shadow:inset 0 1px 0 rgb(255 255 255/.2)!important}
+:is(#app,#overlay-root)[data-mode=dark] :is(label.f .hint,div.f .hint){color:#B9ACA2!important}
+/* Kontrast och storlekar från granskningen */
+:is(#app,#overlay-root)[data-mode=light] .seg button:not([aria-pressed=true]){color:var(--ink,#2B211B)!important}
+.badge{font-size:12px!important;min-width:20px;min-height:20px}
+.newbadge{font-size:12.5px}
+:is(#app,#overlay-root)[data-mode=light] .stars{color:#9A5B0B}
+.topbar .brand{min-height:44px;display:inline-flex;align-items:center}
+.admmini{min-width:40px;min-height:40px}
+/* Tydlig fokusmarkering för tangentbord */
+:is(#app,#overlay-root) :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #C94F0A!important;outline-offset:2px!important}
+#jx-offline{position:fixed;top:0;left:0;right:0;z-index:200;background:#B3261E;color:#fff;font:700 14.5px/1.35 "DM Sans",sans-serif;text-align:center;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;box-shadow:0 6px 18px rgb(0 0 0/.25)}
+@media (max-width:370px){.jx-search .jx-ex{display:none}}

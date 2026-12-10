@@ -62,7 +62,9 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await signup(A, 'anna@x.se', 'hemligt12');
     if (!/\/kund$/.test(new URL(A.url()).pathname)) throw new Error('hamnade inte automatiskt på /kund: ' + A.url()); await A.waitForSelector('form[data-form=regKund]'); if (await A.locator('[name=pw]').count()) throw new Error('lösenordsfält visas');
     await A.fill('[name=firstName]', 'Anna'); await A.fill('[name=lastName]', 'Berg'); await A.selectOption('[name=ort]', 'Växjö'); await A.fill('[name=address]', 'Storgatan 5, 352 31 Växjö'); await A.fill('[name=phone]', '070-123 45 67'); await A.setInputFiles('form[data-form=regKund] [name=photo]', '/tmp/p.png'); await A.check('[name=terms]');
-    await A.click('form[data-form=regKund] button.pri'); await A.waitForSelector('text=Hej Anna!'); await A.screenshot({ path: '/tmp/s-02-khome.png', fullPage: true });
+    await A.click('form[data-form=regKund] button.pri'); await A.waitForSelector('text=Hej Anna!');
+    { const ln = await A.evaluate(async () => { const sel = b => fetch('/fake/select', { method: 'POST', body: JSON.stringify(b) }).then(r => r.json()); const c = await sel({ parent: 'customers' }); const p = await sel({ parent: 'cprivate' }); return { pub: c.map(x => x.data.lastName), priv: p.map(x => x.data.lastName) }; });
+      if (ln.pub.includes('Berg') || !ln.pub.includes('B') || !ln.priv.includes('Berg')) throw new Error('efternamnet ska vara privat: ' + JSON.stringify(ln)); } await A.screenshot({ path: '/tmp/s-02-khome.png', fullPage: true });
   });
   await step('kund lägger upp jobb (adress hamnar i privat dokument)', async () => {
     await A.click('[data-act=newcat][data-cat=tradgard]'); await A.waitForSelector('.sheet.full'); await A.waitForTimeout(500); await A.screenshot({ path: '/tmp/s-svc.png' }); await A.click('.cat[data-act=svcpick] >> text=Klippa gräs'); await A.waitForSelector('form[data-form=svcDesc]'); await A.waitForTimeout(500); await A.screenshot({ path: '/tmp/s-svcdesc.png' });
@@ -88,7 +90,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   await step('kunden redigerar annonsen innan någon visat intresse', async () => {
     await A.goto(BASE + 'kund'); await A.waitForSelector('.lcard >> text=Klippa'); await A.click('.lcard >> text=Klippa');
     await A.click('[data-act=ledit]'); await A.waitForSelector('text=Du redigerar en publicerad annons'); await A.waitForTimeout(400); await A.screenshot({ path: '/tmp/s-edit.png', fullPage: true }); if (await A.locator('text=Byt tjänst').count()) throw new Error('Byt tjänst syns när man redigerar');
-    await A.click('.bottomnav a[data-act=plusnew]'); await A.waitForSelector('text=Vad behöver du hjälp med?'); if (await A.locator('text=Du redigerar').count()) throw new Error('plusknappen öppnade redigeringen i stället för en ny annons');
+    if (await A.locator('.bottomnav').isVisible()) throw new Error('menyn ska vara dold medan annonsen fylls i'); await A.click('[data-act=leditcancel]'); await A.waitForSelector('.sheet'); await A.click('.sheet [data-act=close]'); await A.waitForTimeout(300); await A.click('.bottomnav a[data-act=plusnew]'); await A.waitForSelector('text=Vad behöver du hjälp med?'); if (await A.locator('text=Du redigerar').count()) throw new Error('plusknappen öppnade redigeringen i stället för en ny annons');
     await A.goto(BASE + 'kund'); await A.waitForSelector('.lcard.pending'); await A.click('.lcard.pending'); await A.click('[data-act=ledit]'); await A.waitForSelector('text=Du redigerar en publicerad annons');
     await A.fill('form[data-form=nl3] [name=desc]', 'Gräsmattan behöver klippas, både fram och bak.'); for (let i = 0; i < 4; i++) await A.click(NEXT); await A.click(PUB);
     await A.waitForSelector('.sheet >> text=både fram och bak', { timeout: 10000 }); await A.click('.sheet [data-act=close], .sheet .x, .sheet button[aria-label=Stäng]').catch(() => A.keyboard.press('Escape'));
@@ -146,7 +148,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     const wrong = kcode === '0000' ? '1111' : '0000';
     await B.fill('input.code', wrong); await B.click('form[data-form=code] button'); await B.waitForSelector('#toast >> text=Fel kod');
     await B.fill('input.code', kcode); await B.click('form[data-form=code] button');
-    await A.waitForSelector('text=Välj bildregler', { timeout: 10000 }); await A.screenshot({ path: '/tmp/s-03-verified.png', fullPage: true }); await A.click('[data-act=setphoto][data-v=both]'); await A.waitForSelector('text=Välj bildregler', { state: 'hidden', timeout: 10000 });
+    await A.waitForSelector('text=Vem tar bilder på jobbet?', { timeout: 10000 }); await A.screenshot({ path: '/tmp/s-03-verified.png', fullPage: true }); await A.click('[data-act=setphoto][data-v=both]'); await A.waitForSelector('text=Välj bildregler', { state: 'hidden', timeout: 10000 });
   });
   await step('admin får adminpanelen', async () => {
     await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');

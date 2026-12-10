@@ -223,7 +223,7 @@
         ${reset ? '' : '<label class="f">E-post<input class="i" name="email" type="email" autocomplete="email" placeholder="namn@epost.se" required></label>'}
         ${forgot ? '<label class="f">Bekräfta e-post<input class="i" name="email2" type="email" autocomplete="off" placeholder="namn@epost.se" required></label>' : ''}
         ${forgot ? '' : `<label class="f">${reset ? 'Nytt lösenord' : 'Lösenord'}<input class="i" name="pw" type="password" autocomplete="${reg || reset ? 'new-password' : 'current-password'}" required></label>`}
-        ${reg || reset ? '<label class="f">Bekräfta lösenord<input class="i" name="pw2" type="password" autocomplete="new-password" required></label><p class="mute small">Minst 8 tecken med både bokstav och siffra.</p>' : ''}
+        ${reg || reset ? '<label class="f">Bekräfta lösenord<input class="i" name="pw2" type="password" autocomplete="new-password" required></label><p class="mute small" id="jx-pwhint">Minst 8 tecken med både bokstav och siffra.</p>' : ''}
         <p class="err" role="alert" data-err>${esc(msg)}</p>
         ${info ? `<p class="note" role="status">${esc(info)}</p>` : ''}
         <button class="btn pri big">${reg ? 'Skapa konto' : forgot ? 'Skicka länk' : reset ? 'Spara lösenord' : 'Logga in'}</button>
@@ -233,6 +233,7 @@
       <button class="jxa-row" id="jx-google" type="button" ${providers.google ? '' : 'disabled aria-describedby="jx-g-off"'}>${GOOGLE_G}<span>Fortsätt med Google</span></button>
       ${providers.google ? '' : '<p id="jx-g-off" class="mute small">Google-inloggning är inte aktiverad ännu.</p>'}` : ''}
       ${reset ? '' : `<div class="newacc jxa-new"><span>${reg ? 'Har du redan ett konto?' : forgot ? 'Kom du på det?' : 'Ny på Joxat?'}</span><button class="linkbtn" id="jx-switch" type="button">${reg || forgot ? 'Logga in' : 'Skapa konto'}</button></div>`}
+      <div class="jxa-big"><button class="linkbtn" id="jx-big" type="button" aria-pressed="${document.documentElement.classList.contains('bigtext')}">${document.documentElement.classList.contains('bigtext') ? 'Normal textstorlek' : 'Aa  Större text'}</button></div>
     </main></div>`;
     const bk = document.getElementById('jx-back'); if (bk) bk.onclick = () => screen('login');
     const g = document.getElementById('jx-google');
@@ -241,6 +242,7 @@
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });   // tillbaka till samma sida
       if (error) { g.disabled = false; r.querySelector('[data-err]').textContent = toErr(error).message; }
     };
+    const bg = document.getElementById('jx-big'); if (bg) bg.onclick = () => { const on = !document.documentElement.classList.contains('bigtext'); if (window.jxBigText) window.jxBigText(on); bg.textContent = on ? 'Normal textstorlek' : 'Aa  Större text'; bg.setAttribute('aria-pressed', on); };
     const sw = document.getElementById('jx-switch'); if (sw) sw.onclick = () => screen(reg || forgot ? 'login' : 'register');
     const fg = document.getElementById('jx-forgot'); if (fg) fg.onclick = () => screen('forgot');
     const f = document.getElementById('jx-auth'); (f.email || f.pw).focus();
@@ -249,7 +251,7 @@
       const email = f.email ? f.email.value.trim() : '', pw = f.pw ? f.pw.value : '';
       if (f.email && !email) { er.textContent = 'Fyll i din e-post.'; return; }
       if (f.pw && !pw) { er.textContent = 'Fyll i lösenord.'; return; }
-      if ((reg || reset) && !(pw.length >= 8 && /[A-Za-zÅÄÖåäö]/.test(pw) && /\d/.test(pw))) { er.textContent = 'Lösenordet behöver minst 8 tecken med både bokstav och siffra.'; return; }
+      if ((reg || reset) && !(pw.length >= 8 && /[A-Za-zÅÄÖåäö]/.test(pw) && /\d/.test(pw))) { er.textContent = 'Lösenordet behöver minst 8 tecken med både bokstav och siffra.'; const ph = document.getElementById('jx-pwhint'); if (ph) ph.hidden = true; return; }
       if ((reg || reset) && pw !== f.pw2.value) { er.textContent = 'Lösenorden matchar inte.'; return; }
       const b = f.querySelector('button.pri'); b.disabled = true;
       try {
