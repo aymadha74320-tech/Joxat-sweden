@@ -167,8 +167,9 @@ function inSchool(w, t = now()) {
   return day.some((s, i) => { const n = day[i + 1]; return n && hm >= s.t && hm < n.f && mins(n.f) - mins(s.t) < MIN_BREAK; });
 }
 const MIN_BREAK = 90; // minuter
-/* Skollov i Växjö kommun (grundskola och kommunal gymnasieskola). Hämtas automatiskt varje vecka från vaxjo.se av edge-funktionen
-   lov-sync och sparas i config/lov. Listan nedan används bara om den inte finns (läsåret 2026/27). */
+/* Skolschemasystemet – lov (arkiverat, av när SCHEDULE_ON = false). Skollov i Växjö kommun (grundskola och kommunal gymnasieskola).
+   Hämtas automatiskt en gång om året (1 juli) från vaxjo.se av edge-funktionen lov-sync och sparas i config/lov.
+   Listan nedan används bara om config/lov saknas (läsåret 2026/27). */
 const LOV_FALLBACK = [
   { n: 'Jullov', from: '2026-12-23', to: '2027-01-11' },
   { n: 'Sportlov', from: '2027-02-22', to: '2027-02-26' },
@@ -180,6 +181,7 @@ const kommunLov = () => (S.lovCfg && Array.isArray(S.lovCfg.lov) && S.lovCfg.lov
 const lovOn = ds => kommunLov().find(h => ds >= h.from && ds <= h.to) || null;
 const lovDate = d => new Date(d + 'T12:00').toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' });
 function lovCard() {
+  if (!SCHEDULE_ON) return '';
   const today = new Date().toISOString().slice(0, 10); const all = kommunLov().filter(h => h.to >= today);
   const end = (all.find(h => h.n === 'Sommarlov') || {}).to || '9999'; const up = all.filter(h => h.from <= end);
   return `<div class="card stack"><div class="row between"><h2>Lov</h2><span class="pill">Växjö kommun</span></div>
@@ -187,7 +189,7 @@ function lovCard() {
    ${up.length ? `<ul class="lovlist">${up.map(h => { const now = today >= h.from; return `<li${now ? ' class="on"' : ''}><span><strong>${esc(h.n)}</strong>${now ? ' <span class="pill ok">Pågår nu</span>' : ''}</span><span class="mute small">${h.from === h.to ? lovDate(h.from) : lovDate(h.from) + ' – ' + (h.open ? 'skolstart' : lovDate(h.to))}</span></li>`; }).join('')}</ul>` : '<p class="mute small">Inga kommande lov inlagda än.</p>'}
    <p class="mute small">${S.lovCfg && S.lovCfg.at ? 'Uppdaterad ' + fmtD(S.lovCfg.at) + ' · ' : ''}Källa: <a href="https://www.vaxjo.se/sidor/forskola-och-skola/skola-6---16-ar/lasarstider-grundskola.html" target="_blank" rel="noopener">vaxjo.se – läsårstider</a></p></div>`;
 }
-const SCHEDULE_ON = false; // Skolschemat är arkiverat tills vidare (se archive/schedule). Sätt true för att slå på.
+const SCHEDULE_ON = false; // Skolschemasystemet (skolschema + lov) är arkiverat tills vidare – se archive/skolschemasystemet. Sätt true för att slå på.
 const endOf = x => (x.startAt || x.createdAt) + (x.dur || 1) * 3600e3;
 const overlaps = (a, b) => (a.startAt || 0) < endOf(b) && (b.startAt || 0) < endOf(a);
 function myRole(x) { const c = x.customerId === S.uid, w = x.workerId === S.uid; if (c && w) { const a = appOf(route()); return a === 'joxare' ? 'joxare' : 'kund'; } return c ? 'kund' : w ? 'joxare' : null; }
@@ -2288,7 +2290,7 @@ async function init() {
   listSub(`tickets/${S.uid}/items`, 'tickets');
   pending++; S.db.collection(`data/users/${S.uid}`).onSnapshot(s => { const p = {}; s.docs.forEach(d => p[d.id] = d.data()); S.priv = p; done('priv'); }, onErr('priv'));
   pending++; doc('config/app').onSnapshot(s => { S.cfg = s.exists ? s.data() : null; done('cfg'); }, onErr('cfg'));
-  doc('config/lov').onSnapshot(s => { S.lovCfg = s.exists ? s.data() : null; render(); }, () => {});
+  if (SCHEDULE_ON) doc('config/lov').onSnapshot(s => { S.lovCfg = s.exists ? s.data() : null; render(); }, () => {});
   pending++; S.db.collection(`photos/${S.uid}/items`).onSnapshot(s => { S.myPhotos = s.docs.map(d => ({ id: d.id, ...d.data() })); done('myPhotos'); }, onErr('myPhotos'));
   pending++; doc('idchecks/' + S.uid).onSnapshot(s => { S.idcheck = s.exists ? s.data() : null; done('idcheck'); }, onErr('idcheck'));
   pending++; doc('cprivate/' + S.uid).onSnapshot(s => { S.cpriv = s.exists ? s.data() : null; done('cpriv'); }, onErr('cpriv'));

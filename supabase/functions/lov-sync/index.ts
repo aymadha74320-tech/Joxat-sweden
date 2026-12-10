@@ -1,5 +1,5 @@
 // Hämtar Växjö kommuns läsårstider (grundskola) och sparar skolloven i docs: config/lov.
-// Körs automatiskt varje vecka (pg_cron) och kan köras när som helst – den hämtar högst en gång per 6 timmar.
+// Del av Skolschemasystemet (arkiverat i appen, se archive/skolschemasystemet). Körs automatiskt en gång om året, 1 juli (pg_cron), och kan köras när som helst – den hämtar högst en gång per 6 timmar.
 // Jullov och sommarlov räknas ut som dagarna mellan terminerna. Hittas inte tillräckligt med datum sparas inget (gamla listan ligger kvar).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
