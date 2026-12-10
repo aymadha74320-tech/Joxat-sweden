@@ -96,7 +96,7 @@
   // ---- Roller: vilken figur, vilken sak och en hälsning för varje del av appen ----
   var ROLES = {
     start: { m: { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'wave' }, t: 'Hej och välkommen!' },
-    kund: { m: { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'wave' }, t: 'Hej! Vad behöver du hjälp med?' },
+    kund: { m: { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'wave' }, t: 'Vad behöver du hjälp med idag?' },
     joxare: { m: { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'wave', prop: 'pack' }, t: 'Redo att hjälpa till?' },
     'kund-workers': { m: { who: 'old', outfit: '#8E6CE0', pants: '#4A4F5C', pose: 'side', prop: 'lens' }, t: 'Vem passar dig bäst?' },
     'kund-new': { m: { who: 'girl', outfit: '#3E7BE0', pants: '#2B3A5C', pose: 'hold', prop: 'clip' }, t: 'Berätta vad som ska göras.' },
@@ -179,7 +179,7 @@
   // Banner överst på en sida: pratbubbla till vänster, paret till höger
   function hero(key) {
     var p = pair(key, true);
-    var pill = key === 'kund' ? '<a class="jx-search" href="#kund-new"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Vad behöver du hjälp med?</a>' : '';
+    var pill = key === 'kund' ? '<a class="jx-search" href="#kund-new"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Sök tjänst, t.ex. snöskottning</a>' : '';
     return '<section class="jx-hero' + (pill ? ' has-pill' : '') + '"><div class="jx-hero-t">' + p.t + '</div><div class="jx-hero-art" aria-hidden="true">' + p.svg + '</div>' + pill + '</section>';
   }
   // Inloggning: två figurer som hjälper varandra, tätt ihop
