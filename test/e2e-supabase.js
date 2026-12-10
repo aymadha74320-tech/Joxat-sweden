@@ -51,8 +51,8 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     if (await P.evaluate(() => !!window.__reset)) throw new Error('länk skickades före bekräftelse');
     await P.click('#jx-no'); await P.waitForSelector('#jx-auth [name=email2]');
     await P.fill('#jx-auth [name=email]', 'a@x.se'); await P.fill('#jx-auth [name=email2]', 'a@x.se'); await P.click('#jx-auth button.pri'); await P.waitForSelector('#jx-confirm'); await P.screenshot({ path: '/tmp/s-forgot-confirm.png' });
-    await P.click('#jx-yes'); await P.waitForSelector('text=har vi skickat en länk');
-    await P.click('#jx-forgot'); await P.fill('#jx-auth [name=email]', 'a@x.se'); await P.fill('#jx-auth [name=email2]', 'a@x.se'); await P.click('#jx-auth button.pri'); await P.click('#jx-yes'); await P.waitForSelector('text=Vänta en minut');
+    await P.click('#jx-yes'); await P.waitForSelector('#jx-sent >> text=har vi skickat en länk'); await P.screenshot({ path: '/tmp/s-forgot-sent.png' });
+    await P.click('#jx-tologin'); await P.waitForSelector('#jx-auth'); await P.click('#jx-forgot'); await P.fill('#jx-auth [name=email]', 'a@x.se'); await P.fill('#jx-auth [name=email2]', 'a@x.se'); await P.click('#jx-auth button.pri'); await P.click('#jx-yes'); await P.waitForSelector('text=Vänta en minut');
   });
   await step('felaktig inloggning och för kort lösenord', async () => {
     await A.fill('#jx-auth [name=email]', 'nobody@x.se'); await A.fill('#jx-auth [name=pw]', 'fel12345'); await A.click('#jx-auth button.pri'); await A.waitForSelector('#jx-auth .err >> text=Fel e-post');

@@ -435,10 +435,14 @@ function loginView(app, prof) {
   let body;
   if (!S.uid) body = `<div class="note warn">${noDbMsg()}</div>`;
   else if (mode === 'forgot') body = `<form class="jxa-form" data-form="setPw" data-app="${app}" novalidate>
-    ${S.ui.needPw ? '<h2>Välj ett lösenord</h2>' : ''}
-    <p class="mute small">${prof ? `Du är redan identifierad via ditt claude.ai-konto, så du kan välja ett nytt lösenord för ditt ${role}konto direkt.` : `Det finns inget ${role}konto kopplat till ditt claude.ai-konto ännu.`}</p>
-    ${prof ? `<label class="f">E-post<input class="i" name="email" type="email" autocomplete="email" value="${esc((k ? S.cpriv : S.idcheck)?.email || S.ui.lastEmail || '')}" required></label>${pwFields('new-password')}<p class="err" role="alert" data-err></p><button class="btn pri big">Spara lösenord och logga in</button>` : ''}
-    <button type="button" class="btn" data-act="authmode" data-app="${app}" data-v="login">Tillbaka till inloggning</button></form>`;
+    ${prof ? `<p class="safe small"><span aria-hidden="true">✅</span> Du är redan identifierad via ditt claude.ai-konto, så du kan välja ett nytt lösenord direkt – ingen länk behövs.</p>
+    <label class="f">E-post<input class="i" name="email" type="email" autocomplete="email" placeholder="namn@epost.se" value="${esc((k ? S.cpriv : S.idcheck)?.email || S.ui.lastEmail || '')}" required></label>
+    <label class="f">Nytt lösenord<input class="i" name="pw" type="password" autocomplete="new-password" required aria-describedby="pwhint"></label>
+    <label class="f">Bekräfta lösenord<input class="i" name="pw2" type="password" autocomplete="new-password" required></label>
+    <p id="pwhint" class="mute small">Minst 8 tecken med både bokstav och siffra.</p>
+    <p class="err" role="alert" data-err></p><button class="btn pri big">Spara och logga in</button>`
+    : `<p class="note">Det finns inget ${role}konto kopplat till ditt claude.ai-konto ännu.</p><button type="button" class="btn pri big" data-act="authmode" data-app="${app}" data-v="register">Skapa konto</button>`}
+    <button type="button" class="linkbtn jxa-forgot" data-act="authmode" data-app="${app}" data-v="login">Tillbaka till inloggning</button></form>`;
   else if (mode === 'register') body = (k ? `<form class="jxa-form" data-form="regKund" novalidate>
     <div class="grid2"><label class="f">Förnamn<input class="i" name="firstName" autocomplete="given-name" required></label><label class="f">Efternamn<input class="i" name="lastName" autocomplete="family-name" required></label></div>
     ${ortSelect('', 'Ort')}
@@ -476,10 +480,10 @@ function loginView(app, prof) {
     <button class="btn pri big">Logga in</button>
     <button type="button" class="linkbtn jxa-forgot" data-act="authmode" data-app="${app}" data-v="forgot">Glömt lösenord?</button></form>
     <div class="newacc jxa-new"><span>Ny på Joxat?</span><button class="linkbtn" data-act="authmode" data-app="${app}" data-v="register">Skapa konto</button></div>`;
-  const heading = mode === 'register' ? (k ? 'Skapa kundkonto' : 'Skapa joxarkonto') : mode === 'forgot' ? 'Glömt lösenord' : (k ? 'Logga in som kund' : 'Logga in som joxare');
-  const sub = HOSTED ? `Du är inloggad. Fyll i uppgifterna nedan för att börja använda Joxat som ${k ? 'kund' : 'joxare'}.` : mode === 'register' ? 'Det tar en minut.' : mode === 'forgot' ? '' : (k ? 'Få hjälp med vardagen av unga i Växjö.' : 'Jobba extra vid sidan av plugget.');
+  const heading = mode === 'register' ? (k ? 'Skapa kundkonto' : 'Skapa joxarkonto') : mode === 'forgot' ? (S.ui.needPw ? 'Välj ett lösenord' : 'Glömt lösenord') : (k ? 'Logga in som kund' : 'Logga in som joxare');
+  const sub = HOSTED ? `Du är inloggad. Fyll i uppgifterna nedan för att börja använda Joxat som ${k ? 'kund' : 'joxare'}.` : mode === 'register' ? 'Det tar en minut.' : mode === 'forgot' ? (S.ui.needPw ? 'Ditt konto saknar lösenord. Välj ett så kan du logga in.' : 'Ingen fara! Välj ett nytt lösenord nedan.') : (k ? 'Få hjälp med vardagen av unga i Växjö.' : 'Jobba extra vid sidan av plugget.');
   return `<div class="shell jx-login jxa"><main class="page jxa-main">
-  <a class="jxa-back" href="#" aria-label="Tillbaka">${I.back}</a>
+  ${mode === 'login' || HOSTED ? `<a class="jxa-back" href="#" aria-label="Tillbaka">${I.back}</a>` : `<button class="jxa-back" type="button" data-act="authmode" data-app="${app}" data-v="login" aria-label="Tillbaka till inloggning">${I.back}</button>`}
   <div class="jxa-head"><h1>${heading}</h1>${sub ? `<p class="mute">${sub}</p>` : ''}</div>
   ${body}
   <p class="switchline">${k ? 'Student och vill jobba extra? <a href="#joxare">Bli joxare</a>' : 'Söker du hjälp hemma? <a href="#kund">Gå till kundsidan</a>'}</p>

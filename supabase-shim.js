@@ -161,6 +161,8 @@
 
   const BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
 
+  const MAIL = '<svg viewBox="0 0 120 120" width="120" height="120"><circle cx="60" cy="60" r="56" fill="#fff"/><g class="jxa-env"><rect x="24" y="38" width="72" height="50" rx="9" fill="#fff" stroke="#f5821f" stroke-width="4"/><path d="M27 43l33 25 33-25" fill="none" stroke="#f5821f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></g><circle class="jxa-dot" cx="92" cy="36" r="11" fill="#f5821f"/><path class="jxa-dot" d="M87 36l3.5 3.5L97 33" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   function urlError() {
     const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ''));
     const m = q.get('error_description') || h.get('error_description');
@@ -171,13 +173,27 @@
     return 'Inloggningen avbröts eller misslyckades. Försök igen.';
   }
 
-  let forgotEmail = '';
+  let forgotEmail = '', sentEmail = '';
   function screen(mode = 'login', msg = '', info = '') {
     const r = root(); r.dataset.app = 'portal';
+    if (mode === 'sent') {   // länken är skickad
+      r.innerHTML = `<div class="shell jxa"><main class="page jxa-main">
+      <button class="jxa-back" id="jx-back" type="button" aria-label="Tillbaka">${BACK}</button>
+      <div class="jxa-mail" aria-hidden="true">${MAIL}</div>
+      <div class="jxa-head" id="jx-sent"><h1>Kolla din mejl</h1><p class="mute">Om det finns ett konto för <strong>${esc(sentEmail)}</strong> har vi skickat en länk för att välja nytt lösenord.</p></div>
+      <ul class="jxa-tips"><li>Länken gäller en begränsad tid.</li><li>Hittar du inget? Kolla skräpposten.</li><li>Skrev du fel adress? Gå tillbaka och försök igen.</li></ul>
+      <div class="jxa-form"><p class="err" role="alert" data-err>${esc(msg)}</p>
+        <button class="btn pri big" id="jx-tologin" type="button">Tillbaka till inloggning</button>
+        <button class="linkbtn jxa-forgot" id="jx-again" type="button">Skicka länken igen</button></div></main></div>`;
+      document.getElementById('jx-back').onclick = () => screen('forgot');
+      document.getElementById('jx-tologin').onclick = () => screen('login');
+      document.getElementById('jx-again').onclick = () => { forgotEmail = sentEmail; screen('confirm'); };
+      return;
+    }
     if (mode === 'confirm') {   // bekräfta innan en återställningslänk skickas
       r.innerHTML = `<div class="shell jxa"><main class="page jxa-main">
       <button class="jxa-back" id="jx-back" type="button" aria-label="Tillbaka">${BACK}</button>
-      <div class="jxa-head"><h1>Bekräfta</h1><p class="mute">Vill du byta lösenord för kontot <strong>${esc(forgotEmail)}</strong>?</p></div>
+      <div class="jxa-mail sm" aria-hidden="true">${MAIL}</div><div class="jxa-head"><h1>Skicka länken?</h1><p class="mute">Vill du byta lösenord för kontot <strong>${esc(forgotEmail)}</strong>?</p></div>
       <section class="jxa-form" id="jx-confirm">
         <p class="mute small">Vi skickar en länk till den adressen. Länken är personlig och gäller en begränsad tid. När du har valt nytt lösenord loggas du ut på alla andra enheter. Har du inte begärt detta kan du strunta i mejlet.</p>
         <p class="err" role="alert" data-err>${esc(msg)}</p>
@@ -192,14 +208,14 @@
         e.target.disabled = true;
         try { must(await sb.auth.resetPasswordForEmail(forgotEmail, { redirectTo: BASE })); try { localStorage.setItem('jx_fg', String(Date.now())); } catch (x) {} }
         catch (x) { e.target.disabled = false; er.textContent = toErr(x).message || x.message; return; }
-        const em = forgotEmail; forgotEmail = '';
-        screen('login', '', 'Om det finns ett konto för ' + em + ' har vi skickat en länk för att välja nytt lösenord.');
+        sentEmail = forgotEmail; forgotEmail = '';
+        screen('sent');
       };
       return;
     }
     const reg = mode === 'register', forgot = mode === 'forgot', reset = mode === 'reset';
     const title = reg ? 'Skapa konto' : forgot ? 'Glömt lösenord' : reset ? 'Välj nytt lösenord' : 'Logga in';
-    const sub = reg ? 'Det tar en minut. Med samma konto kan du vara både kund och joxare.' : forgot ? 'Skriv din e-post två gånger så skickar vi en länk.' : reset ? 'Välj ett nytt lösenord för ditt konto.' : 'Studenter i Växjö som hjälper till med vardagsjobb.';
+    const sub = reg ? 'Det tar en minut. Med samma konto kan du vara både kund och joxare.' : forgot ? 'Ingen fara! Skriv din e-post två gånger, så mejlar vi en länk där du väljer ett nytt lösenord.' : reset ? 'Välj ett nytt lösenord för ditt konto.' : 'Studenter i Växjö som hjälper till med vardagsjobb.';
     r.innerHTML = `<div class="shell jxa"><main class="page jxa-main">
       ${reg || forgot ? `<button class="jxa-back" id="jx-back" type="button" aria-label="Tillbaka">${BACK}</button>` : `<span class="jxa-logo">${LOGO}</span>`}
       <div class="jxa-head"><h1>${title}</h1><p class="mute">${sub}</p></div>
@@ -210,13 +226,13 @@
         ${reg || reset ? '<label class="f">Bekräfta lösenord<input class="i" name="pw2" type="password" autocomplete="new-password" required></label><p class="mute small">Minst 8 tecken med både bokstav och siffra.</p>' : ''}
         <p class="err" role="alert" data-err>${esc(msg)}</p>
         ${info ? `<p class="note" role="status">${esc(info)}</p>` : ''}
-        <button class="btn pri big">${reg ? 'Skapa konto' : forgot ? 'Fortsätt' : reset ? 'Spara lösenord' : 'Logga in'}</button>
+        <button class="btn pri big">${reg ? 'Skapa konto' : forgot ? 'Skicka länk' : reset ? 'Spara lösenord' : 'Logga in'}</button>
         ${mode === 'login' ? '<button class="linkbtn jxa-forgot" id="jx-forgot" type="button">Glömt lösenord?</button>' : ''}
       </form>
       ${!forgot && !reset ? `<div class="or" role="separator"><span>Eller</span></div>
       <button class="jxa-row" id="jx-google" type="button" ${providers.google ? '' : 'disabled aria-describedby="jx-g-off"'}>${GOOGLE_G}<span>Fortsätt med Google</span></button>
       ${providers.google ? '' : '<p id="jx-g-off" class="mute small">Google-inloggning är inte aktiverad ännu.</p>'}` : ''}
-      ${reset ? '' : `<div class="newacc jxa-new"><span>${reg || forgot ? 'Har du redan ett konto?' : 'Ny på Joxat?'}</span><button class="linkbtn" id="jx-switch" type="button">${reg || forgot ? 'Logga in' : 'Skapa konto'}</button></div>`}
+      ${reset ? '' : `<div class="newacc jxa-new"><span>${reg ? 'Har du redan ett konto?' : forgot ? 'Kom du på det?' : 'Ny på Joxat?'}</span><button class="linkbtn" id="jx-switch" type="button">${reg || forgot ? 'Logga in' : 'Skapa konto'}</button></div>`}
     </main></div>`;
     const bk = document.getElementById('jx-back'); if (bk) bk.onclick = () => screen('login');
     const g = document.getElementById('jx-google');

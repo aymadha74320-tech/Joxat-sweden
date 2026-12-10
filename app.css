@@ -1506,3 +1506,15 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 @keyframes st2-popc{from{opacity:0;transform:translate(-50%,40px) scale(.85)}to{transform:translateX(-50%)}}
 @keyframes st2-bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(1.5deg)}}
 @keyframes st2-sheet{from{transform:translateY(100%)}}
+/* glömt lösenord */
+.jxa-mail{line-height:0;align-self:flex-start;margin-top:6px}
+.jxa-mail.sm svg{width:84px;height:84px}
+.jxa-tips{margin:0;padding:16px 18px 16px 34px;background:#fff;border-radius:16px;display:grid;gap:6px;color:var(--mute);font-size:15px}
+[data-mode=dark] .jxa-tips{background:var(--card)}
+@media (prefers-reduced-motion:no-preference){
+  .jxa-mail{animation:st2-up .5s cubic-bezier(.2,.8,.2,1) both}
+  .jxa-env{animation:jxa-env 2.8s ease-in-out .6s infinite;transform-origin:60px 63px}
+  .jxa-dot{animation:jxa-dot .5s cubic-bezier(.34,1.56,.64,1) .35s both;transform-origin:92px 36px}
+}
+@keyframes jxa-env{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-3deg)}}
+@keyframes jxa-dot{from{transform:scale(0)}}
