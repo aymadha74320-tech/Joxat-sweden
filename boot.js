@@ -179,7 +179,7 @@
   // Banner överst på en sida: pratbubbla till vänster, paret till höger
   function hero(key) {
     var p = pair(key, true);
-    var pill = key === 'kund' ? '<a class="jx-search" href="#kund-new"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Sök tjänst, t.ex. snöskottning</a>' : '';
+    var pill = key === 'kund' ? '<a class="jx-search" href="#kund-new"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Sök tjänst<span class="jx-ex">, t.ex. snöskottning</span></a>' : '';
     return '<section class="jx-hero' + (pill ? ' has-pill' : '') + '"><div class="jx-hero-t">' + p.t + '</div><div class="jx-hero-art" aria-hidden="true">' + p.svg + '</div>' + pill + '</section>';
   }
   // Inloggning: två figurer som hjälper varandra, tätt ihop
@@ -263,4 +263,19 @@
   document.addEventListener('DOMContentLoaded', scan); scan();
   try { if (localStorage.getItem('jx-bigtext') === '1') document.documentElement.classList.add('bigtext'); } catch (e) {}
   window.jxBigText = function (on) { document.documentElement.classList.toggle('bigtext', !!on); try { localStorage.setItem('jx-bigtext', on ? '1' : '0'); } catch (e) {} };
+})();
+
+/* Ingen internetanslutning: tydlig banner överst tills nätet är tillbaka */
+(function () {
+  function bar(on) {
+    var b = document.getElementById('jx-offline');
+    if (!on) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement('div'); b.id = 'jx-offline'; b.setAttribute('role', 'alert');
+    b.textContent = 'Ingen internetanslutning. Det du gör sparas inte förrän du är online igen.';
+    document.body.appendChild(b);
+  }
+  addEventListener('offline', function () { bar(true); });
+  addEventListener('online', function () { bar(false); });
+  addEventListener('DOMContentLoaded', function () { if (navigator.onLine === false) bar(true); });
 })();

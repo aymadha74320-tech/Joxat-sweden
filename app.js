@@ -33,6 +33,11 @@ const kr = n => Math.round(n).toLocaleString('sv-SE') + ' kr';
 const blob = id => id ? (window.JOXAT_BLOB ? window.JOXAT_BLOB(id) : '/_blob/' + encodeURIComponent(id)) : '';
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2800); t.onclick = () => t.classList.remove('show'); }
 document.addEventListener('toggle', e => { const d = e.target; if (!(d instanceof HTMLDetailsElement)) return; if (d.classList.contains('editbox')) S.ui.editOpen = d.open; if (d.classList.contains('idalt')) S.ui.idvOff = d.open; }, true);
+// Tangentbord: Tab stannar inne i en öppen ruta
+document.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const sh = document.querySelector('#overlay-root .sheet'); if (!sh) return;
+  const f = [...sh.querySelectorAll('button:not([disabled]),a[href],input:not([type=hidden]):not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null); if (!f.length) return;
+  const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); } });
 function toastHide() { const t = $('#toast'); if (t) { clearTimeout(toast.h); t.classList.remove('show'); } }
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const codeHash = (lid, code) => sha('joxat:' + lid + ':' + code);
@@ -314,8 +319,15 @@ function routeOfPath() {
 const route = () => (PATHS ? routeOfPath() : (location.hash || '').slice(1)).replace(/^ryckare(?=$|-)/, 'joxare');
 // gamla länkar som joxat.se/#kund-schema skickas till joxat.se/kund/schema
 if (PATHS && /^#[a-z]/.test(location.hash) && !/access_token|error=/.test(location.hash)) history.replaceState(null, '', pathOf(location.hash.slice(1)));
+/* Tillbaka-knappen (Android/webbläsare) stänger en öppen ruta i stället för att lämna sidan */
+let ovPushed = false, skipPop = false;
+addEventListener('popstate', e => {
+  if (skipPop) { skipPop = false; e.stopImmediatePropagation(); return; }
+  if (ovPushed && S.ov) { ovPushed = false; e.stopImmediatePropagation(); if (S.ov.type === 'gate' || S.ov.gate) { history.pushState({ jxov: 1 }, '', location.href); ovPushed = true; return; } openOv(null, true); }
+});
 function go(r, replace) {
   r = r || '';
+  if (ovPushed && history.state && history.state.jxov) { replace = true; ovPushed = false; }
   if (!PATHS) { if (replace) { history.replaceState(null, '', '#' + r); onNav(); } else if (location.hash.slice(1) === r) onNav(); else location.hash = '#' + r; return; }
   const u = pathOf(r); if (u !== location.pathname) history[replace ? 'replaceState' : 'pushState'](null, '', u); onNav();
 }
@@ -556,6 +568,7 @@ const HOW_STEPS = [['Lägg upp sysslan', 'Välj tjänst, tid och ungefär hur l�
 const TRUST = [['🪪', 'Granskade joxare', 'Joxat kontrollerar ID, skola och CV innan en joxare får synas.'], ['🔢', 'Koder vid ankomst', 'Jobbet startar först när joxaren har matat in din kod.'], ['🔒', 'Rättvist pris', 'Bokad tid betalas som bokat. Annars betalar du bara för tiden jobbet faktiskt tar, minst 1 timme.'], ['⭐', 'Betyg åt båda håll', 'Kund och joxare betygsätter varandra efter varje jobb.']];
 /* ---------- "Att göra": det viktiga överst, så att det fångar blicken ---------- */
 const ATTN_IC = {
+  wait: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   pay: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/></svg>',
   people: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.3.2 3.9 1.8 4.5 4.8"/></svg>',
   bolt: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13h6l-1 8 8-10h-6l1-8z"/></svg>',
@@ -573,6 +586,7 @@ function attnItems(app) {
       else if (x.status === 'arrived') out.push({ p: 0, ic: 'key', t: 'Joxaren är framme', s: `Visa din fyrsiffriga kod för ${jobName(x)}.`, b: 'Visa koden', a: open('job', x.id) });
       else if (x.status === 'done' && x.pay && !paidOf(x.id) && !(S.myReports || {})[x.id]) out.push({ p: 1, ic: 'pay', t: `Betala ${kr(x.pay.price)}`, s: `${jobName(x)} är klart. Swisha till Joxat.`, b: 'Betala', a: open('job', x.id) });
       else if (x.status === 'open' && activeInts(x).length) { const n = activeInts(x).length; out.push({ p: 2, ic: 'people', t: `${n} vill hjälpa dig`, s: `Välj vem som ska göra ${jobName(x)}.`, b: 'Välj joxare', a: open('job', x.id) }); }
+      else if (x.status === 'open' && !activeInts(x).length && ((x.when === 'now' && now() - (x.startAt || now()) > 2 * 3600e3) || (x.when === 'scheduled' && x.startAt < now()))) out.push({ p: 3, ic: 'wait', t: x.when === 'scheduled' ? 'Tiden har passerat' : 'Ingen har svarat än', s: x.when === 'scheduled' ? `Ingen tog ${jobName(x)} i tid. Ändra dag och tid eller ta bort annonsen.` : `${jobName(x)} har inte fått något intresse. Prova en annan tid eller ändra beskrivningen.`, b: 'Ändra', a: open('job', x.id) });
     }
     for (const x of S.treqs.filter(r => r.customerId === S.uid)) {
       const t = teamById(x.tid) || { name: 'Teamet' };
@@ -846,10 +860,12 @@ function planCard(x, rate) {
 }
 function earnFor(x) { const price = Math.round(workerRate(S.uid).rate * x.dur); return price - Math.round(price * COMMISSION); }
 const isFresh = x => x.createdAt && now() - x.createdAt < 30 * 60e3;
+// hur länge sedan ett direktjobb lades upp (visas efter 30 min så att gamla jobb syns som gamla)
+const agoTxt = t => { const m = Math.floor((now() - (t || now())) / 60000); if (m < 30) return ''; if (m < 60) return 'lagt för ' + m + ' min sedan'; const h = Math.floor(m / 60); if (h < 24) return 'lagt för ' + h + ' h sedan'; const dd = Math.floor(h / 24); return 'lagt för ' + dd + (dd === 1 ? ' dag' : ' dagar') + ' sedan'; };
 function jobRow(x) { const c = catOf(x.cat); const hot = x.when === 'now';
   return `<button class="jobad${hot ? ' hot' : ''}" data-act="ov" data-type="wjob" data-id="${x.id}">
    <span class="ja-em">${x.img ? `<img src="${blob(x.img)}" alt="">` : `<span aria-hidden="true">${c.em}</span>`}</span>
-   <span class="ja-main"><span class="ja-tags">${hot ? '<span class="ja-now">Nu</span>' : `<span class="ja-when">${fmtDT(x.startAt)}</span>`}${isFresh(x) ? '<span class="ja-new">Nytt</span>' : ''}</span>
+   <span class="ja-main"><span class="ja-tags">${hot ? `<span class="ja-now">Nu</span>${agoTxt(x.startAt) ? `<span class="ja-when">${agoTxt(x.startAt)}</span>` : ''}` : `<span class="ja-when">${fmtDT(x.startAt)}</span>`}${isFresh(x) ? '<span class="ja-new">Nytt</span>' : ''}</span>
     <strong class="ja-title">${esc(x.tpl || c.name)}</strong>
     <span class="ja-meta">ca ${fmtDur(x.dur)} · Växjö${x.customerId === S.uid ? ' · <strong>Din egen annons</strong>' : ''}</span></span>
    <span class="ja-pay"><small>Du får ca</small><b>${kr(earnFor(x))}</b></span></button>`; }
@@ -1519,8 +1535,10 @@ function bindSwipe() {
    ACTIONS
    ===================================================================== */
 let chatUnsub = null;
-function openOv(o) {
-  unsettle();
+function openOv(o, fromPop) {
+  unsettle(); const prevOv = S.ov;
+  if (o && !prevOv && o.type !== 'gate' && !o.gate && !ovPushed) { try { history.pushState({ jxov: 1 }, '', location.href); ovPushed = true; } catch (e) {} }
+  else if (!o && prevOv && ovPushed && !fromPop) { ovPushed = false; if (history.state && history.state.jxov) { skipPop = true; history.back(); } }
   if (chatUnsub && (!o || o.type !== 'job' || o.id !== S.ov?.id)) { chatUnsub(); chatUnsub = null; }
   if (S.ov?.type === 'gate' && (!o || o.key !== S.ov.key)) stopCam();
   S.ov = o;

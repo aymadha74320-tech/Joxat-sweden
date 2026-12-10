@@ -1,6 +1,22 @@
 -- Integritet: betalningar (paid) och utbetalningar (payouts) var läsbara för alla inloggade.
 -- Nu ser bara de inblandade (kund, joxare/teamledare) och admin dem.
--- Dessutom: utloggade får inte anropa två interna funktioner.
+-- Dessutom: notiser bara mellan personer som har något ihop, och utloggade får inte anropa två interna funktioner.
+-- Notiser: man får bara skicka till någon man har ett jobb, en intresseanmälan, en teamförfrågan eller ett team med.
+-- (Tidigare kunde vem som helst skicka valfri text till vem som helst, t.ex. falska betalningsuppmaningar.)
+create or replace function private.joxat_can_notify(sender text, rcpt text) returns boolean
+language sql stable security definer set search_path to 'public' as $n$
+  select sender = rcpt
+    or exists (select 1 from public.docs where parent = 'listings'
+               and ((data->>'customerId' = sender and data->>'workerId' = rcpt) or (data->>'workerId' = sender and data->>'customerId' = rcpt)))
+    or exists (select 1 from public.docs where parent = 'interests'
+               and ((data->>'workerId' = sender and data->>'customerId' = rcpt) or (data->>'customerId' = sender and data->>'workerId' = rcpt)))
+    or exists (select 1 from public.docs where parent = 'teamreq'
+               and ((data->>'customerId' = sender and data->>'leader' = rcpt) or (data->>'leader' = sender and data->>'customerId' = rcpt)))
+    or exists (select 1 from public.docs where parent = 'teams'
+               and ((data->>'leader' = sender and coalesce(data->'members', '[]'::jsonb) ? rcpt) or (data->>'leader' = rcpt and coalesce(data->'members', '[]'::jsonb) ? sender)));
+$n$;
+revoke all on function private.joxat_can_notify(text, text) from public, anon, authenticated;
+
 create or replace function private.joxat_can(p text, kind text, d jsonb)
 returns boolean language plpgsql stable security definer set search_path to 'public' as $$
 declare
@@ -123,7 +139,7 @@ begin
   end if;
   if s[1] = 'notifications' and n = 2 then
     if adm then return true; end if;
-    if kind = 'insert' then return d ? 'to'; end if;
+    if kind = 'insert' then return d ? 'to' and length(coalesce(d->>'text', '')) <= 400 and private.joxat_can_notify(uid, d->>'to'); end if;
     return d->>'to' = uid;
   end if;
   if s[1] = 'chats' and n = 4 and s[3] = 'msgs' then

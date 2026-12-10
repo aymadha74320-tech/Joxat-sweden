@@ -1862,7 +1862,6 @@ html body .bottomnav a[aria-current=page]{color:var(--jx-pri,#C94F0A)!important;
 html body .bottomnav a:active{transform:scale(.94)}
 html body .bottomnav .plus{box-shadow:0 10px 22px -8px rgb(201 79 10/.8),inset 0 1px 0 rgb(255 255 255/.45)!important}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html body .bottomnav{background:rgb(255 255 255/.96)!important}}
-[data-mode=dark] body .bottomnav{background:linear-gradient(180deg,rgb(60 48 42/.6),rgb(30 24 20/.45))!important;border-color:rgb(255 255 255/.14)!important}
 /* mer luft längst ner så att inget hamnar under menyn */
 .shell .page{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}
 /* notiser ovanför menyn */
@@ -1925,3 +1924,22 @@ html.bigtext .bottomnav a{font-size:13px!important}
 label.f .hint,div.f .hint{font-size:13.5px!important;color:#6B5E55}
 .pill{font-size:13px}
 .safe-ic{flex:none;width:18px;height:18px;margin-top:1px}.safe-ic svg{width:18px;height:18px}
+/* Mörkt läge: toppraden och glasmenyn får mörk bakgrund och ljus text */
+#app[data-mode=dark] .topbar{background:var(--bg,#16110E)!important}
+#app[data-mode=dark] .topbar .brand,#app[data-mode=dark] .topbar .brand small{color:#F4ECE4!important}
+#app[data-mode=dark] .bottomnav{background:linear-gradient(180deg,rgb(70 56 48/.72),rgb(34 27 23/.62))!important;border-color:rgb(255 255 255/.16)!important;box-shadow:inset 0 1px 0 rgb(255 255 255/.18),0 14px 34px -14px rgb(0 0 0/.7)!important}
+#app[data-mode=dark] .bottomnav::before{background:linear-gradient(180deg,rgb(255 255 255/.12),rgb(255 255 255/0))!important}
+#app[data-mode=dark] .bottomnav a{color:#E6DCD3!important}
+#app[data-mode=dark] .bottomnav a[aria-current=page]{color:#FFB070!important;background:rgb(255 255 255/.12)!important;box-shadow:inset 0 1px 0 rgb(255 255 255/.2)!important}
+:is(#app,#overlay-root)[data-mode=dark] :is(label.f .hint,div.f .hint){color:#B9ACA2!important}
+/* Kontrast och storlekar från granskningen */
+:is(#app,#overlay-root)[data-mode=light] .seg button:not([aria-pressed=true]){color:var(--ink,#2B211B)!important}
+.badge{font-size:12px!important;min-width:20px;min-height:20px}
+.newbadge{font-size:12.5px}
+:is(#app,#overlay-root)[data-mode=light] .stars{color:#9A5B0B}
+.topbar .brand{min-height:44px;display:inline-flex;align-items:center}
+.admmini{min-width:40px;min-height:40px}
+/* Tydlig fokusmarkering för tangentbord */
+:is(#app,#overlay-root) :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #C94F0A!important;outline-offset:2px!important}
+#jx-offline{position:fixed;top:0;left:0;right:0;z-index:200;background:#B3261E;color:#fff;font:700 14.5px/1.35 "DM Sans",sans-serif;text-align:center;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;box-shadow:0 6px 18px rgb(0 0 0/.25)}
+@media (max-width:370px){.jx-search .jx-ex{display:none}}
