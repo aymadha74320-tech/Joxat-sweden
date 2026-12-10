@@ -348,15 +348,16 @@ function shell(app, body, active, key) {
 
 /* ---------- startsida: minimalistisk, två val ---------- */
 function startPage() {
-  return `<main class="start"><div class="start-in">${window.jxHero ? jxHero('start') : ''}
+  return `<main class="start"><div class="start-top">${window.jxHero ? jxHero('start') : ''}</div>
+  <div class="start-sheet"><div class="start-in">
    <div class="start-brand">${logo('lg')}<span>Joxat</span></div>
-   <h1>Vad vill du göra?</h1>
+   <h1>Vad för dig till Joxat?</h1>
    <div class="start-choices">
-    <a class="start-choice k" href="#kund"><span class="em fig-em" aria-hidden="true">${fig('kund', 64)}</span><span class="t"><strong>Få hjälp</strong><span>Jag är kund</span></span><span class="go" aria-hidden="true">›</span></a>
-    <a class="start-choice j" href="#joxare"><span class="em fig-em" aria-hidden="true">${fig('joxare', 64)}</span><span class="t"><strong>Jobba extra</strong><span>Jag är joxare</span></span><span class="go" aria-hidden="true">›</span></a>
+    <a class="start-choice j" href="#joxare"><span class="em fig-em" aria-hidden="true">${fig('joxare', 64)}</span><span class="t"><strong>Jag söker jobb</strong><span>Tjäna pengar på jobb nära dig, vid sidan av plugget.</span></span></a>
+    <a class="start-choice k" href="#kund"><span class="em fig-em" aria-hidden="true">${fig('kund', 64)}</span><span class="t"><strong>Jag söker hjälp</strong><span>Få hjälp med vardagen av unga i Växjö.</span></span></a>
    </div>
    <p class="start-foot">Du kan byta när du vill. <a href="#faq">Vanliga frågor</a></p>
-  </div></main>`;
+  </div></div></main>`;
 }
 /* ---------- portal & info ---------- */
 function portal() {

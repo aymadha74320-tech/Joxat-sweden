@@ -95,7 +95,7 @@
 
   // ---- Roller: vilken figur, vilken sak och en hälsning för varje del av appen ----
   var ROLES = {
-    start: { m: { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'wave' }, t: 'Hej! Vad vill du göra?' },
+    start: { m: { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'wave' }, t: 'Hej och välkommen!' },
     kund: { m: { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'wave' }, t: 'Hej! Vad behöver du hjälp med?' },
     joxare: { m: { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'wave', prop: 'pack' }, t: 'Redo att hjälpa till?' },
     'kund-workers': { m: { who: 'old', outfit: '#8E6CE0', pants: '#4A4F5C', pose: 'side', prop: 'lens' }, t: 'Vem passar dig bäst?' },
