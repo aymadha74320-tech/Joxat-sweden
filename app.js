@@ -1107,7 +1107,8 @@ const OV = {
     const me = S.d.workers[S.uid]; const school = x.when === 'scheduled' && inSchool(me, x.startAt);
     return sheet(x.tpl || c.name, `<div class="stack">${x.img ? `<img class="jobimg" src="${blob(x.img)}" alt="Bild på jobbet">` : `<div style="font-size:44px" aria-hidden="true">${c.em}</div>`}
      <p>${esc(x.desc)}</p>
-     <dl class="kv"><dt>Datum/tid</dt><dd>${x.when === 'now' ? 'Så snart som möjligt' : fmtDT(x.startAt)}</dd><dt>Uppskattad tid</dt><dd>${fmtDur(x.dur)}</dd><dt>Plats</dt><dd>Växjö <span class="mute small">(exakt adress visas när kunden valt dig)</span></dd><dt>Krav</dt><dd>${esc(photoLabel(x.photoMode))}</dd><dt>Ditt pris</dt><dd>${workerRate(S.uid).rate} kr/h · ≈ ${kr(workerRate(S.uid).rate * x.dur * (1 - COMMISSION))} till dig efter ${Math.round(COMMISSION * 100)} % avgift</dd></dl>
+     <div class="jfacts"><div class="jprice"><small>Du får ca</small><strong>${kr(workerRate(S.uid).rate * x.dur * (1 - COMMISSION))}</strong></div>
+      <div class="jchips"><span>${x.when === 'now' ? '⚡ Nu' : '📅 ' + fmtDT(x.startAt)}</span><span>⏱ ${fmtDur(x.dur)}</span><span>📍 Växjö</span><span>📷 Före & efter</span></div></div>
      <button class="card tap" data-act="ov" data-type="customer" data-id="${esc(x.customerId)}"><div class="row">${avatar(cu)}<div class="grow"><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' · ' + r.n + (r.n === 1 ? ' omdöme' : ' omdömen') : 'på Joxat'}</p></div><span class="mute small">Visa profil</span></div></button>
      ${x.status === 'open' && x.customerId !== S.uid ? '<p class="tline">📍 Adressen visas när du valts · 🔢 Du startar med kundens kod</p>' : ''}
      ${x.customerId === S.uid ? '<div class="note">Det här är din egen annons från kundappen.</div>' : ''}

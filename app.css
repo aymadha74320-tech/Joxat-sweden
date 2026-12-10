@@ -2037,3 +2037,10 @@ button.howlink{width:100%;background:none;border:0;font:inherit;font-weight:650;
 /* Trygghet, minimalt: en tagg och en rad */
 .vtag{display:inline-block;margin-top:6px;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgb(255 255 255/.92);color:#14653F}
 .tline{margin:10px 0 0;text-align:center;font-size:13.5px;font-weight:600;color:var(--mute)}
+/* Joxarens jobbvy: pris stort, resten som korta taggar */
+.jfacts{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.jprice{display:flex;flex-direction:column;line-height:1.1}
+.jprice small{font-size:13px;color:var(--mute);font-weight:600}
+.jprice strong{font-family:var(--dfont);font-size:30px;color:var(--jx-pri,#C94F0A)}
+.jchips{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:200px}
+.jchips span{font-size:14px;font-weight:650;padding:7px 12px;border-radius:99px;background:var(--card,#fff);border:1px solid var(--line)}
