@@ -1512,6 +1512,7 @@ function bindSwipe() {
    ===================================================================== */
 let chatUnsub = null;
 function openOv(o) {
+  unsettle();
   if (chatUnsub && (!o || o.type !== 'job' || o.id !== S.ov?.id)) { chatUnsub(); chatUnsub = null; }
   if (S.ov?.type === 'gate' && (!o || o.key !== S.ov.key)) stopCam();
   S.ov = o;
@@ -1989,7 +1990,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.ov) act.
   document.addEventListener('pointermove', e => { if (!mq.matches || e.pointerType !== 'mouse') return; ev = e; if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
   document.addEventListener('pointerleave', () => { if (lastCard) { lastCard.classList.remove('tracking'); lastCard.style.setProperty('--rx', '0deg'); lastCard.style.setProperty('--ry', '0deg'); lastCard = null; } });
 })();
-function onNav() { const nx = S.nextOv; S.nextOv = null; if (nx) openOv(nx); else if (S.ov) openOv(null); else render(true); scrollTo(0, 0); }
+/* Intoningar spelas bara direkt efter ett sidbyte eller när en ruta öppnas – inte när sidan ritas om av en uppdatering. */
+let settleT = 0;
+function unsettle() { const h = document.documentElement; h.classList.remove('settled'); clearTimeout(settleT); settleT = setTimeout(() => h.classList.add('settled'), 650); }
+function onNav() { unsettle(); const nx = S.nextOv; S.nextOv = null; if (nx) openOv(nx); else if (S.ov) openOv(null); else render(true); scrollTo(0, 0); }
 addEventListener(PATHS ? 'popstate' : 'hashchange', onNav);
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => render(true));
 new MutationObserver(() => render(true)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -2315,7 +2319,7 @@ async function init() {
   if (S.user) { S.uid = await S.user.id(); S.admin = !!(await S.user.canEdit()); }
   if (!S.db || !S.uid) { S.noDb = true; clearTimeout(slow); return render(true); }
   let pending = 0; const got = new Set();
-  const done = (k) => { if (!got.has(k)) { got.add(k); if (got.size >= pending) { S.ready = true; clearTimeout(slow); } } render(); };
+  const done = (k) => { if (!got.has(k)) { got.add(k); if (got.size >= pending) { S.ready = true; clearTimeout(slow); unsettle(); } } render(); };
   const onErr = k => e => { console.warn(k, e); done(k); };
   const mapSub = (name) => { pending++; S.db.collection(name).onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.d[name] = m; done(name); }, onErr(name)); };
   const listSub = (name, key, q) => { pending++; (q || S.db.collection(name)).onSnapshot(s => { S[key] = s.docs.map(d => ({ id: d.id, ...d.data() })); done(key); }, onErr(key)); };
