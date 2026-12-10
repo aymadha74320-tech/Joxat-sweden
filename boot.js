@@ -219,23 +219,14 @@
   // ---- Laddningsskärm: kugghjul, rullband med jobb och en figur som tar emot ----
   function ldChar() { var k = kit(), o = { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'wave' }, c = char(k, o); return '<svg class="ld-fig" x="228" y="6" width="84" height="160" viewBox="0 0 120 230">' + k.defs() + c + '</svg>'; }
   function loading(msg) {
-    var items =
-      '<g class="ld-item" style="animation-delay:0s"><rect x="0" y="-14" width="18" height="14" rx="2" fill="#d9a96c"/><rect x="7" y="-14" width="4" height="14" fill="#e9c08a"/></g>' +
-      '<g class="ld-item" style="animation-delay:-1.1s"><path d="M1 -15h16l-2 15h-12z" fill="#3b82c4"/><path d="M3 -15q6 -8 12 0" fill="none" stroke="#3b4252" stroke-width="1.6"/></g>' +
-      '<g class="ld-item" style="animation-delay:-2.2s"><path d="M3 -8h12l-2 8h-8z" fill="#c2703a"/><path d="M9 -8q-7-4-6-12 6 1 6 8 0-8 7-10 1 9-7 14z" fill="#3aa86b"/></g>';
-    var svg =
-      '<svg class="ld-art" viewBox="0 0 320 210" role="img" aria-label="Joxat laddar">' +
-        '<g class="ld-g1"><path fill-rule="evenodd" d="' + gear(72, 74, 42, 33, 10, 11) + '" fill="#e8630a" stroke="#e8630a" stroke-width="3" stroke-linejoin="round"/></g>' +
-        '<g class="ld-g2"><path fill-rule="evenodd" d="' + gear(140, 104, 29, 22, 7, 8) + '" fill="#243b6b" stroke="#243b6b" stroke-width="3" stroke-linejoin="round"/></g>' +
-        '<rect x="12" y="168" width="214" height="14" rx="7" fill="#3b4252"/>' +
-        '<line class="ld-belt" x1="22" y1="175" x2="216" y2="175" stroke="#8b94a8" stroke-width="3" stroke-dasharray="8 10" stroke-linecap="round"/>' +
-        '<circle class="ld-w" cx="19" cy="175" r="5" fill="none" stroke="#c4cada" stroke-width="2" stroke-dasharray="4 4"/><circle class="ld-w" cx="219" cy="175" r="5" fill="none" stroke="#c4cada" stroke-width="2" stroke-dasharray="4 4"/>' +
-        '<g transform="translate(22 168)">' + items + '</g>' +
-        ldChar() +
-      '</svg>';
-    var words = msg ? '<p class="ld-msg">' + msg + '</p>' :
-      '<div class="ld-msgs" aria-live="polite"><span>Ställer i ordning Joxat…</span><span>Hämtar jobb i Växjö…</span><span>Nästan klart…</span></div>';
-    return '<div class="ld" role="status">' + svg + '<div class="ld-bar" aria-hidden="true"><i></i></div>' + words + '</div>';
+    var logo = '<svg viewBox="0 0 120 120" width="76" height="76" aria-hidden="true"><defs><radialGradient id="ldlg" cx="30%" cy="18%" r="95%"><stop offset="0" stop-color="#FFC27A"/><stop offset=".45" stop-color="#F5821F"/><stop offset="1" stop-color="#B9460C"/></radialGradient></defs><rect width="120" height="120" rx="28" fill="url(#ldlg)"/><g transform="translate(6 0) skewX(-8)"><path d="M26 56 H40 M20 68 H35" stroke="#fff" stroke-opacity=".75" stroke-width="6" stroke-linecap="round"/><circle cx="68" cy="30" r="9.5" fill="#fff"/><path d="M66 48 V78 Q66 94 50 94 Q42 94 37 89" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/></g></svg>';
+    var words = msg ? '<p class="ld2-msg">' + msg + '</p>' :
+      '<div class="ld2-msgs" aria-live="polite"><span>Ställer i ordning Joxat…</span><span>Hämtar jobb i Växjö…</span><span>Nästan klart…</span></div>';
+    return '<div class="ld2" role="status" aria-label="Joxat laddar">' +
+      '<div class="ld2-mark"><i class="ld2-w"></i><i class="ld2-w"></i><i class="ld2-w"></i><span class="ld2-logo">' + logo + '</span></div>' +
+      '<div class="ld2-name">joxat</div>' +
+      '<div class="ld2-figs" aria-hidden="true"><span class="ld2-f a">' + person('kund') + '</span><span class="ld2-f b">' + person('joxare') + '</span></div>' +
+      '<div class="ld2-bar" aria-hidden="true"><i></i></div>' + words + '</div>';
   }
 
   window.jxFigure = figure;

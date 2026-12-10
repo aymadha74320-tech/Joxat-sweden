@@ -1796,3 +1796,37 @@ body,.shell,[data-app=kund] .shell,[data-app=joxare] .shell,.shell.jxa{backgroun
 .tm-dec,.tm-wait{border-radius:18px}
 .tm-wait{border:1.5px solid rgb(201 79 10/.3);background:#FFF1E6}
 .attn{margin-bottom:14px}
+
+/* ================= Laddningssida v2 ================= */
+.shell:has(.ld2){background:var(--jx-bg,#FAF6F1)!important}
+.ld2{min-height:78dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 16px;text-align:center}
+.ld2-mark{position:relative;width:150px;height:150px;display:grid;place-items:center}
+.ld2-logo{position:relative;z-index:2;line-height:0;filter:drop-shadow(0 14px 22px rgb(185 70 12/.35))}
+.ld2-w{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:26px;border:2px solid rgb(201 79 10/.35);opacity:0}
+.ld2-name{font-family:var(--dfont,Poppins,sans-serif);font-weight:800;font-size:30px;letter-spacing:-.04em;color:#2B1A10;margin-top:-4px}
+.ld2-figs{display:flex;align-items:flex-end;justify-content:center;gap:0;height:130px;margin-top:2px}
+.ld2-f{display:block;height:130px}
+.ld2-f svg{height:100%;width:auto;display:block;filter:drop-shadow(0 6px 8px rgb(110 40 0/.18))}
+.ld2-bar{width:min(220px,62vw);height:6px;border-radius:99px;background:rgb(201 79 10/.12);overflow:hidden;margin-top:6px}
+.ld2-bar i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,#F5821F,#C94F0A)}
+.ld2-msgs{position:relative;height:1.5em;width:100%;font-weight:600;color:#5A4636;font-size:15px}
+.ld2-msgs span{position:absolute;left:0;right:0;opacity:0}
+.ld2-msg{margin:0;color:#5A4636;font-weight:600;max-width:32ch}
+@media (prefers-reduced-motion:no-preference){
+  .ld2-w{animation:ld2-wave 2.4s cubic-bezier(.2,.6,.3,1) infinite}.ld2-w:nth-child(2){animation-delay:.8s}.ld2-w:nth-child(3){animation-delay:1.6s}
+  .ld2-logo{animation:ld2-pop .7s cubic-bezier(.34,1.56,.64,1) both,ld2-float 3s ease-in-out .7s infinite}
+  .ld2-name{animation:st2-up .5s ease .15s both}
+  .ld2-f{animation:st2-up .6s cubic-bezier(.34,1.56,.64,1) both}.ld2-f.a{animation-delay:.25s}.ld2-f.b{animation-delay:.35s}
+  .ld2-f svg{animation:jx-bob 2.6s ease-in-out infinite;transform-origin:50% 100%}.ld2-f.b svg{animation-delay:.4s}
+  .ld2-bar i{animation:ld2-bar 1.3s ease-in-out infinite}
+  .ld2-msgs span{animation:ld-msg 6s infinite}.ld2-msgs span:nth-child(2){animation-delay:2s}.ld2-msgs span:nth-child(3){animation-delay:4s}
+}
+@media (prefers-reduced-motion:reduce){.ld2-msgs span:first-child{opacity:1}}
+@keyframes ld2-wave{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.95)}}
+@keyframes ld2-pop{from{opacity:0;transform:scale(.6)}}
+@keyframes ld2-float{50%{transform:translateY(-5px)}}
+@keyframes ld2-bar{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+/* första laddningen innan appen startat */
+.boot{min-height:90dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;color:#5A4636!important;font:600 15px/1.4 "DM Sans",system-ui,sans-serif;background:#FAF6F1}
+.boot img{width:76px;height:76px;border-radius:20px;box-shadow:0 14px 22px -8px rgb(185 70 12/.45)}
+@media (prefers-reduced-motion:no-preference){.boot img{animation:ld2-float 3s ease-in-out infinite}}
