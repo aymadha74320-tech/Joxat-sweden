@@ -1757,3 +1757,10 @@ body,.shell,[data-app=kund] .shell,[data-app=joxare] .shell,.shell.jxa{backgroun
 .wallet .amt{color:var(--jx-pri,#C94F0A)!important}
 .wallet *{color:inherit}
 .tm-chips button[aria-pressed=true]{background:var(--jx-pri,#C94F0A)!important;border-color:var(--jx-pri,#C94F0A)!important;color:#fff!important}
+/* ID-kort: ren kortstil med ikon i stället för emoji */
+:is(#app,#overlay-root)[data-app] .idcard{align-items:center!important;gap:14px!important;padding:14px 16px!important;border-radius:18px!important;background:var(--card)!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px rgb(0 0 0/.04)!important}
+.idcard .ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--pri-soft);color:var(--jx-pri,#C94F0A)}
+.idcard.ok .ic{background:#E3F4EA;color:#127A47}
+.idcard.wait .ic{background:#FFF2D9;color:#9A6200}
+.idcard strong{font-size:15.5px}
+.idcard .pill{flex:none}

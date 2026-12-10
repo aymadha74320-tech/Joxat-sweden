@@ -152,7 +152,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
   });
   await step('admin godkänner joxarens ID', async () => {
-    await B.goto(BASE + 'joxare/profile'); await B.waitForSelector('text=Din identitet är verifierad', { timeout: 30000 });
+    await B.goto(BASE + 'joxare/profile'); await B.waitForSelector('text=Identitet verifierad', { timeout: 30000 });
   });
   await step('admin lägger till och tar bort testkonton', async () => {
     await C.click('[data-act=atab][data-v=cfg]'); await C.waitForSelector('#tst-h');
