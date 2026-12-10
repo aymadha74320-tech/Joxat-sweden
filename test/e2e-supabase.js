@@ -140,11 +140,11 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await B.goto(BASE + 'joxare'); await B.waitForSelector('.radar'); await B.screenshot({ path: '/tmp/s-radar-off.png' }); await B.click('.radar'); await B.waitForSelector('.radarbox.on');
     await B.click('[data-act=rmode][data-v=list]').catch(() => {});
     await B.waitForSelector('.jobad >> text=Klippa gräs', { timeout: 15000 }); await B.waitForTimeout(700); await B.screenshot({ path: '/tmp/s-radar-on.png' });
-    await B.click('.jobad >> text=Klippa gräs'); if (await B.isVisible('text=Storgatan')) throw new Error('adressen läckte'); await B.waitForSelector('.sheet .tstrip'); await B.waitForTimeout(400); await B.screenshot({ path: '/tmp/s-wjob.png', fullPage: true });
+    await B.click('.jobad >> text=Klippa gräs'); if (await B.isVisible('text=Storgatan')) throw new Error('adressen läckte');
     await B.click('[data-act=interest]'); await B.waitForSelector('text=Du har visat intresse');
   });
   await step('kunden väljer joxaren', async () => {
-    await A.goto(BASE + 'kund'); await A.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await A.waitForSelector('.waitcard'); await A.waitForTimeout(400); await A.screenshot({ path: '/tmp/s-jobsheet.png' }); await A.click('.sheet >> text=Välj joxare'); await A.waitForSelector('.swcard[data-swipe=pick]', { timeout: 15000 }); await A.waitForSelector('.sheet .tstrip'); await A.waitForTimeout(400); await A.screenshot({ path: '/tmp/s-choose.png', fullPage: true }); await A.click('.round.yes'); await A.waitForSelector('.sheet >> text=Din bokning');
+    await A.goto(BASE + 'kund'); await A.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await A.waitForSelector('.waitcard'); await A.waitForTimeout(400); await A.screenshot({ path: '/tmp/s-jobsheet.png' }); await A.click('.sheet >> text=Välj joxare'); await A.waitForSelector('.swcard[data-swipe=pick]', { timeout: 15000 }); await A.click('.round.yes'); await A.waitForSelector('.sheet >> text=Din bokning');
   });
   await step('bokad joxare ser adressen, på väg och framme', async () => {
     await B.goto(BASE + 'joxare/schema'); await B.reload(); await B.click('.card.tap >> text=Klippa gräs', { timeout: 15000 }); await B.waitForSelector('text=Storgatan', { timeout: 10000 }); await B.waitForSelector('.bookcard'); await (await B.$('.bookcard')).scrollIntoViewIfNeeded(); await B.screenshot({ path: '/tmp/s-bookcard.png' });

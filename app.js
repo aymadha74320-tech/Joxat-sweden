@@ -898,20 +898,6 @@ function earnFor(x) { const price = Math.round(workerRate(S.uid).rate * x.dur); 
 const isFresh = x => x.createdAt && now() - x.createdAt < 30 * 60e3;
 // hur länge sedan ett direktjobb lades upp (visas efter 30 min så att gamla jobb syns som gamla)
 const agoTxt = t => { const m = Math.floor((now() - (t || now())) / 60000); if (m < 30) return ''; if (m < 60) return 'lagt för ' + m + ' min sedan'; const h = Math.floor(m / 60); if (h < 24) return 'lagt för ' + h + ' h sedan'; const dd = Math.floor(h / 24); return 'lagt för ' + dd + (dd === 1 ? ' dag' : ' dagar') + ' sedan'; };
-// Trygghet vid förfrågan: båda ser vem den andra är och vad som skyddar dem
-const sinceTxt = t => t ? new Date(t).toLocaleDateString('sv-SE', { month: 'short', year: 'numeric' }) : '';
-function trustFacts(role, id) {
-  const f = [];
-  if (role === 'joxare') { const v = S.d.verifications[id] || {}; const r = workerRate(id); if (v.idVerified) f.push('✓ ID kontrollerat'); if (v.schoolVerified) f.push('✓ Skola kontrollerad'); if (r.done) f.push(`${r.done} ${r.done === 1 ? 'jobb klart' : 'jobb klara'}`); }
-  else { const c = S.d.customers[id] || {}; const n = S.listings.filter(l => l.customerId === id && l.status === 'done').length; if (c.photo) f.push('✓ Profilbild'); if (n) f.push(`${n} ${n === 1 ? 'bokning klar' : 'bokningar klara'}`); if (c.createdAt) f.push('Kund sedan ' + sinceTxt(c.createdAt)); }
-  return `<div class="tfacts">${f.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
-}
-function trustStrip(forRole) {
-  const L = forRole === 'kund'
-    ? [['🔒', 'Du betalar först när jobbet är klart, via Joxat'], ['🔢', 'Jobbet startar först med din kod'], ['💬', 'Du kan chatta innan och avboka om något känns fel']]
-    : [['📍', 'Adressen visas först när kunden valt dig'], ['🔢', 'Du startar jobbet med kundens kod på plats'], ['💬', 'Avbryt och kontakta Joxat om något känns fel']];
-  return `<ul class="tstrip">${L.map(([e, t]) => `<li><span aria-hidden="true">${e}</span>${t}</li>`).join('')}</ul>`;
-}
 function jobRow(x) { const c = catOf(x.cat); const hot = x.when === 'now';
   return `<button class="jobad${hot ? ' hot' : ''}" data-act="ov" data-type="wjob" data-id="${x.id}">
    <span class="ja-em">${x.img ? `<img src="${blob(x.img)}" alt="">` : `<span aria-hidden="true">${c.em}</span>`}</span>
@@ -1112,7 +1098,7 @@ const OV = {
   },
   customer(o) {
     const c = S.d.customers[o.id]; const r = rating(o.id, 'joxare');
-    return sheet('Kundprofil', `<div class="stack"><div class="row">${avatar(c, 1, 'lg')}<div><h2>${esc(pubName(c))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'på Joxat'}</p>${trustFacts('kund', o.id)}</div></div><h3>Omdömen från joxare</h3>${reviewList(r.list)}</div>`);
+    return sheet('Kundprofil', `<div class="stack"><div class="row">${avatar(c, 1, 'lg')}<div><h2>${esc(pubName(c))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'på Joxat'}</p><p class="mute small">Medlem sedan ${fmtD(c?.createdAt)}</p></div></div><h3>Omdömen från joxare</h3>${reviewList(r.list)}</div>`);
   },
   wjob(o) {
     const x = L(o.id); if (!x) return sheet('Jobb', '<div class="empty">Jobbet finns inte längre.</div>');
@@ -1122,8 +1108,7 @@ const OV = {
     return sheet(x.tpl || c.name, `<div class="stack">${x.img ? `<img class="jobimg" src="${blob(x.img)}" alt="Bild på jobbet">` : `<div style="font-size:44px" aria-hidden="true">${c.em}</div>`}
      <p>${esc(x.desc)}</p>
      <dl class="kv"><dt>Datum/tid</dt><dd>${x.when === 'now' ? 'Så snart som möjligt' : fmtDT(x.startAt)}</dd><dt>Uppskattad tid</dt><dd>${fmtDur(x.dur)}</dd><dt>Plats</dt><dd>Växjö <span class="mute small">(exakt adress visas när kunden valt dig)</span></dd><dt>Krav</dt><dd>${esc(photoLabel(x.photoMode))}</dd><dt>Ditt pris</dt><dd>${workerRate(S.uid).rate} kr/h · ≈ ${kr(workerRate(S.uid).rate * x.dur * (1 - COMMISSION))} till dig efter ${Math.round(COMMISSION * 100)} % avgift</dd></dl>
-     <button class="card tap" data-act="ov" data-type="customer" data-id="${esc(x.customerId)}"><div class="row">${avatar(cu)}<div class="grow"><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' · ' + r.n + (r.n === 1 ? ' omdöme' : ' omdömen') : 'på Joxat'}</p>${trustFacts('kund', x.customerId)}</div><span class="mute small">Visa profil</span></div></button>
-     ${x.status === 'open' && x.customerId !== S.uid ? trustStrip('joxare') : ''}
+     <button class="card tap" data-act="ov" data-type="customer" data-id="${esc(x.customerId)}"><div class="row">${avatar(cu)}<div class="grow"><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' · ' + r.n + (r.n === 1 ? ' omdöme' : ' omdömen') : 'på Joxat'}</p></div><span class="mute small">Visa profil</span></div></button>
      ${x.customerId === S.uid ? '<div class="note">Det här är din egen annons från kundappen.</div>' : ''}
      ${school ? '<div class="note warn">Tiden krockar med ditt skolschema.</div>' : ''}
      ${x.status !== 'open' ? '<div class="note">Jobbet är inte längre öppet.</div>'
@@ -1138,10 +1123,9 @@ const OV = {
     if (!pool.length) return sheet('Välj joxare', `<div class="empty">Ingen har visat intresse än. Den här vyn uppdateras direkt när någon gör det – du kan också stänga och välja senare via notisen.</div>${x.customerId === S.uid && x.status === 'open' ? `<button class="btn big" data-act="ledit" data-id="${x.id}">Redigera annonsen</button>` : ''}`);
     const [a, b] = pool; const card = (i, back) => { const w = S.d.workers[i.workerId]; const r = workerRate(i.workerId); return `<div class="swcard ${back ? 'back' : ''}" ${back ? '' : `data-swipe="pick" data-id="${esc(i.workerId)}" data-lid="${x.id}"`}><div class="ph">${w?.photo ? `<img src="${blob(w.photo)}" alt="">` : ''}</div>
       <span class="stamp yes">VÄLJ</span><span class="stamp no">NEJ</span><span class="stamp up">VÄNTELISTA</span>
-      <div class="info"><h2>${esc(pubName(w))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''} · <strong>${r.rate} kr/h</strong></p><p class="small" style="opacity:.85">${esc(w?.school || '')}${i.state === 'waitlist' ? ' · på väntelistan' : ''}</p>${trustFacts('joxare', i.workerId)}</div></div>`; };
+      <div class="info"><h2>${esc(pubName(w))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''} · <strong>${r.rate} kr/h</strong></p><p class="small" style="opacity:.85">${esc(w?.school || '')}${i.state === 'waitlist' ? ' · på väntelistan' : ''}</p></div></div>`; };
     return sheet('Välj joxare', `${needsInline('väljer joxare')}<p class="mute small">${pool.length} ${pool.length === 1 ? 'intresserad' : 'intresserade'} för ${esc(x.tpl || catOf(x.cat).name)}</p><div class="deck" id="deck">${b ? card(b, 1) : ''}${card(a)}</div>
      <div class="actions">${actBtn('no', 'pick', 'left', a.workerId, x.id, I.x, '← Svep vänster', 'Nej tack')}${actBtn('up', 'pick', 'up', a.workerId, x.id, I.up, '↑ Svep upp', 'Väntelista')}${actBtn('down', 'pick', 'down', a.workerId, x.id, I.down, '↓ Svep ner', 'Hela profilen')}${actBtn('yes', 'pick', 'right', a.workerId, x.id, I.check, '→ Svep höger', 'Välj')}</div>
-     ${trustStrip('kund')}
      <button class="btn big" data-act="close" style="margin-top:12px">Välj senare</button>`);
   },
   svc(o) {
