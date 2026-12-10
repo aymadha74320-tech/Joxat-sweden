@@ -126,7 +126,6 @@
     var r = ROLES[key] || ROLES.kund, k = kit();
     var m = r.m, h = HELP[m.who === 'old' ? 'girl' : 'old'];
     var svg = '<svg class="jx-pair" viewBox="0 0 250 ' + (half ? 148 : 232) + '" aria-hidden="true" focusable="false">DEFS' +
-      '<ellipse class="jx-gs" cx="64" cy="' + (half ? 144 : 228) + '" rx="46" ry="6"/><ellipse class="jx-gs" cx="184" cy="' + (half ? 144 : 228) + '" rx="46" ry="6"/>' +
       '<g transform="translate(118 8) scale(.96)"><g class="jx-lean jx-lean-r">' + char(k, h) + '</g></g>' +
       '<g transform="translate(6 0)"><g class="jx-lean jx-lean-l">' + char(k, m) + '</g></g></svg>';
     return { svg: svg.replace('DEFS', k.defs()), t: r.t };

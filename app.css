@@ -1413,14 +1413,9 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 .start-foot{text-align:center}
 
 /* ---------- startsidan: figurerna utan ruta, lite 3D och vända mot varandra ---------- */
-.jx-gs{display:none}
 .start .jx-hero{background:none!important;box-shadow:none!important;min-height:0;overflow:visible;padding:0}
 .start .jx-hero-t{font-size:22px}
 .start .jx-hero .jx-pair{height:min(27vh,240px);width:auto;overflow:visible;filter:none;animation:none}
-.start .jx-gs{display:block;fill:rgb(60 25 10/.2);filter:blur(4px)}
-.start .jx-lean{transform-box:fill-box;transform-origin:50% 100%;filter:drop-shadow(0 4px 3px rgb(60 25 10/.22))}
-.start .jx-lean-l{transform:rotate(5deg) skewY(-4deg) scaleX(.94)}
-.start .jx-lean-r{transform:rotate(-5deg) skewY(4deg) scaleX(.94)}
-@media(prefers-reduced-motion:no-preference){.start .jx-lean-l{animation:jx-turn-l 4s ease-in-out infinite}.start .jx-lean-r{animation:jx-turn-r 4s ease-in-out infinite}}
-@keyframes jx-turn-l{50%{transform:rotate(7deg) skewY(-5deg) scaleX(.92)}}
-@keyframes jx-turn-r{50%{transform:rotate(-7deg) skewY(5deg) scaleX(.92)}}
+.start .jx-lean{transform-box:fill-box;transform-origin:50% 100%}
+.start .jx-lean-l{transform:rotate(3deg)}
+.start .jx-lean-r{transform:rotate(-3deg)}
