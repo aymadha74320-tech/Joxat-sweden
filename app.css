@@ -2001,3 +2001,22 @@ html.settled :is(.shell .page>.hero-wrap,.shell .page>.stack>*,.attn,.bottomnav 
 @keyframes jxRise{from{opacity:0;transform:translateY(10px)}}
 @keyframes jxTabPop{0%{transform:scale(.82)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* ================= Minimalistiskt ================= */
+/* Inställningar som en ren lista: bara rubrikerna syns, man trycker för att öppna */
+details.acc{background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+details.acc+details.acc{margin-top:-6px}
+details.acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:58px;padding:0 18px;font-weight:700;font-size:16.5px}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:"";width:9px;height:9px;border-right:2.2px solid currentColor;border-bottom:2.2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);opacity:.45;transition:transform .25s var(--ease-out,ease)}
+details.acc[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+details.acc>.acc-body{border:0!important;box-shadow:none!important;background:none!important;padding-top:0!important;margin:0!important}
+@media (prefers-reduced-motion:no-preference){details.acc::details-content{block-size:0;overflow:hidden;transition:block-size .3s var(--ease-out,ease),content-visibility .3s allow-discrete}details.acc[open]::details-content{block-size:auto}}
+.howlink{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 4px;color:var(--mute);font-weight:650;text-decoration:none}
+button.howlink{width:100%;background:none;border:0;font:inherit;font-weight:650;cursor:pointer}
+/* Tomma lägen: en liten figurrad, lite text, ingen ram */
+:is(#app,#overlay-root)[data-app] .empty{border:0!important;background:none!important;padding:14px 8px!important;font-size:14.5px}
+.jx-emptyfig svg{height:56px!important;width:auto!important;opacity:.9}
+/* Luftigare: färre linjer och skuggor, mer avstånd mellan sektioner */
+.shell .page>.stack{gap:22px}
+.sec>h2{font-size:17px;margin-bottom:10px}

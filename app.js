@@ -154,7 +154,7 @@ const isJob = x => x.billing === 'job';
 const ratePrice = (rate, min) => Math.round(rate * Math.max(60, min) / 60);
 const workedMin = x => x.startedAt ? Math.max(0, Math.ceil(((x.status === 'started' ? now() : (x.endReqAt || now())) - x.startedAt) / 60000)) : 0;
 function priceNote(x) {
-  if (!isJob(x)) return `Pris för bokad tid: ${fmtDur(x.dur)}. Joxaren arbetar bara den tiden.`;
+  if (!isJob(x)) return `Bokad tid: ${fmtDur(x.dur)}`;
   if (x.pay && x.pay.final) return `Slutpris för ${x.pay.minutes} min verklig arbetstid (minst 1 timme).`;
   return `Preliminärt pris för ungefär ${fmtDur(x.dur)}. Slutpriset räknas på tiden joxaren faktiskt arbetar (minst 1 timme).`;
 }
@@ -241,9 +241,9 @@ function swishAppLink(x) { return 'swish://payment?data=' + encodeURIComponent(J
 function swishLink(x) { return `https://app.swish.nu/1/p/sw/?sw=${encodeURIComponent(swishPayee())}&amt=${encodeURIComponent(String(x.pay.price))}&cur=SEK&msg=${encodeURIComponent(swishMsg(x))}&src=qr`; }
 function swishButton(x) { const sw = swishInfo(); const p = x.pay; const msg = swishMsg(x); const nr = sw.nr.replace(/\D/g, '');
   const row = (k, v, c, big) => `<div class="swrow"><span class="mute small">${k}</span><strong class="${big ? 'swbig' : ''}">${v}</strong><button class="btn sm" data-act="copy" data-text="${esc(c)}">Kopiera</button></div>`;
-  return `<div class="card swcard-pay"><p class="swhow">Så här swishar du – fyll i tre saker i Swish:</p>
+  return `<div class="card swcard-pay"><p class="swhow">Fyll i i Swish:</p>
    ${row('1. Till', `${esc(sw.nr)} <span class="mute small">(${esc(sw.name)})</span>`, nr)}${row('2. Belopp', `${p.price} kr`, String(p.price), true)}${row('3. Meddelande', esc(msg), msg)}
-   <p class="mute small" style="margin:6px 0 0">Tryck på Kopiera, öppna Swish och håll fingret i rutan för att klistra in. Meddelandet kopieras automatiskt när du trycker på Öppna Swish.</p></div>
+   <p class="mute small" style="margin:6px 0 0">Meddelandet kopieras när du trycker på Öppna Swish.</p></div>
    <a class="btn big swishbtn" href="swish://" data-act="swishopen" data-id="${x.id}"><span class="sw-logo" aria-hidden="true"></span>Öppna Swish</a>`; }
 function swishSteps(x) { const sw = swishInfo(); const p = x.pay;
   return `<ol class="paysteps"><li>Öppna Swish-appen.</li><li>Swisha till <strong>${esc(sw.nr)}</strong> (${esc(sw.name)}) <button class="linkbtn" data-act="copy" data-text="${esc(sw.nr.replace(/\s/g, ''))}">kopiera</button></li><li>Belopp <strong>${p.price} kr</strong> <button class="linkbtn" data-act="copy" data-text="${p.price}">kopiera</button></li><li>Meddelande <strong>${esc(swishMsg(x))}</strong> <button class="linkbtn" data-act="copy" data-text="${esc(swishMsg(x))}">kopiera</button></li></ol>`; }
@@ -373,6 +373,7 @@ function noDbMsg() { if (HOSTED) return 'Kunde inte ansluta till Joxats server. 
 // Joxat logo: the j that "rycker in" (orange app icon)
 const LOGO_SVG = '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="jxg" cx="30%" cy="18%" r="95%"><stop offset="0" stop-color="#FFC27A"/><stop offset=".45" stop-color="#F5821F"/><stop offset="1" stop-color="#B9460C"/></radialGradient><linearGradient id="jxs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="120" height="120" rx="28" fill="url(#jxg)"/><path d="M12 30 Q12 9 33 9 H87 Q108 9 108 30 V46 Q60 30 12 50 Z" fill="url(#jxs)" opacity=".5"/><g transform="translate(6 0) skewX(-8)"><path d="M26 56 H40 M20 68 H35" stroke="#fff" stroke-opacity=".7" stroke-width="6" stroke-linecap="round"/><circle cx="68" cy="30" r="9.5" fill="#fff"/><path d="M66 48 V78 Q66 94 50 94 Q42 94 37 89" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
 const logo = (cls = '') => `<span class="jxlogo ${cls}">${LOGO_SVG}</span>`;
+function heroTitle(app) { const me = app === 'kund' ? S.d.customers[S.uid] : S.d.workers[S.uid]; const n = me && me.firstName ? `Hej ${esc(me.firstName)}!<br>` : ''; return n + (app === 'kund' ? 'Vad behöver du hjälp med?' : 'Redo att hjälpa till?'); }
 function shell(app, body, active, key) {
   const tabs = app === 'kund'
     ? [['kund', 'Tjänster', I.grid], ['kund-workers', 'Joxare', I.people], ['kund-new', '', I.plus, 1], ['kund-schema', 'Schema', I.cal], ['kund-settings', 'Mer', I.cog]]
@@ -382,7 +383,7 @@ function shell(app, body, active, key) {
   return `<div class="shell${focus ? ' focus' : ''}">${window.jxStrip ? jxStrip() : ''}
   <header class="topbar"><a class="brand" href="#" style="text-decoration:none">${logo()}Joxat <small>${app === 'kund' ? 'Kund' : 'Joxare'}</small></a>
   <button class="iconbtn" data-act="ov" data-type="notifs" aria-label="Notiser${n ? ', ' + n + ' olästa' : ''}">${I.bell}${n ? `<span class="badge">${n}</span>` : ''}</button></header>
-  <main class="page">${(key || active) === app && (app === 'kund' ? S.d.customers[S.uid] : S.d.workers[S.uid]) ? attnBox(app) : ''}${window.jxHero ? `<div class="hero-wrap ${(key || active) === app ? 'home' : 'mini'}">${jxHero(key || active)}</div>` : ''}${body}</main>
+  <main class="page">${(key || active) === app && (app === 'kund' ? S.d.customers[S.uid] : S.d.workers[S.uid]) ? attnBox(app) : ''}${window.jxHero && (key || active) === app ? `<div class="hero-wrap home">${jxHero(key || active, heroTitle(app))}</div>` : ''}${body}</main>
   <nav class="bottomnav" aria-label="Huvudmeny">${tabs.map(t => t[3]
     ? `<a href="#${t[0]}" data-act="plusnew" aria-label="Skapa annons"><span class="plus">${t[2]}</span></a>`
     : `<a href="#${t[0]}" ${active === t[0] ? 'aria-current="page"' : ''}>${t[2]}${t[1]}${t[0] === 'joxare-schema' && S.d.workers[S.uid] && myActive().length ? `<span class="badge nb" aria-label="${myActive().length} aktiva jobb">${myActive().length}</span>` : ''}</a>`).join('')}</nav></div>`;
@@ -497,7 +498,7 @@ function loginView(app, prof) {
     <p class="err" role="alert" data-err></p>
     <button class="btn pri big">Skapa konto</button></form>`
     : `<form class="jxa-form" data-form="regJoxare" novalidate>
-    <div class="note small">Tar ungefär 3 minuter. Ha ett foto på dig själv och ditt CV (PDF) redo. Uppgifter markerade privata visas aldrig för andra användare.</div>
+    <div class="note small">Tar 3 minuter. Ha ett foto och ditt CV (PDF) redo.</div>
     <div class="grid2"><label class="f">Förnamn<input class="i" name="firstName" required></label><label class="f">Efternamn<input class="i" name="lastName" required></label></div>
     <label class="f">Personnummer <span class="hint">Privat. ÅÅÅÅMMDD-XXXX</span><input class="i" name="pnr" inputmode="numeric" required></label>
     ${schoolSelect('')}
@@ -561,7 +562,7 @@ function kundView(r) {
   if (r === 'kund-new') return shell('kund', kNew(), r);
   if (r.startsWith('kund-svc/')) { const cid = decodeURIComponent(r.slice(9)); return shell('kund', kSvc(cid), 'kund', cid); }
   if (r === 'kund-bookings' || r === 'kund-schema') return shell('kund', kSchema(), 'kund-schema');
-  if (r === 'kund-settings') return shell('kund', kSettings(), r);
+  if (r === 'kund-settings') return shell('kund', collapseCards(kSettings()), r);
   return shell('kund', kHome(), 'kund');
 }
 const myListings = () => S.listings.filter(x => x.customerId === S.uid).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -611,15 +612,13 @@ function attnBox(app) {
    ${rest.slice(0, 3).map(x => `<${x.a.startsWith('href') ? 'a' : 'button'} class="attn-row" ${x.a}><span class="attn-ic sm" aria-hidden="true">${ATTN_IC[x.ic]}</span><span class="grow"><strong>${x.t}</strong><span class="attn-s">${x.s}</span></span><span class="attn-go" aria-hidden="true">›</span></${x.a.startsWith('href') ? 'a' : 'button'}>`).join('')}</section>`;
 }
 function kHome() {
-  const me = S.d.customers[S.uid]; const live = myListings().filter(isNowJob).sort((a, b) => (a.startAt || 0) - (b.startAt || 0));
-  return `<div class="stack"><h1>Hej ${esc(me.firstName)}!</h1><p class="mute">Välj en tjänst nedan eller sök.</p>
-  ${live.length ? `<div class="sec" style="margin-top:4px"><h2>Pågående just nu</h2><div class="stack">${live.map(listingCard).join('')}</div></div>` : ''}
+  const live = myListings().filter(isNowJob).sort((a, b) => (a.startAt || 0) - (b.startAt || 0));
+  return `<div class="stack">
+  ${live.length ? `<div class="sec"><h2>Pågående</h2><div class="stack">${live.map(listingCard).join('')}</div></div>` : ''}
   ${lateWarn(S.uid)}
   <div class="sec"><h2>Tjänster</h2><div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}"><span class="em fig-em" aria-hidden="true">${fig(c.id, 54)}</span>${c.name}</button>`).join('')}</div></div>
-  <div class="sec"><h2>Vanligt just nu</h2><div class="chips">${POPULAR().map(([c, t]) => `<button class="chip" data-act="svcpick" data-cat="${c}" data-tpl="${esc(t)}"><span aria-hidden="true">${tplEm(catOf(c), t)}</span>${esc(t)}</button>`).join('')}</div></div>
-  ${myListings().length ? '' : `<div class="sec"><h2>Så funkar det</h2><ol class="howto">${HOW_STEPS.map(([h, b]) => `<li><strong>${h}</strong><span class="mute small">${b}</span></li>`).join('')}</ol></div>`}
-  <div class="trust"><h2>Tryggt med Joxat</h2><ul>${TRUST.map(([e, h, b]) => `<li><span class="em" aria-hidden="true">${e}</span><div><strong>${h}</strong><span class="mute small">${b}</span></div></li>`).join('')}</ul></div>
-  <p class="mute small">Schemalagda bokningar hittar du under Schema.</p></div>`;
+  <div class="sec"><h2>Populärt</h2><div class="chips">${POPULAR().map(([c, t]) => `<button class="chip" data-act="svcpick" data-cat="${c}" data-tpl="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+  <a class="howlink" href="#faq">Så funkar Joxat <span aria-hidden="true">›</span></a></div>`;
 }
 function dayGroups(items) {
   const g = {}; for (const it of items) { const d = new Date(it.at); const k = d.toISOString().slice(0, 10); (g[k] = g[k] || []).push(it); }
@@ -638,7 +637,7 @@ function kSchema() {
   const up = mine.filter(x => !isNowJob(x) && ['open', 'booked'].includes(x.status));
   const body = t === 'now' ? calHTML(dayGroups(up.map(x => ({ at: x.startAt, html: listingCard(x) }))), 'Inga kommande bokningar. Schemalägg ett jobb med plusknappen.')
     : (() => { const h = mine.filter(x => ['done', 'cancelled'].includes(x.status)); return h.length ? h.map(listingCard).join('') : '<div class="empty">Ingen historik än.</div>'; })();
-  return `<div class="stack"><h1>Schema</h1><p class="mute">Bokade jobb, tider och kommande uppdrag.</p><div class="seg" role="group"><button data-act="booktab" data-v="now" aria-pressed="${t === 'now'}">Kommande</button><button data-act="booktab" data-v="hist" aria-pressed="${t === 'hist'}">Historik</button></div>${body}</div>`;
+  return `<div class="stack"><h1>Schema</h1><div class="seg" role="group"><button data-act="booktab" data-v="now" aria-pressed="${t === 'now'}">Kommande</button><button data-act="booktab" data-v="hist" aria-pressed="${t === 'hist'}">Historik</button></div>${body}</div>`;
 }
 const hms = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return [t / 3600, (t % 3600) / 60, t % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':'); };
 const STEPS = ['Bokad', 'På väg', 'På plats', 'Pågår', 'Klart'];
@@ -661,15 +660,15 @@ function kWorkers() {
   const seg = `<div class="seg" role="group" aria-label="Visa"><button data-act="wtab" data-v="joxare" aria-pressed="${tab === 'joxare'}">Joxare</button><button data-act="wtab" data-v="team" aria-pressed="${tab === 'team'}">Team</button></div>`;
   if (tab === 'team') return `<div class="stack"><h1>Team</h1>${seg}${kTeams()}</div>`;
   const ws = [...Object.entries(S.d.workers).filter(([id]) => !S.d.blocks[id]?.blocked), ...(showDemo() ? Object.entries(DEMO.w) : [])];
-  return `<div class="stack"><h1>Joxare</h1>${seg}<p class="mute">Studenter i Växjö som jobbar extra.</p>
-  ${ws.length ? ws.map(([id, w]) => { const r = workerRate(id); const v = vById(id); return `<button class="card tap" data-act="ov" data-type="worker" data-id="${esc(id)}"><div class="row">${avatar(w)}<div class="grow"><strong>${esc(pubName(w))}</strong>${id === S.uid ? ' <span class="pill">Det här är du</span>' : ''}<p class="mute small">${esc(w.school)}</p><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'på Joxat'}</p></div><div style="text-align:right"><strong>${r.rate} kr/h</strong>${v.idVerified ? '<br><span class="pill ok">ID ✓</span>' : ''}</div></div></button>`; }).join('') : '<div class="empty">Inga joxare har registrerat sig ännu.</div>'}</div>`;
+  return `<div class="stack"><h1>Joxare</h1>${seg}
+  ${ws.length ? ws.map(([id, w]) => { const r = workerRate(id); const v = vById(id); return `<button class="card tap" data-act="ov" data-type="worker" data-id="${esc(id)}"><div class="row">${avatar(w)}<div class="grow"><strong>${esc(pubName(w))}</strong>${id === S.uid ? ' <span class="pill">Det här är du</span>' : ''}<p class="mute small">${esc(w.school)}</p><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'på Joxat'}</p></div><div style="text-align:right"><strong>${r.rate} kr/h</strong></div></div></button>`; }).join('') : '<div class="empty">Inga joxare har registrerat sig ännu.</div>'}</div>`;
 }
 function kNew() {
   const n = S.ui.nl || (S.ui.nl = { step: 1 }); const e = S.ui.err.nl;
   const steps = `<div class="steps" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${n.step >= i ? 'on' : ''}"></i>`).join('')}</div>`;
   if (n.step === 1 || !n.tpl) return `<div class="stack"><h1>Ny annons</h1>${steps}${draftsHTML()}<h2>Vad behöver du hjälp med?</h2>
     <div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}" aria-pressed="${n.cat === c.id}"><span class="em fig-em" aria-hidden="true">${fig(c.id, 54)}</span>${c.name}</button>`).join('')}</div>
-    <p class="mute small">Tryck på en tjänst så öppnas en lista med vanliga jobb. Hittar du inget som passar väljer du Övrigt och skriver själv.</p></div>`;
+    </div>`;
   const c = catOf(n.cat);
   const cp = S.cpriv || {}; const addrs = cp.addresses || [];
   const needImg = !!S.assets;
@@ -681,7 +680,7 @@ function kNew() {
   ${n.editId ? '<p class="pill" style="align-self:flex-start">Du redigerar en publicerad annons</p>' : ''}<h1>${esc(n.tpl || c.name)}</h1>${wzbar}<p class="wzstep">Steg ${sub + 1} av 5</p><h2 class="wzt">${wzTitle}</h2>
   <div ${wz(0)}><label class="f"><span class="fq">Beskriv jobbet</span><textarea class="i" name="desc" maxlength="800" required placeholder="Berätta kort vad joxaren ska göra, t.ex. ”Klippa gräsmattan på framsidan, gräsklippare finns i förrådet.”">${esc(n.desc || '')}</textarea></label>
   ${c.q && !n.other ? `<label class="f"><span class="fq">${esc(c.q)}</span> <span class="hint">Frivilligt</span><input class="i" name="follow" value="${esc(n.follow || '')}" maxlength="120"></label>` : ''}
-  </div><div ${wz(1)}><div class="f"><span class="fq">Bild på jobbet ${needImg ? '<span class="req">(krävs)</span>' : ''}</span><span class="hint">Ta en bild på det som ska göras, t.ex. gräsmattan eller möblerna. Undvik husnummer och personer i bilden.</span>
+  </div><div ${wz(1)}><div class="f"><span class="fq">Bild på jobbet ${needImg ? '<span class="req">(krävs)</span>' : ''}</span><span class="hint">Frivilligt. Undvik husnummer och personer.</span>
    ${n.img ? `<div class="imgpick"><img src="${blob(n.img)}" alt="Bilden på jobbet"><button type="button" class="btn sm" data-act="nlimgdel">Byt bild</button></div>`
     : `<label class="drop${e && /bild/i.test(e) ? ' need' : ''}"><span class="em" aria-hidden="true">📷</span>Ta eller välj en bild<span class="mute small">JPG, PNG eller WebP · högst 10 MB</span><input type="file" accept="image/png,image/jpeg,image/webp" data-change="nlimg" hidden></label>`}</div>
   </div><div ${wz(2)}><label class="f"><span class="fq">Var ska jobbet göras?</span> <span class="hint">Adressen. Joxaren ser den först när du har valt hen.</span><input class="i" name="address" list="addrs" autocomplete="street-address" placeholder="Gatan 1, 352 30 Växjö" value="${esc(n.address || cp.address || '')}" required><datalist id="addrs">${addrs.map(a => `<option value="${esc(a)}">`).join('')}</datalist></label>
@@ -691,8 +690,8 @@ function kNew() {
   </div><div ${wz(3)}><fieldset class="stack" style="border:0;padding:0;margin:0"><legend class="fq" style="margin-bottom:6px">Hur ska jobbet prissättas?</legend>
    <div class="seg" role="group"><button type="button" data-act="nlbill" data-v="job" aria-pressed="${n.billing === 'job'}">Betala för verklig tid</button><button type="button" data-act="nlbill" data-v="time" aria-pressed="${n.billing !== 'job'}">Boka fast tid</button></div>
    <p class="mute small">${n.billing === 'job' ? 'Du gissar ungefär hur länge jobbet tar, men betalar för tiden joxaren faktiskt arbetar – minst 1 timme. Priset stiger medan jobbet pågår.' : 'Du bokar joxaren för en bestämd tid, till exempel en flytt. Du betalar för hela tiden och joxaren arbetar bara den tiden.'}</p></fieldset>
-  <label class="f"><span class="fq">${n.billing === 'job' ? 'Hur lång tid tar jobbet ungefär?' : 'Hur lång tid vill du boka joxaren?'}</span> <span class="hint">I minuter, minst 60 (1 timme) och högst 480 (8 timmar). Första timmen kostar timpriset, därefter timpriset ÷ 60 för varje minut.</span><input class="i" type="number" name="dur" min="60" max="480" step="1" inputmode="numeric" value="${esc(n.dur || 60)}" required></label>
-  </div><div ${wz(4)}><p class="note small">På plats tas alltid bilder före och efter jobbet. När joxaren har matat in din kod väljer du om ni båda tar bilder eller bara joxaren.</p>
+  <label class="f"><span class="fq">${n.billing === 'job' ? 'Hur lång tid tar jobbet ungefär?' : 'Hur lång tid vill du boka joxaren?'}</span> <span class="hint">Minst 1 timme. Därefter betalar du per minut.</span><input class="i" type="number" name="dur" min="60" max="480" step="1" inputmode="numeric" value="${esc(n.dur || 60)}" required></label>
+  </div><div ${wz(4)}><p class="note small">Bilder tas före och efter jobbet.</p>
   ${e ? `<p class="err" role="alert">${esc(e)}</p>` : ''}
   ${n.editId ? `<button class="btn pri big" ${S.busy ? 'disabled' : ''}>Spara ändringar</button>
   <button type="button" class="btn big" data-act="leditcancel">Avbryt</button></div>${wznav}</form>` : `<button class="btn pri big" ${S.busy ? 'disabled' : ''}>Publicera annonsen</button>
@@ -738,6 +737,19 @@ let wheelT = null;
 document.addEventListener('scroll', e => { const w = e.target; if (!(w instanceof Element) || !w.classList.contains('wheel')) return; clearTimeout(wheelT);
   wheelT = setTimeout(() => { const bs = [...w.querySelectorAll('button')]; const i = Math.max(0, Math.min(bs.length - 1, Math.round(w.scrollTop / 40))); bs.forEach((b, j) => b.setAttribute('aria-selected', j === i));
     if (!S.ui.nl || !S.ui.nl.startAt) return; const [ds, ts] = S.ui.nl.startAt.split('T'); let [h, m] = ts.split(':').map(Number); const v = +bs[i].dataset.v; if (w.dataset.wheel === 'h') h = v; else m = v; setStart(ds, h, m); }, 110); }, true);
+// Minimalistisk lista: varje kort med rubrik blir en hopfälld rad (bara rubriken syns tills man trycker)
+function collapseCards(html) {
+  const t = document.createElement('template'); t.innerHTML = html; const root = t.content.firstElementChild; if (!root) return html;
+  const open = S.ui.acc || {};
+  [...root.children].forEach(c => {
+    if (!c.classList.contains('card')) return; const h = c.querySelector(':scope > h2'); if (!h) return;
+    const title = h.textContent.trim(); if (title === 'Team' || c.classList.contains('keep')) return; const d = document.createElement('details'); d.className = 'acc'; d.dataset.acc = title; if (open[title]) d.open = true;
+    const sum = document.createElement('summary'); sum.innerHTML = `<span>${esc(title)}</span>`; d.appendChild(sum);
+    h.remove(); c.classList.add('acc-body'); c.parentNode.replaceChild(d, c); d.appendChild(c);
+  });
+  return t.innerHTML;
+}
+document.addEventListener('toggle', e => { const d = e.target; if (d instanceof HTMLDetailsElement && d.dataset.acc) { S.ui.acc = { ...(S.ui.acc || {}), [d.dataset.acc]: d.open }; } }, true);
 function kSettings() {
   const me = S.d.customers[S.uid]; const cp = S.cpriv || {}; const pm = modePref('kund');
   return `<div class="stack"><h1>Inställningar</h1>
@@ -746,8 +758,7 @@ function kSettings() {
    <label class="f">Telefon <span class="hint">Privat</span><input class="i" name="phone" type="tel" value="${esc(cp.phone || '')}"></label><button class="btn pri">Spara profil</button></form>
   <form class="card stack" data-form="kAddr"><h2>Adresser</h2>${(cp.addresses || []).map((a, i) => `<div class="row between"><span>${esc(a)}${a === cp.address ? ' <span class="pill">Standard</span>' : ''}</span><span class="row">${a !== cp.address ? `<button type="button" class="btn sm" data-act="addrdef" data-i="${i}">Gör standard</button>` : ''}<button type="button" class="btn sm bad" data-act="addrdel" data-i="${i}">Ta bort</button></span></div>`).join('') || '<p class="mute">Inga sparade adresser.</p>'}
    <label class="f">Ny adress<input class="i" name="addr" placeholder="Gatan 1, Växjö"></label><button class="btn">Lägg till</button></form>
-  <div class="card stack"><h2>Notiser</h2><p class="mute small">Notiser visas i appen under klockan och finns kvar efter omladdning. Push-notiser och e-post skickas inte i den här versionen.</p></div>
-  <div class="card stack"><h2>Betalningar</h2><p class="mute small">Du betalar varje bokning med Swish direkt i bokningen. Priset beror på bokad tid eller på verklig arbetstid (minst 1 timme). Kortbetalning finns inte ännu.</p>${(() => { const pl = myListings().filter(x => x.pay && paidOf(x.id)); return pl.length ? `<p class="small">Betalt hittills: <strong>${kr(pl.reduce((a, x) => a + paidOf(x.id).amount, 0))}</strong> för ${pl.length} ${pl.length === 1 ? 'bokning' : 'bokningar'}.</p>` : ''; })()}</div>
+  ${(() => { const pl = myListings().filter(x => x.pay && paidOf(x.id)); return pl.length ? `<div class="card stack"><h2>Betalningar</h2><p class="small">Betalt hittills: <strong>${kr(pl.reduce((a, x) => a + paidOf(x.id).amount, 0))}</strong> för ${pl.length} ${pl.length === 1 ? 'bokning' : 'bokningar'}.</p></div>` : ''; })()}
   <form class="card stack" data-form="changePw" data-app="kund"><h2>Byt lösenord</h2><label class="f">Nuvarande lösenord<input class="i" name="cur" type="password" autocomplete="current-password"></label><div class="grid2"><label class="f">Nytt lösenord<input class="i" name="pw" type="password" autocomplete="new-password"></label><label class="f">Bekräfta<input class="i" name="pw2" type="password" autocomplete="new-password"></label></div><button class="btn">Byt lösenord</button></form>${modeCard('kund', pm)}${supportCard('kund')}
   <div class="card stack"><h2>Integritet & info</h2><div class="row"><button class="btn sm" data-act="page" data-p="integritet">Integritet</button><button class="btn sm" data-act="page" data-p="villkor">Villkor</button><button class="btn sm" data-act="page" data-p="faq">Vanliga frågor</button></div></div>
   <button class="btn big bad" data-act="logout" data-app="kund">Logga ut</button></div>`;
@@ -776,7 +787,7 @@ function joxareView(r) {
   if (r === 'joxare-planned') return shell('joxare', wPlanned(), 'joxare');
   if (r === 'joxare-wallet') return shell('joxare', wWallet(), r);
   if (r === 'joxare-profile') return shell('joxare', wProfile(), r);
-  if (r === 'joxare-settings') return shell('joxare', wSettings(), r);
+  if (r === 'joxare-settings') return shell('joxare', collapseCards(wSettings()), r);
   return shell('joxare', wRadar(), 'joxare');
 }
 // Direktjobb som ingen tagit på 6 timmar visas inte längre för joxare (kunden får en påminnelse att ändra eller ta bort)
@@ -817,8 +828,8 @@ function wRadar() {
       <div class="actions">${actBtn('no', 'wswipe', 'left', x.id, '', I.x, '← Svep vänster', 'Hoppa över')}${actBtn('up', 'wswipe', 'up', x.id, '', I.up, '↑ Svep upp', 'Spara till väntelistan')}${actBtn('yes', 'wswipe', 'right', x.id, '', I.check, '→ Svep höger', 'Visa intresse')}</div>
       <p class="mute small" style="text-align:center;margin-top:8px">Tryck på kortet för att se alla detaljer.</p>`; }
   }
-  if (!workerOk(S.uid)) return `<div class="stack"><h1>Hej ${esc(me.firstName)}</h1>${verifyGate()}</div>`;
-  return `<div class="stack"><h1>Hej ${esc(me.firstName)}</h1>
+  if (!workerOk(S.uid)) return `<div class="stack">${verifyGate()}</div>`;
+  return `<div class="stack">
   ${events(S.uid, 'cancel') >= 2 ? `<div class="note warn">Du har ${events(S.uid, 'cancel')} sena avbokningar. Fler kan leda till avstängning.</div>` : ''}
   ${radarHTML(on, school, jobs)}
   ${!on && jobs.length ? `<div class="note">${jobs.length} ${jobs.length === 1 ? 'ledigt jobb väntar' : 'lediga jobb väntar'} just nu – gå online för att se ${jobs.length === 1 ? 'det' : 'dem'}.</div>` : ''}${body}
@@ -838,8 +849,8 @@ function wSchema() {
       items.push({ at: at.getTime(), html: `<div class="card lesson"><strong>Lektion</strong><p class="mute small">${esc(l.f)}–${esc(l.t)} · du kan inte gå online då</p></div>` }); } }
   const savedS = Object.keys(S.priv.saved || {}).map(L).filter(x => x && x.status === 'open' && x.when === 'scheduled');
   const mine = myActive(), waiting = myWaiting();
-  return `<div class="stack"><h1>Schema</h1><p class="mute">Aktiva jobb, bokningar och tider – två veckor framåt.</p>
-  <div class="sec"><h2>Aktiva jobb</h2>${mine.length ? `<div class="stack">${mine.map(listingCard).join('')}</div>` : '<p class="mute small">Inga aktiva jobb just nu. Gå online på Radar för att hitta jobb som ska göras nu.</p>'}</div>
+  return `<div class="stack"><h1>Schema</h1>
+  <div class="sec"><h2>Aktiva jobb</h2>${mine.length ? `<div class="stack">${mine.map(listingCard).join('')}</div>` : '<p class="mute small">Inga aktiva jobb. Gå online på Radar.</p>'}</div>
   ${waiting.length ? `<div class="sec"><h2>Väntar på kundens val</h2><div class="stack">${waiting.map(jobRow).join('')}</div></div>` : ''}
   <div class="sec"><h2>Kalender</h2></div>
   ${calHTML(dayGroups(items), 'Inget inbokat de närmaste två veckorna. Gå online på Radar för att hitta jobb.')}
@@ -851,7 +862,7 @@ function plannedBtn() { const n = plannedJobs().length; return `<a class="planbt
 function wPlanned() {
   const jobs = plannedJobs(); const rate = workerRate(S.uid).rate;
   return `<div class="stack"><a class="btn sm" href="#joxare" style="align-self:flex-start">${I.back} Radar</a><h1>Schemalagda jobb</h1>
-  <p class="mute">Alla jobb som kunder har bokat in framåt i tiden. Visa intresse så väljer kunden bland de intresserade. Direktjobb (nu) finns på radarn.</p>
+  
   ${jobs.length ? `<div class="stack">${jobs.map(x => planCard(x, rate)).join('')}</div>` : '<div class="empty">Inga lediga schemalagda jobb just nu. Nya dyker upp här direkt när kunder bokar.</div>'}</div>`;
 }
 function planCard(x, rate) {
@@ -892,14 +903,14 @@ function wWallet() {
     ...Object.entries(S.d.payouts).filter(([, p]) => p.workerId === S.uid).map(([id, p]) => { const r = S.myPayReq.find(q => q.id === id); return { at: p.at, html: `<div class="card"><div class="row between"><strong>${p.state === 'paid' ? 'Uttag' : 'Uttag avslaget'}</strong><strong>${p.state === 'paid' ? '−' + kr(p.amount) : kr(p.amount)}</strong></div><p class="mute small">${fmtD(p.at)}${r ? ' · till ' + esc(r.phone) : ''}</p></div>` }; })].sort((a, b) => b.at - a.at);
   const unpaid = done.filter(x => x.pay && !paidOf(x.id));
   return `<div class="stack"><h1>Plånbok</h1>
-  <div class="wallet"><p class="small" style="opacity:.85">Saldo att ta ut</p><div class="amt">${kr(w.balance)}</div><p class="small" style="opacity:.85">${w.pending ? kr(w.pending) + ' väntar på att pågående jobb blir klara · ' : ''}${w.requested ? kr(w.requested) + ' begärt i uttag' : 'Du får 85 % av kundens betalning, Joxat tar 15 %.'}</p></div>
+  <div class="wallet"><p class="small" style="opacity:.85">Saldo att ta ut</p><div class="amt">${kr(w.balance)}</div><p class="small" style="opacity:.85">${w.pending ? kr(w.pending) + ' väntar på att pågående jobb blir klara · ' : ''}${w.requested ? kr(w.requested) + ' begärt i uttag' : ''}</p></div>
   ${unpaid.length ? `<div class="note small">${unpaid.length} ${unpaid.length === 1 ? 'klart jobb väntar' : 'klara jobb väntar'} på att kundens betalning bekräftas – beloppet läggs till direkt efter.</div>` : ''}
-  <form class="card stack" data-form="withdraw" novalidate><h2>Ta ut pengar via Swish</h2>
+  ${w.balance > 0 ? `<form class="card stack" data-form="withdraw" novalidate><h2>Ta ut via Swish</h2>
    <div class="grid2"><label class="f">Belopp (kr)<input class="i" name="amount" type="number" min="1" max="${Math.max(1, w.balance)}" step="1" value="${w.balance > 0 ? w.balance : ''}" ${w.balance > 0 ? '' : 'disabled'}></label><label class="f">Ditt Swish-nummer<input class="i" name="phone" type="tel" value="${esc(ip)}" ${w.balance > 0 ? '' : 'disabled'}></label></div>
-   <button class="btn pri" ${w.balance > 0 ? '' : 'disabled'}>Begär uttag</button><p class="mute small">Joxat swishar beloppet till dig och markerar uttaget som utbetalt. Inga avgifter för uttag.</p></form>
+   <button class="btn pri">Begär uttag</button></form>` : ''}
   ${w.open.length ? `<div class="sec"><h2>Begärda uttag</h2>${w.open.map(r => `<div class="card row between"><span>${kr(r.amount)} till ${esc(r.phone)}<br><span class="mute small">${fmtDT(r.at)} · väntar på utbetalning</span></span><button class="btn sm" data-act="wdel" data-id="${r.id}">Ångra</button></div>`).join('')}</div>` : ''}
-  <div class="sec"><h2>Historik</h2>${hist.length ? hist.map(h => h.html).join('') : '<div class="empty">Inga krediter ännu. När ett jobb är klart och kunden har betalat syns det här.</div>'}</div>
-  <div class="card stack"><h2>CV från dina jobb</h2><p class="mute small">Ett kort CV byggt på dina avslutade och godkända Joxat-jobb.</p><button class="btn" data-act="ov" data-type="jobcv" ${done.length ? '' : 'disabled'}>Visa & kopiera CV</button></div></div>`;
+  <div class="sec"><h2>Historik</h2>${hist.length ? hist.map(h => h.html).join('') : '<p class="mute">Inget här än.</p>'}</div>
+  ${done.length ? '<button class="howlink" data-act="ov" data-type="jobcv">CV från dina jobb <span aria-hidden="true">›</span></button>' : ''}</div>`;
 }
 // ID-verifiering: joxaren fotar sin ID-handling och tar en selfie med den. Bilderna sparas privat
 // (bara joxaren och admin kan se dem) och admin godkänner eller nekar med en förklaring.
@@ -962,8 +973,8 @@ function idCard() {
   if (auto) {
     if (S.ui.idvWait === undefined) S.ui.idvWait = /[?&]idv=klar/.test(location.search);
     return `<div class="card stack"><h2>Verifiera din identitet</h2>${rej}
-     ${S.ui.idvWait && !v.idVerified ? '<div class="note small">Tack! Vi kontrollerar din legitimation. Det tar oftast under en minut och sidan uppdateras av sig själv.</div>' : ''}
-     <p class="mute small">Fota din legitimation (körkort, pass eller ID-kort) och ta en selfie. Kontrollen görs automatiskt av vår partner Didit och tar cirka två minuter. Joxat sparar inga ID-bilder.</p>
+     ${S.ui.idvWait && !v.idVerified ? '<div class="note small">Vi kontrollerar din legitimation. Sidan uppdateras själv.</div>' : ''}
+     <p class="mute small">Fota din legitimation och ta en selfie. Tar två minuter.</p>
      <button class="btn pri big" data-act="diditgo" ${S.busy ? 'disabled' : ''}>Verifiera med legitimation</button>
      <details class="idalt" ${S.ui.idvOff ? 'open' : ''}><summary class="mute small">Fungerar det inte? Skicka bilder till Joxat i stället</summary><p class="small" style="margin:8px 0 0"><strong>Annat sätt:</strong> ta två bilder här, så kontrollerar Joxat dem själva. Det tar lite längre tid.</p>${manual}</details></div>`;
   }
@@ -972,32 +983,29 @@ function idCard() {
 function wProfile() {
   const me = S.d.workers[S.uid]; const v = S.d.verifications[S.uid] || {}; const r = workerRate(S.uid);
   return `<div class="stack"><div class="row">${avatar(me, 0, 'lg')}<div><h1>${esc(me.firstName)} ${esc(myLastName('joxare'))}</h1><p class="mute">${esc(me.school)}</p>
-   <div class="row" style="margin-top:6px"><span class="pill ${v.idVerified ? 'ok' : 'warn'}">${v.idVerified ? 'ID verifierat' : 'ID ej verifierat ännu'}</span><span class="pill ${v.schoolVerified ? 'ok' : 'warn'}">${v.schoolVerified ? 'Skola verifierad' : 'Skola ej verifierad ännu'}</span></div></div></div>
-  ${idCard()}
+   <div class="row" style="margin-top:6px">${v.idVerified && v.schoolVerified ? '<span class="pill ok">Verifierad</span>' : `<span class="pill ${v.idVerified ? 'ok' : 'warn'}">${v.idVerified ? 'ID klart' : 'ID saknas'}</span><span class="pill ${v.schoolVerified ? 'ok' : 'warn'}">${v.schoolVerified ? 'Skola klar' : 'Skola ej klar'}</span>`}</div></div></div>
+  ${v.idVerified ? '' : idCard()}
   <div class="card row between"><div><p class="mute small">Ditt timpris</p><strong style="font-family:var(--dfont);font-size:26px">${r.rate} kr/h</strong></div><div style="text-align:right"><span class="stars">${stars(r.avg)}</span><p class="small mute">${r.n ? r.avg.toFixed(1) + ' · ' + r.n + (r.n === 1 ? ' omdöme' : ' omdömen') : 'Inga omdömen än'} · ${r.done} jobb</p></div></div>
-  <p class="mute small">Priset stiger med 5 kr för varje bra omdöme (4–5 stjärnor), upp till 200 kr/h.</p>
-  <div class="card stack"><h2>Profilbild och CV</h2>${!me.photo || !me.cv ? `<div class="note warn small">${!me.photo ? 'Profilbild saknas. ' : ''}${!me.cv ? 'CV saknas. ' : ''}Ladda upp så att kunder ser vem du är.</div>` : ''}
-   <div class="row"><label class="btn sm">${me.photo ? 'Byt profilbild' : 'Ladda upp profilbild'}<input type="file" accept="image/png,image/jpeg,image/webp" data-change="wphoto" hidden></label>
+  
+  ${!me.photo || !me.cv ? `<div class="note warn small">${!me.photo ? 'Profilbild saknas. ' : ''}${!me.cv ? 'CV saknas. ' : ''}Lägg till under Redigera profil.</div>` : ''}
+  <details class="card editbox" ${S.ui.editOpen || !me.photo || !me.cv ? 'open' : ''}><summary><h2>Redigera profil</h2></summary><div class="stack" style="margin-top:12px"><div class="row"><label class="btn sm">${me.photo ? 'Byt profilbild' : 'Ladda upp profilbild'}<input type="file" accept="image/png,image/jpeg,image/webp" data-change="wphoto" hidden></label>
    <label class="btn sm">${me.cv ? 'Byt CV' : 'Ladda upp CV'}<input type="file" accept="application/pdf" data-change="wcv" hidden></label></div>${me.cv ? `<a class="hint" href="${blob(me.cv)}" target="_blank" rel="noopener">Visa nuvarande CV</a>` : ''}</div>
-  <details class="card editbox" ${S.ui.editOpen ? 'open' : ''}><summary><h2>Redigera profil</h2><span class="mute small">Skola, ort och bio</span></summary><form class="stack" data-form="wProfile" style="margin-top:12px">
+  <form class="stack" data-form="wProfile" style="margin-top:12px">
    ${schoolSelect(me.school)}
    ${ortSelect(me.ort || '', 'Var bor du?')}
    <label class="f">Bio<textarea class="i" name="bio" maxlength="400">${esc(me.bio || '')}</textarea></label>
    <label class="f">Studieprogram<input class="i" name="program" value="${esc(me.program || '')}"></label>
    <label class="switch"><span>Visa studieprogram</span><input type="checkbox" name="showProgram" ${me.showProgram ? 'checked' : ''}></label>
-   <button class="btn pri" ${S.busy ? 'disabled' : ''}>Spara</button></form></details>
+   <button class="btn pri" ${S.busy ? 'disabled' : ''}>Spara</button></form></div></details>
   <div class="sec"><h2>Omdömen</h2>${reviewList(r.list)}</div></div>`;
 }
-function reviewList(list) { return list.length ? list.sort((a, b) => b.at - a.at).map(x => `<div class="card"><span class="stars">${stars(x.stars)}</span> <span class="mute small">${fmtD(x.at)}</span>${x.text ? `<p style="margin-top:4px">${esc(x.text)}</p>` : ''}</div>`).join('') : '<div class="empty">Inga omdömen ännu – de dyker upp efter första jobbet.</div>'; }
+function reviewList(list) { return list.length ? list.sort((a, b) => b.at - a.at).map(x => `<div class="card"><span class="stars">${stars(x.stars)}</span> <span class="mute small">${fmtD(x.at)}</span>${x.text ? `<p style="margin-top:4px">${esc(x.text)}</p>` : ''}</div>`).join('') : '<div class="empty">Inga omdömen än.</div>'; }
 function wSettings() {
   const me = S.d.workers[S.uid]; const pm = modePref('joxare');
   return `<div class="stack"><h1>Inställningar</h1>
   ${schedCard()}
   ${wTeamsCard()}
   ${lovCard()}
-  <div class="card stack"><h2>Avstånd</h2><label class="f">Max avstånd: <output>${me.distance || 10} km</output><input type="range" min="1" max="30" value="${me.distance || 10}" data-change="distance" aria-label="Max avstånd i km"></label><p class="mute small">Alla jobb ligger i Växjö. Avståndsfiltrering kräver platsdata som inte samlas in ännu, så inställningen sparas men filtrerar inte.</p></div>
-  <div class="card stack"><h2>Notiser</h2><p class="mute small">Notiser visas i appen under klockan. Push och e-post skickas inte i den här versionen.</p></div>
-  <div class="card stack"><h2>Säkerhet</h2><p class="mute small">Varje jobb startar först när du har matat in kundens fyrsiffriga kod på plats. Kunden visar den för dig.</p></div>
   <form class="card stack" data-form="changePw" data-app="joxare"><h2>Byt lösenord</h2><label class="f">Nuvarande lösenord<input class="i" name="cur" type="password" autocomplete="current-password"></label><div class="grid2"><label class="f">Nytt lösenord<input class="i" name="pw" type="password" autocomplete="new-password"></label><label class="f">Bekräfta<input class="i" name="pw2" type="password" autocomplete="new-password"></label></div><button class="btn">Byt lösenord</button></form>
   ${modeCard('joxare', pm)}${supportCard('joxare')}
   <div class="card stack"><h2>Info</h2><div class="row"><button class="btn sm" data-act="page" data-p="faq">Vanliga frågor</button><button class="btn sm" data-act="page" data-p="villkor">Villkor</button><button class="btn sm" data-act="page" data-p="integritet">Integritet</button></div></div>
@@ -1124,12 +1132,12 @@ const OV = {
     const title = esc(x.tpl || catOf(x.cat).name);
     if (o.t === 'choice') return head('Vem tar bilder på jobbet?') + `<div class="stack"><p>Koden stämmer för <strong>${title}</strong>. Välj vem som tar en bild före och efter jobbet, så finns det bevis om något blir fel.</p>
       ${PHOTO_CHOICES.map(m => `<button class="card tap choice" data-act="setphoto" data-id="${x.id}" data-v="${m}"><strong>${PHOTO[m]}</strong><p class="mute small">${PHOTO_DESC[m]}</p></button>`).join('')}
-      <p class="mute small">Bilderna är privata för den som tar dem och visas inte för den andra parten.</p>${skipBtn(x, o.role)}</div></div></div>`;
+      <p class="mute small">Bilderna är privata.</p>${skipBtn(x, o.role)}</div></div></div>`;
     if (o.t === 'pay') return head('Dags att betala') + `<div class="stack"><p>Jobbet <strong>${title}</strong> är klart. Swisha nu till Joxat för att avsluta bokningen.</p>
       <div class="card stack" style="text-align:center"><p class="mute small">Att betala</p><p class="bigamt">${kr(x.pay.price)}</p><p class="mute small">${esc(priceNote(x))}</p></div>
       ${swishButton(x)}
       <button class="btn pri big" data-act="payrep" data-id="${x.id}">Jag har swishat</button>
-      <p class="mute small">Meddelandet kopplar betalningen till din bokning. Joxat bekräftar när pengarna har kommit in. Problem med betalningen? Mejla ${esc(SUPPORT_EMAIL)}.</p>${skipBtn(x, o.role)}</div></div></div>`;
+      <p class="mute small">Problem? Mejla ${esc(SUPPORT_EMAIL)}.</p>${skipBtn(x, o.role)}</div></div></div>`;
     if (o.t === 'decide') return head('Vill du godkänna avslut?') + `<div class="stack"><p>Joxaren vill avsluta <strong>${title}</strong>.</p>${isJob(x) && x.pay ? `<div class="note">Joxaren har arbetat ${fmtDur(workedMin(x) / 60)}. Slutpris: <strong>${kr(ratePrice(x.pay.rate, workedMin(x)))}</strong> (minst 1 timme).</div>` : ''}
       <button class="btn pri big" data-act="decide" data-id="${x.id}" data-v="yes">JA – godkänn avslut</button><button class="btn big" data-act="decide" data-id="${x.id}" data-v="no">NEJ – inte klart</button>
       <p class="mute small">${x.photoMode && x.photoMode !== 'none' ? 'Vid JA öppnas kameran för efter-bild enligt bildvalet.' : 'Vid JA avslutas jobbet.'} Vid NEJ fortsätter joxaren arbeta.</p>${skipBtn(x, o.role)}</div></div></div>`;
@@ -1139,7 +1147,7 @@ const OV = {
       <button class="btn pri big" id="snap" data-act="snap" data-id="${x.id}" data-kind="${o.kind}" disabled>Ta bild</button>
       <div id="camfb" hidden class="stack"><label class="btn pri big">Öppna kameran<input type="file" accept="image/*" capture="environment" data-change="camfile" data-id="${x.id}" data-kind="${o.kind}" hidden></label></div>
       <p class="mute small" id="camst" role="status">Startar kameran…</p>
-      <p class="mute small">Uppladdning från galleriet är inte tillåten. Du kan inte gå vidare förrän bilden är tagen.</p>${skipBtn(x, o.role)}</div></div></div>`;
+      <p class="mute small">Bilden måste tas med kameran.</p>${skipBtn(x, o.role)}</div></div></div>`;
   },
   review(o) {
     const x = L(o.id); const role = myRole(x); const other = role === 'kund' ? S.d.workers[x.workerId] : S.d.customers[x.customerId];
@@ -1205,7 +1213,7 @@ function payBlock(x, k) {
   if (!x.pay) return '<div class="note small">Den här bokningen gjordes innan betalning fanns i appen – inget pris är satt.</div>';
   const p = x.pay; const paid = paidOf(x.id); const rep = (S.myReports || {})[x.id];
   const brk = `<dl class="kv"><dt>Pris</dt><dd><strong>${kr(p.price)}</strong> <span class="mute small">(${p.rate} kr/h × ${isJob(x) && p.final ? fmtDur(p.minutes / 60) : fmtDur(x.dur)})</span></dd><dt>Plattformsavgift ${Math.round(COMMISSION * 100)} %</dt><dd>${kr(p.fee)}</dd><dt>Till joxaren</dt><dd>${kr(p.payout)}</dd><dt>Referens</dt><dd><code>${esc(p.ref)}</code></dd></dl>`;
-  if (!k) return `<div class="card stack"><h3>Betalning</h3>${brk}<p class="small">${paid ? 'Kundens betalning är mottagen av Joxat.' : 'Väntar på att kundens betalning bekräftas.'} ${x.status === 'done' && paid ? `<strong>${kr(paid.payout)} är tillagt i din plånbok.</strong>` : `${kr(p.payout)} läggs i din plånbok när jobbet är klart och betalningen bekräftad.`}</p></div>`;
+  if (!k) return `<div class="card stack"><h3>Betalning</h3>${brk}<p class="small">${x.status === 'done' && paid ? `<strong>${kr(paid.payout)} är tillagt i din plånbok.</strong>` : paid ? 'Betalningen är mottagen.' : 'Väntar på kundens betalning.'}</p></div>`;
   if (paid) return `<div class="card stack"><h3>Betalning</h3><p><strong>Betalning mottagen</strong> – ${kr(paid.amount)} den ${fmtD(paid.at)}.</p>${brk}</div>`;
   if (x.status !== 'done' && x.status !== 'cancelled' && !rep) return `<div class="card stack"><h3>Betalning</h3><p class="bigamt">${kr(p.price)}</p><p class="mute small" style="margin-top:-6px">${esc(priceNote(x))} <strong>Du swishar när jobbet är helt klart</strong> – då får du en betalningsförfrågan här i appen.</p>${brk}</div>`;
   if (x.status === 'cancelled') return rep ? `<div class="note warn small">Du angav att du har swishat ${kr(p.price)} för en avbokad bokning. Kontakta kundtjänst (${esc(SUPPORT_EMAIL)}) med referens ${esc(p.ref)} för återbetalning.</div>` : '';
@@ -1230,7 +1238,7 @@ function jobSheet(o) {
   if (x.status === 'open' && k) {
     const n = S.interests.filter(i => i.listingId === x.id && ['interested', 'waitlist'].includes(i.state)).length;
     parts.push(n ? `<div class="waitcard ok"><span class="em wc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><div class="grow"><strong>${n === 1 ? 'En joxare vill ta jobbet' : n + ' joxare vill ta jobbet'}</strong><span class="mute small">Titta på profilerna och välj den du vill ha.</span></div></div><button class="btn pri big" data-act="ov" data-type="choose" data-id="${x.id}">Välj joxare</button>`
-      : `<div class="waitcard"><span class="em wc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div class="grow"><strong>Väntar på joxare</strong><span class="mute small">Ingen har visat intresse än. Du får en notis så fort någon vill ta jobbet.</span></div></div><button class="btn big" data-act="ledit" data-id="${x.id}">Redigera annonsen</button><p class="mute small" style="margin-top:-4px">Du kan ändra annonsen tills en joxare är vald.</p>`);
+      : `<div class="waitcard"><span class="em wc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div class="grow"><strong>Väntar på joxare</strong><span class="mute small">Inget intresse än. Du får en notis.</span></div></div><button class="btn big" data-act="ledit" data-id="${x.id}">Redigera annonsen</button><p class="mute small" style="margin-top:-4px">Du kan ändra annonsen tills en joxare är vald.</p>`);
   }
   if (x.status !== 'open' && x.status !== 'cancelled' && stepOf(x.status) >= 0) parts.push(`<div class="card">${stepper(x)}</div>`);
   if (other && x.status !== 'open') parts.push(`<button class="card tap" data-act="ov" data-type="${k ? 'worker' : 'customer'}" data-id="${esc(k ? x.workerId : x.customerId)}"><div class="row">${avatar(other)}<div class="grow"><strong>${esc(pubName(other))}</strong><p class="mute small">${k ? esc(w.school) + ' · ' + workerRate(x.workerId).rate + ' kr/h' : 'Kund'}</p></div></div></button>`);
@@ -2184,7 +2192,7 @@ function wTeamsCard() {
   const mine = myTeams(); const reqs = S.treqs.filter(x => x.leader === S.uid && x.status !== 'declined'); const open = reqs.filter(x => x.status === 'open').length;
   return `<div class="card stack tm-wcard"><div class="row between"><h2>Team</h2>${open ? `<span class="pill warn">${open} ny${open > 1 ? 'a' : ''}</span>` : ''}</div>
    ${mine.length ? mine.map(t => { const [a, b] = tcol(t); const n = reqs.filter(x => x.tid === t.id && x.status === 'open').length; return `<button class="tm-mine" data-act="ov" data-type="team" data-id="${esc(t.id)}" style="--ta:${a};--tb:${b}">${teamLogo(t)}<span class="grow"><strong>${esc(t.name)}</strong><span class="mute small">${t.leader === S.uid ? 'Du är teamledare' : 'Du är med i teamet'}${n ? ` · ${n} ny förfrågan` : ''}</span></span><span class="pill ${teamOk(t.id) ? 'ok' : (S.d.teamok[t.id] ? 'bad' : 'warn')}">${teamOk(t.id) ? 'Godkänt' : S.d.teamok[t.id] ? 'Avslaget' : 'Väntar'}</span></button>`; }).join('')
-   : `<p class="mute small">Jobba ihop med andra verifierade joxare under eget namn, egen logga och eget pris. Team startas inte i appen – mejla oss så skickar vi några frågor om er erfarenhet. Joxat godkänner och skapar teamet åt er.</p>`}
+   : `<p class="mute small">Jobba ihop med andra joxare under eget namn och pris. Mejla oss för att starta ett team.</p>`}
    <a class="btn" href="${TEAM_MAIL}">${mine.length ? 'Mejla oss om ett nytt team' : 'Mejla oss och be om ett team'}</a></div>`;
 }
 function adminTeams() {
