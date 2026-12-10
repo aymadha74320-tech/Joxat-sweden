@@ -66,6 +66,15 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     { const ln = await A.evaluate(async () => { const sel = b => fetch('/fake/select', { method: 'POST', body: JSON.stringify(b) }).then(r => r.json()); const c = await sel({ parent: 'customers' }); const p = await sel({ parent: 'cprivate' }); return { pub: c.map(x => x.data.lastName), priv: p.map(x => x.data.lastName) }; });
       if (ln.pub.includes('Berg') || !ln.pub.includes('B') || !ln.priv.includes('Berg')) throw new Error('efternamnet ska vara privat: ' + JSON.stringify(ln)); } await A.screenshot({ path: '/tmp/s-02-khome.png', fullPage: true });
   });
+  await step('kund utan profilbild får fylla i det på plats, inte blockeras', async () => {
+    const setPhoto = v => A.evaluate(async v => { const c = await fetch('/fake/select', { method: 'POST', body: JSON.stringify({ parent: 'customers' }) }).then(r => r.json()); const me = c.find(x => x.data.firstName === 'Anna'); await fetch('/fake/upsert', { method: 'POST', body: JSON.stringify({ path: me.path, data: { ...me.data, photo: v } }) }); return me.data.photo; }, v);
+    const old = await setPhoto(null); await A.waitForTimeout(800);
+    await A.goto(BASE + 'kund'); await A.waitForSelector('.attn >> text=Gör klart din profil');
+    await A.click('.cat[data-act=newcat] >> nth=0'); await A.waitForSelector('.sheet [data-act=svcpick]'); await A.click('.sheet [data-act=close]'); await A.waitForTimeout(400);
+    await A.click('.attn [data-act=needgo]'); await A.waitForSelector('details.acc[open] >> text=Ladda upp profilbild'); await A.screenshot({ path: '/tmp/s-needs.png' });
+    await setPhoto(old); await A.waitForTimeout(800); await A.goto(BASE + 'kund'); await A.waitForTimeout(500);
+    if (await A.$('.attn >> text=Gör klart din profil')) throw new Error('kravet försvann inte när bilden fanns');
+  });
   await step('kund lägger upp jobb (adress hamnar i privat dokument)', async () => {
     await A.click('[data-act=newcat][data-cat=tradgard]'); await A.waitForSelector('.sheet.full'); await A.waitForTimeout(500); await A.screenshot({ path: '/tmp/s-svc.png' }); await A.click('.cat[data-act=svcpick] >> text=Klippa gräs'); await A.waitForSelector('form[data-form=svcDesc]'); await A.waitForTimeout(500); await A.screenshot({ path: '/tmp/s-svcdesc.png' });
     await A.fill('form[data-form=svcDesc] [name=desc]', 'Gräsmattan behöver klippas.'); await A.click('form[data-form=svcDesc] button.pri'); await A.waitForSelector('form[data-form=nl3]');

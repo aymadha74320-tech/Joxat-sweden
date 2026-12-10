@@ -43,7 +43,7 @@ async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new Text
 const codeHash = (lid, code) => sha('joxat:' + lid + ':' + code);
 const rand4 = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0');
 const fmtDur = (h) => { const m = Math.round((h || 1) * 60); const hh = Math.floor(m / 60), mm = m % 60; return (hh ? hh + ' h' : '') + (hh && mm ? ' ' : '') + (mm ? mm + ' min' : ''); };
-const stars = (a) => { const r = Math.round(a || 0); return r ? '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r) : '<span class="newbadge">Ny</span>'; };
+const stars = (a) => { const r = Math.round(a || 0); return r ? '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r) : ''; };
 const HOSTED = window.JOXAT_HOSTED || null; // set when running on the own website (Cloudflare) instead of inside Claude
 function dbErr(e) { if (HOSTED && e && e.message && typeof e.message === 'string') return e.message; const c = e && e.code; if (c === 'quota_exceeded') return 'Databasen är full – kontakta admin.'; if (c === 'invalid_argument') return 'Du saknar behörighet att spara här (be ägaren ge dig rollen Contributor).'; if (c === 'resource_exhausted') return 'För många anrop – vänta en stund.'; return 'Kunde inte spara – försök igen.'; }
 async function guard(fn) { if (S.busy) return; S.busy = true; try { await fn(); } catch (e) { console.error(e); toast(dbErr(e)); } finally { S.busy = false; render(true); } }
@@ -492,7 +492,7 @@ function loginView(app, prof) {
     <label class="f">Gatuadress<input class="i" name="address" autocomplete="street-address" placeholder="Gatan 1" required></label>
     <div class="grid2"><label class="f">E-post<input class="i" name="email" type="email" autocomplete="email" required${HOSTED ? ` value="${esc(HOSTED.email)}" readonly` : ''}></label><label class="f">Telefon<input class="i" name="phone" type="tel" autocomplete="tel" placeholder="070-123 45 67" required></label></div>
     ${pwFields('new-password')}
-    <label class="f">Profilbild <span class="hint">Obligatorisk. JPG/PNG, max 10 MB</span><input class="i" name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
+    <label class="f">Profilbild <span class="hint">Joxaren ser vem du är och du ser vem som kommer. Tryggt för er båda.</span><input class="i" name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
     ${trustNote()}
     <label class="check"><input type="checkbox" name="terms"> <span>Jag godkänner <a href="#villkor">villkoren</a> och har läst <a href="#integritet">integritetsinformationen</a>.</span></label>
     <p class="err" role="alert" data-err></p>
@@ -505,7 +505,7 @@ function loginView(app, prof) {
     ${ortSelect('', 'Var bor du?')}
     <div class="grid2"><label class="f">E-post <span class="hint">Privat</span><input class="i" name="email" type="email" autocomplete="email" required${HOSTED ? ` value="${esc(HOSTED.email)}" readonly` : ''}></label><label class="f">Telefon <span class="hint">Privat</span><input class="i" name="phone" type="tel" required></label></div>
     ${pwFields('new-password')}
-    <label class="f">Profilbild <span class="hint">Obligatorisk. JPG/PNG, max 10 MB</span><input class="i" name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
+    <label class="f">Profilbild <span class="hint">Kunden ser vem som kommer och du ser vem du hjälper. Tryggt för er båda.</span><input class="i" name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
     ${trustNote()}
     <label class="f">CV <span class="hint">Obligatoriskt. PDF, max 10 MB</span><input class="i" name="cv" type="file" accept="application/pdf" required></label>
     <details class="morebox"><summary>Berätta mer om dig <span class="hint">Valfritt – kan fyllas i senare under Profil</span></summary><div class="stack" style="margin-top:10px">
@@ -587,6 +587,7 @@ function attnItems(app) {
   const out = []; const jobName = x => esc(x.tpl || catOf(x.cat).name);
   const open = (type, id) => `data-act="ov" data-type="${type}" data-id="${esc(id)}"`;
   if (app === 'kund') {
+    { const m = kundMissing(); if (m.length) out.push({ p: -1, ic: 'check', t: 'Gör klart din profil', s: m.includes('photo') ? 'Lägg till en profilbild så känner ni er båda trygga när ni ses.' : `Lägg till ${m.map(k => NEED_LABEL[k].toLowerCase()).join(' och ')} innan du bokar.`, b: 'Fixa', a: 'data-act="needgo" data-acc="Profilbild"' }); }
     for (const x of myListings()) {
       if (x.status === 'awaiting') out.push({ p: 0, ic: 'check', t: 'Är jobbet klart?', s: `Joxaren har avslutat ${jobName(x)}. Svara JA eller NEJ.`, b: 'Svara nu', a: open('job', x.id) });
       else if (x.status === 'arrived') out.push({ p: 0, ic: 'key', t: 'Joxaren är framme', s: `Visa din fyrsiffriga kod för ${jobName(x)}.`, b: 'Visa koden', a: open('job', x.id) });
@@ -663,7 +664,7 @@ function kWorkers() {
   if (tab === 'team') return `<div class="stack"><h1>Team</h1>${seg}${kTeams()}</div>`;
   const ws = [...Object.entries(S.d.workers).filter(([id]) => !S.d.blocks[id]?.blocked), ...(showDemo() ? Object.entries(DEMO.w) : [])];
   return `<div class="stack"><h1>Joxare</h1>${seg}
-  ${ws.length ? ws.map(([id, w]) => { const r = workerRate(id); const v = vById(id); return `<button class="card tap" data-act="ov" data-type="worker" data-id="${esc(id)}"><div class="row">${avatar(w)}<div class="grow"><strong>${esc(pubName(w))}</strong>${id === S.uid ? ' <span class="pill">Det här är du</span>' : ''}<p class="mute small">${esc(w.school)}</p><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'på Joxat'}</p></div><div style="text-align:right"><strong>${r.rate} kr/h</strong></div></div></button>`; }).join('') : '<div class="empty">Inga joxare har registrerat sig ännu.</div>'}</div>`;
+  ${ws.length ? ws.map(([id, w]) => { const r = workerRate(id); const v = vById(id); return `<button class="card tap" data-act="ov" data-type="worker" data-id="${esc(id)}"><div class="row">${avatar(w)}<div class="grow"><strong>${esc(pubName(w))}</strong>${id === S.uid ? ' <span class="pill">Det här är du</span>' : ''}<p class="mute small">${esc(w.school)}</p><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''}</p></div><div style="text-align:right"><strong>${r.rate} kr/h</strong></div></div></button>`; }).join('') : '<div class="empty">Inga joxare har registrerat sig ännu.</div>'}</div>`;
 }
 function kNew() {
   const n = S.ui.nl || (S.ui.nl = { step: 1 }); const e = S.ui.err.nl;
@@ -696,7 +697,7 @@ function kNew() {
   </div><div ${wz(4)}><p class="note small">Bilder tas före och efter jobbet.</p>
   ${e ? `<p class="err" role="alert">${esc(e)}</p>` : ''}
   ${n.editId ? `<button class="btn pri big" ${S.busy ? 'disabled' : ''}>Spara ändringar</button>
-  <button type="button" class="btn big" data-act="leditcancel">Avbryt</button></div>${wznav}</form>` : `<button class="btn pri big" ${S.busy ? 'disabled' : ''}>Publicera annonsen</button>
+  <button type="button" class="btn big" data-act="leditcancel">Avbryt</button></div>${wznav}</form>` : `${needsInline('publicerar')}<button class="btn pri big" ${S.busy || kundMissing().length ? 'disabled' : ''}>Publicera annonsen</button>
   <button type="button" class="btn big" data-act="draftsave" ${S.busy ? 'disabled' : ''}>Spara som utkast</button>
   <p class="mute small" style="text-align:center">Ett utkast syns bara för dig. Du hittar det under plusknappen.</p></div>${wznav}</form>`}`;
 }
@@ -752,10 +753,26 @@ function collapseCards(html) {
   return t.innerHTML;
 }
 document.addEventListener('toggle', e => { const d = e.target; if (d instanceof HTMLDetailsElement && d.dataset.acc) { S.ui.acc = { ...(S.ui.acc || {}), [d.dataset.acc]: d.open }; } }, true);
+// Kunden kan inte boka förrän profilen är komplett: profilbild, telefon och adress
+const NEED_LABEL = { photo: 'Profilbild', phone: 'Telefonnummer', address: 'Adress' };
+function kundMissing() {
+  const me = S.d.customers[S.uid]; if (!me) return [];
+  const cp = S.cpriv; const m = [];
+  if (!me.photo) m.push('photo');
+  if (cp !== undefined && (!cp || !String(cp.phone || '').trim())) m.push('phone');
+  return m;
+}
+// Visas direkt där man ska boka (sista steget i annonsen, val av joxare, teamförfrågan) – fyll i på plats, ingen omväg
+function needsInline(what) {
+  const m = kundMissing(); if (!m.length) return '';
+  return `<div class="needs-in" role="status"><p class="nh">Lägg till innan du ${what}</p>${m.includes('photo') ? '<p class="mute small" style="margin:-6px 0 0">Med profilbild ser joxaren vem du är och du ser vem som kommer. Tryggt för er båda.</p>' : ''}
+   ${m.includes('photo') ? `<div class="needrow"><span class="nd" aria-hidden="true"></span><span class="nl">Profilbild</span><label class="btn sm pri">Ladda upp<input type="file" accept="image/png,image/jpeg,image/webp" data-change="kphoto" hidden></label></div>` : ''}
+   ${m.includes('phone') ? `<div class="needrow"><span class="nd" aria-hidden="true"></span><input class="i" id="needphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ditt telefonnummer" aria-label="Ditt telefonnummer"><button type="button" class="btn sm pri" data-act="needphone">Spara</button></div>` : ''}</div>`;
+}
 function kSettings() {
   const me = S.d.customers[S.uid]; const cp = S.cpriv || {}; const pm = modePref('kund');
   return `<div class="stack"><h1>Inställningar</h1>
-  <div class="card stack"><h2>Profilbild</h2>${me.photo ? '' : '<div class="note warn small">Du saknar profilbild. Ladda upp en så att joxare och team vet vem de möter.</div>'}<div class="row">${avatar(me, 1, 'lg')}<label class="btn sm">${me.photo ? 'Byt profilbild' : 'Ladda upp profilbild'}<input type="file" accept="image/png,image/jpeg,image/webp" data-change="kphoto" hidden></label></div>${trustNote()}</div>
+  <div class="card stack"><h2>Profilbild</h2>${me.photo ? '' : '<div class="note warn small">Lägg till en profilbild. Joxaren ser vem du är och du ser vem som kommer. Tryggt för er båda.</div>'}<div class="row">${avatar(me, 1, 'lg')}<label class="btn sm">${me.photo ? 'Byt profilbild' : 'Ladda upp profilbild'}<input type="file" accept="image/png,image/jpeg,image/webp" data-change="kphoto" hidden></label></div>${trustNote()}</div>
   <form class="card stack" data-form="kProfile"><h2>Profil</h2><div class="grid2"><label class="f">Förnamn<input class="i" name="firstName" value="${esc(me.firstName)}" required></label><label class="f">Efternamn<input class="i" name="lastName" value="${esc(myLastName('kund'))}" required> <span class="hint">Andra ser bara första bokstaven</span></label></div>
    <label class="f">Telefon <span class="hint">Privat</span><input class="i" name="phone" type="tel" value="${esc(cp.phone || '')}"></label><button class="btn pri">Spara profil</button></form>
   <form class="card stack" data-form="kAddr"><h2>Adresser</h2>${(cp.addresses || []).map((a, i) => `<div class="row between"><span>${esc(a)}${a === cp.address ? ' <span class="pill">Standard</span>' : ''}</span><span class="row">${a !== cp.address ? `<button type="button" class="btn sm" data-act="addrdef" data-i="${i}">Gör standard</button>` : ''}<button type="button" class="btn sm bad" data-act="addrdel" data-i="${i}">Ta bort</button></span></div>`).join('') || '<p class="mute">Inga sparade adresser.</p>'}
@@ -896,7 +913,7 @@ function jobSwipe(x, back) {
    <div class="ja-tags">${x.when === 'now' ? '<span class="ja-now">Nu – så snart som möjligt</span>' : `<span class="ja-when">${fmtDT(x.startAt)}</span>`}${isFresh(x) ? '<span class="ja-new">Nytt</span>' : ''}</div><h2>${esc(x.tpl || c.name)}</h2>${x.customerId === S.uid ? '<span class="pill" style="align-self:flex-start">Din egen annons</span>' : ''}
    <p class="mute" style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">${esc(x.desc)}</p>
    <dl class="kv"><dt>När</dt><dd>${x.when === 'now' ? 'Så snart som möjligt' : fmtDT(x.startAt)}</dd><dt>Tid</dt><dd>ca ${fmtDur(x.dur)}</dd><dt>Plats</dt><dd>Växjö</dd><dt>Bilder</dt><dd>${esc(photoLabel(x.photoMode))}</dd></dl>
-   <div class="row" style="margin-top:auto">${avatar(cu)}<div><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'på Joxat'}</p></div></div></div>`;
+   <div class="row" style="margin-top:auto">${avatar(cu)}<div><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''}</p></div></div></div>`;
 }
 function wWallet() {
   const done = S.listings.filter(x => x.workerId === S.uid && x.status === 'done').sort((a, b) => b.doneAt - a.doneAt);
@@ -989,7 +1006,7 @@ function wProfile() {
   ${v.idVerified ? '' : idCard()}
   <div class="card row between"><div><p class="mute small">Ditt timpris</p><strong style="font-family:var(--dfont);font-size:26px">${r.rate} kr/h</strong></div><div style="text-align:right"><span class="stars">${stars(r.avg)}</span><p class="small mute">${r.n ? r.avg.toFixed(1) + ' · ' + r.n + (r.n === 1 ? ' omdöme' : ' omdömen') : 'Inga omdömen än'} · ${r.done} jobb</p></div></div>
   
-  ${!me.photo || !me.cv ? `<div class="note warn small">${!me.photo ? 'Profilbild saknas. ' : ''}${!me.cv ? 'CV saknas. ' : ''}Lägg till under Redigera profil.</div>` : ''}
+  ${!me.photo || !me.cv ? `<div class="note warn small">${!me.photo ? 'Lägg till en profilbild. Kunden ser vem som kommer och du ser vem du hjälper. ' : ''}${!me.cv ? 'CV saknas. ' : ''}Lägg till under Redigera profil.</div>` : ''}
   <details class="card editbox" ${S.ui.editOpen || !me.photo || !me.cv ? 'open' : ''}><summary><h2>Redigera profil</h2></summary><div class="stack" style="margin-top:12px"><div class="row"><label class="btn sm">${me.photo ? 'Byt profilbild' : 'Ladda upp profilbild'}<input type="file" accept="image/png,image/jpeg,image/webp" data-change="wphoto" hidden></label>
    <label class="btn sm">${me.cv ? 'Byt CV' : 'Ladda upp CV'}<input type="file" accept="application/pdf" data-change="wcv" hidden></label></div>${me.cv ? `<a class="hint" href="${blob(me.cv)}" target="_blank" rel="noopener">Visa nuvarande CV</a>` : ''}</div>
   <form class="stack" data-form="wProfile" style="margin-top:12px">
@@ -1073,7 +1090,7 @@ const OV = {
   worker(o) {
     const w = wById(o.id); if (!w) return sheet('Joxare', '<div class="empty">Profilen finns inte.</div>');
     const r = workerRate(o.id); const v = vById(o.id);
-    return sheet(pubName(w), `<div class="stack"><div class="row">${avatar(w, 0, 'lg')}<div><h2>${esc(pubName(w))}</h2><p class="mute">${esc(w.school)}${w.showProgram && w.program ? ' · ' + esc(w.program) : ''}</p><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'på Joxat'}</p></div></div>
+    return sheet(pubName(w), `<div class="stack"><div class="row">${avatar(w, 0, 'lg')}<div><h2>${esc(pubName(w))}</h2><p class="mute">${esc(w.school)}${w.showProgram && w.program ? ' · ' + esc(w.program) : ''}</p><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''}</p></div></div>
      <div class="row"><span class="pill">${r.rate} kr/h</span><span class="pill">${r.done} ${r.done === 1 ? 'klart jobb' : 'klara jobb'}</span><span class="pill ${v.idVerified ? 'ok' : 'warn'}">${v.idVerified ? 'ID verifierat' : 'ID ej verifierat'}</span><span class="pill ${v.schoolVerified ? 'ok' : 'warn'}">${v.schoolVerified ? 'Skola verifierad' : 'Skola ej verifierad'}</span></div>
      ${w.bio ? `<div class="card"><h3>Om mig</h3><p style="margin-top:4px">${esc(w.bio)}</p></div>` : ''}
      ${w.cv ? `<a class="btn" href="${blob(w.cv)}" target="_blank" rel="noopener">Öppna CV (PDF)</a>` : ''}
@@ -1081,7 +1098,7 @@ const OV = {
   },
   customer(o) {
     const c = S.d.customers[o.id]; const r = rating(o.id, 'joxare');
-    return sheet('Kundprofil', `<div class="stack"><div class="row">${avatar(c, 1, 'lg')}<div><h2>${esc(pubName(c))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'på Joxat'}</p><p class="mute small">Medlem sedan ${fmtD(c?.createdAt)}</p></div></div><h3>Omdömen från joxare</h3>${reviewList(r.list)}</div>`);
+    return sheet('Kundprofil', `<div class="stack"><div class="row">${avatar(c, 1, 'lg')}<div><h2>${esc(pubName(c))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''}</p><p class="mute small">Medlem sedan ${fmtD(c?.createdAt)}</p></div></div><h3>Omdömen från joxare</h3>${reviewList(r.list)}</div>`);
   },
   wjob(o) {
     const x = L(o.id); if (!x) return sheet('Jobb', '<div class="empty">Jobbet finns inte längre.</div>');
@@ -1090,8 +1107,10 @@ const OV = {
     const me = S.d.workers[S.uid]; const school = x.when === 'scheduled' && inSchool(me, x.startAt);
     return sheet(x.tpl || c.name, `<div class="stack">${x.img ? `<img class="jobimg" src="${blob(x.img)}" alt="Bild på jobbet">` : `<div style="font-size:44px" aria-hidden="true">${c.em}</div>`}
      <p>${esc(x.desc)}</p>
-     <dl class="kv"><dt>Datum/tid</dt><dd>${x.when === 'now' ? 'Så snart som möjligt' : fmtDT(x.startAt)}</dd><dt>Uppskattad tid</dt><dd>${fmtDur(x.dur)}</dd><dt>Plats</dt><dd>Växjö <span class="mute small">(exakt adress visas när kunden valt dig)</span></dd><dt>Krav</dt><dd>${esc(photoLabel(x.photoMode))}</dd><dt>Ditt pris</dt><dd>${workerRate(S.uid).rate} kr/h · ≈ ${kr(workerRate(S.uid).rate * x.dur * (1 - COMMISSION))} till dig efter ${Math.round(COMMISSION * 100)} % avgift</dd></dl>
-     <button class="card tap" data-act="ov" data-type="customer" data-id="${esc(x.customerId)}"><div class="row">${avatar(cu)}<div class="grow"><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' · ' + r.n + (r.n === 1 ? ' omdöme' : ' omdömen') : 'på Joxat'}</p></div><span class="mute small">Visa profil</span></div></button>
+     <div class="jfacts"><div class="jprice"><small>Du får ca</small><strong>${kr(workerRate(S.uid).rate * x.dur * (1 - COMMISSION))}</strong></div>
+      <div class="jchips"><span>${x.when === 'now' ? '⚡ Nu' : '📅 ' + fmtDT(x.startAt)}</span><span>⏱ ${fmtDur(x.dur)}</span><span>📍 Växjö</span><span>📷 Före & efter</span></div></div>
+     <button class="card tap" data-act="ov" data-type="customer" data-id="${esc(x.customerId)}"><div class="row">${avatar(cu)}<div class="grow"><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' · ' + r.n + (r.n === 1 ? ' omdöme' : ' omdömen') : ''}</p></div><span class="mute small">Visa profil</span></div></button>
+     ${x.status === 'open' && x.customerId !== S.uid ? '<p class="tline">📍 Adressen visas när du valts · 🔢 Du startar med kundens kod</p>' : ''}
      ${x.customerId === S.uid ? '<div class="note">Det här är din egen annons från kundappen.</div>' : ''}
      ${school ? '<div class="note warn">Tiden krockar med ditt skolschema.</div>' : ''}
      ${x.status !== 'open' ? '<div class="note">Jobbet är inte längre öppet.</div>'
@@ -1106,9 +1125,10 @@ const OV = {
     if (!pool.length) return sheet('Välj joxare', `<div class="empty">Ingen har visat intresse än. Den här vyn uppdateras direkt när någon gör det – du kan också stänga och välja senare via notisen.</div>${x.customerId === S.uid && x.status === 'open' ? `<button class="btn big" data-act="ledit" data-id="${x.id}">Redigera annonsen</button>` : ''}`);
     const [a, b] = pool; const card = (i, back) => { const w = S.d.workers[i.workerId]; const r = workerRate(i.workerId); return `<div class="swcard ${back ? 'back' : ''}" ${back ? '' : `data-swipe="pick" data-id="${esc(i.workerId)}" data-lid="${x.id}"`}><div class="ph">${w?.photo ? `<img src="${blob(w.photo)}" alt="">` : ''}</div>
       <span class="stamp yes">VÄLJ</span><span class="stamp no">NEJ</span><span class="stamp up">VÄNTELISTA</span>
-      <div class="info"><h2>${esc(pubName(w))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''} · <strong>${r.rate} kr/h</strong></p><p class="small" style="opacity:.85">${esc(w?.school || '')}${i.state === 'waitlist' ? ' · på väntelistan' : ''}</p></div></div>`; };
-    return sheet('Välj joxare', `<p class="mute small">${pool.length} ${pool.length === 1 ? 'intresserad' : 'intresserade'} för ${esc(x.tpl || catOf(x.cat).name)}</p><div class="deck" id="deck">${b ? card(b, 1) : ''}${card(a)}</div>
+      <div class="info"><h2>${esc(pubName(w))}</h2><p>${r.n ? `<span class="stars">${stars(r.avg)}</span> ${r.avg.toFixed(1)} (${r.n}) · ` : ''}<strong>${r.rate} kr/h</strong></p><p class="small" style="opacity:.85">${esc(w?.school || '')}${i.state === 'waitlist' ? ' · på väntelistan' : ''}</p>${(S.d.verifications[i.workerId] || {}).idVerified ? '<span class="vtag">✓ Verifierad</span>' : ''}</div></div>`; };
+    return sheet('Välj joxare', `${needsInline('väljer joxare')}<p class="mute small">${pool.length} ${pool.length === 1 ? 'intresserad' : 'intresserade'} för ${esc(x.tpl || catOf(x.cat).name)}</p><div class="deck" id="deck">${b ? card(b, 1) : ''}${card(a)}</div>
      <div class="actions">${actBtn('no', 'pick', 'left', a.workerId, x.id, I.x, '← Svep vänster', 'Nej tack')}${actBtn('up', 'pick', 'up', a.workerId, x.id, I.up, '↑ Svep upp', 'Väntelista')}${actBtn('down', 'pick', 'down', a.workerId, x.id, I.down, '↓ Svep ner', 'Hela profilen')}${actBtn('yes', 'pick', 'right', a.workerId, x.id, I.check, '→ Svep höger', 'Välj')}</div>
+     <p class="tline">🔒 Du betalar när jobbet är klart · 🔢 Startar med din kod</p>
      <button class="btn big" data-act="close" style="margin-top:12px">Välj senare</button>`);
   },
   svc(o) {
@@ -1606,6 +1626,7 @@ async function wSwipe(lid, d) {
   if (d === 'left') { await privSet('skipped', { [lid]: true }); return render(true); }
 }
 async function pick(lid, wid, d) {
+  if (d !== 'down' && d !== 'left' && kundMissing().length) return toast('Lägg till profilbild och telefon överst först.');
   if (d === 'down') return openOv({ type: 'worker', id: wid, back: { type: 'choose', id: lid } });
   const ref = doc(`interests/${lid}_${wid}`);
   if (d === 'left') return guard(async () => { await ref.update({ state: 'rejected' }); });
@@ -1643,6 +1664,8 @@ const act = {
   logout(d) { if (HOSTED) { if (confirm('Logga ut från Joxat på den här enheten?')) HOSTED.logout(); return; } setSess(d.app, false); S.ui.auth = { ...(S.ui.auth || {}), [d.app]: 'login' }; go(d.app + '-login'); toast('Du är utloggad'); render(true); },
   mode(d) { try { localStorage.setItem('jx-mode-' + d.app, d.v); } catch (e) {} render(true); },
   tojobs() { const j = document.getElementById('jx-jobs'); if (j) j.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  needphone() { const el = $('#needphone'); const v = (el?.value || '').trim(); if (v.replace(/\D/g, '').length < 7) { toast('Skriv ett giltigt telefonnummer.'); el?.focus(); return; } guard(async () => { await cprivSet({ phone: v }); toast('Telefonnumret är sparat'); }); },
+  needgo(d) { S.ui.acc = { ...(S.ui.acc || {}), [d.acc]: true }; if (S.ov) S.ov = null; go('kund-settings'); },
   bigtext(d) { if (window.jxBigText) window.jxBigText(d.v === '1'); render(true); toast(d.v === '1' ? 'Större text är på' : 'Normal textstorlek'); },
   amode() { const v = mode('admin') === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('jx-mode-admin', v); } catch (e) {} render(true); },
   newcat(d) { openOv({ type: 'svc', id: d.cat }); },
@@ -1920,13 +1943,14 @@ const forms = {
     const title = other ? (v.title || '').trim() : f.dataset.tpl; if (other && title.length < 3) return err('Skriv kort vad du behöver hjälp med (minst 3 tecken).');
     if ((v.desc || '').trim().length < 5) return err('Beskriv vad som ska göras (minst 5 tecken).');
     const prev = S.ui.nl && S.ui.nl.cat === f.dataset.cat ? S.ui.nl : { when: 'now' };
-    S.ui.nl = { ...prev, step: 3, cat: f.dataset.cat, tpl: title.slice(0, 60), other, desc: v.desc.trim(), follow: (v.follow || '').trim() }; S.ui.err.nl = null; S.ov = null;
+    S.ui.nl = { ...prev, step: 3, sub: 1, cat: f.dataset.cat, tpl: title.slice(0, 60), other, desc: v.desc.trim(), follow: (v.follow || '').trim() }; S.ui.err.nl = null; S.ov = null;
     if (route() === 'kund-new') render(true); else go('kund-new'); },
   nl2(fd) { const c = catOf(S.ui.nl.cat); const v = Object.fromEntries(fd);
     if (c.tpl.length) { if (!S.ui.nl.tpl) { S.ui.err.nl = 'Välj ett snabbval.'; return render(true); } S.ui.nl.follow = (v.follow || '').trim(); }
     else { if (!(v.tpl || '').trim()) { S.ui.err.nl = 'Beskriv kort vad du behöver hjälp med.'; return render(true); } S.ui.nl.tpl = v.tpl.trim(); }
     S.ui.err.nl = null; S.ui.nl.step = 3; render(true); },
   async nl3(fd) {
+    if (!S.ui.nl?.editId && kundMissing().length) return toast('Lägg till profilbild och telefon ovanför knappen först.');
     saveNl(); const n = S.ui.nl; const err = m => { S.ui.err.nl = m; render(true); };
     if (!(n.desc || '').trim()) return err('Skriv en beskrivning.');
     if (!n.editId && myListings().some(mustPay)) return err('Du behöver swisha för ditt senaste jobb innan du kan lägga upp ett nytt.');
@@ -2166,7 +2190,7 @@ const tChip = (name, v, label) => `<button type="button" data-act="tfill" data-n
 const tNeedsMe = x => (x.customerId === S.uid && x.status === 'offered') || (x.leader === S.uid && x.status === 'open');
 const tSearchTxt = t => [t.name, t.focus, catOf(t.cat).name, ...teamServices(t).map(v => v.name)].join(' ').toLowerCase();
 const avStack = (ids, n = 4) => `<span class="tm-avs">${ids.slice(0, n).map(id => avatar(wById(id), 0, 'xs')).join('')}${ids.length > n ? `<span class="avatar xs more">+${ids.length - n}</span>` : ''}</span>`;
-const memberRow = id => { const w = wById(id); if (!w) return ''; const r = workerRate(id); return `<button class="tm-mem" data-act="ov" data-type="worker" data-id="${esc(id)}">${avatar(w, 0, 'sm')}<span class="grow"><strong>${esc(pubName(w))}</strong><span class="mute small">${esc(w.school || '')}${w.showProgram && w.program ? ' · ' + esc(w.program) : ''}</span></span><span class="tm-mem-r">${r.n ? `<span class="tm-rate">★ ${r.avg.toFixed(1)}</span>` : '<span class="newbadge">Ny</span>'}<span class="mute small">${r.done} jobb</span></span></button>`; };
+const memberRow = id => { const w = wById(id); if (!w) return ''; const r = workerRate(id); return `<button class="tm-mem" data-act="ov" data-type="worker" data-id="${esc(id)}">${avatar(w, 0, 'sm')}<span class="grow"><strong>${esc(pubName(w))}</strong><span class="mute small">${esc(w.school || '')}${w.showProgram && w.program ? ' · ' + esc(w.program) : ''}</span></span><span class="tm-mem-r">${r.n ? `<span class="tm-rate">★ ${r.avg.toFixed(1)}</span>` : ''}<span class="mute small">${r.done} jobb</span></span></button>`; };
 function teamCard(t) {
   const c = catOf(t.cat); const st = teamStats(t); const [a, b] = tcol(t); const mem = teamMembers(t);
   return `<button class="tm-card" data-act="ov" data-type="team" data-id="${esc(t.id)}" data-q="${esc(tSearchTxt(t))}" style="--ta:${a};--tb:${b}">
@@ -2232,7 +2256,7 @@ Object.assign(OV, {
      <div><label class="f">När passar det?<input class="i" name="wish" maxlength="120" placeholder="T.ex. lördag förmiddag"></label><div class="tm-chips tm-quick">${['Så snart som möjligt', 'I veckan', 'Nästa helg', 'Flexibelt'].map(v => tChip('wish', v)).join('')}</div></div>
      <label class="f">Budget <span class="hint">valfritt</span><input class="i" name="budget" type="number" min="0" step="50" inputmode="numeric" placeholder="kr"></label>
      <p class="tm-fine">Inget är bindande. Teamet svarar med ett prisförslag som du själv godkänner.</p>
-     <p class="err small" data-err></p><button class="btn pri big">Skicka förfrågan</button></form>`, { back: { act: 'close' } });
+     ${needsInline('skickar förfrågan')}<p class="err small" data-err></p><button class="btn pri big" ${kundMissing().length ? 'disabled' : ''}>Skicka förfrågan</button></form>`, { back: { act: 'close' } });
   },
   treq(o) {
     const x = S.treqs.find(r => r.id === o.id); if (!x) return sheet('Förfrågan', '<div class="empty">Förfrågan finns inte.</div>');
@@ -2299,6 +2323,7 @@ Object.assign(forms, {
   async treqNew(fd, f) {
     const err = m => { f.querySelector('[data-err]').textContent = m; }; const id = f.dataset.id; const t = teamById(id);
     if (!t) return err('Teamet finns inte.');
+    if (kundMissing().length) return err('Lägg till profilbild och telefon först.');
     if (isDemo(id) || !teamOk(id)) return err('Det här teamet tar inte emot förfrågningar just nu.');
     const desc = String(fd.get('desc') || '').trim(); if (desc.length < 5) return err('Beskriv jobbet med några ord.');
     const budget = Math.max(0, Math.round(+fd.get('budget') || 0));
