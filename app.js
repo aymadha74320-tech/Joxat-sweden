@@ -362,7 +362,7 @@ function shell(app, body, active, key) {
   return `<div class="shell">${window.jxStrip ? jxStrip() : ''}
   <header class="topbar"><a class="brand" href="#" style="text-decoration:none">${logo()}Joxat <small>${app === 'kund' ? 'Kund' : 'Joxare'}</small></a>
   <button class="iconbtn" data-act="ov" data-type="notifs" aria-label="Notiser${n ? ', ' + n + ' olästa' : ''}">${I.bell}${n ? `<span class="badge">${n}</span>` : ''}</button></header>
-  <main class="page">${window.jxHero ? jxHero(key || active) : ''}${body}</main>
+  <main class="page">${window.jxHero ? `<div class="hero-wrap ${(key || active) === app ? 'home' : 'mini'}">${jxHero(key || active)}</div>` : ''}${body}</main>
   <nav class="bottomnav" aria-label="Huvudmeny">${tabs.map(t => t[3]
     ? `<a href="#${t[0]}" data-act="plusnew" aria-label="Skapa annons"><span class="plus">${t[2]}</span></a>`
     : `<a href="#${t[0]}" ${active === t[0] ? 'aria-current="page"' : ''}>${t[2]}${t[1]}${t[0] === 'joxare-schema' && S.d.workers[S.uid] && myActive().length ? `<span class="badge nb" aria-label="${myActive().length} aktiva jobb">${myActive().length}</span>` : ''}</a>`).join('')}</nav></div>`;
@@ -773,11 +773,11 @@ function wSchema() {
       items.push({ at: at.getTime(), html: `<div class="card lesson"><strong>📚 Lektion</strong><p class="mute small">${esc(l.f)}–${esc(l.t)} · du kan inte gå online då</p></div>` }); } }
   const savedS = Object.keys(S.priv.saved || {}).map(L).filter(x => x && x.status === 'open' && x.when === 'scheduled');
   const mine = myActive(), waiting = myWaiting();
-  return `<div class="stack"><h1>Schema</h1><p class="mute">Aktiva jobb, lektioner, bokningar och tider – två veckor framåt.</p>
+  return `<div class="stack"><h1>Schema</h1><p class="mute">Aktiva jobb, bokningar och tider – två veckor framåt.</p>
   <div class="sec"><h2>🟢 Aktiva jobb</h2>${mine.length ? `<div class="stack">${mine.map(listingCard).join('')}</div>` : '<p class="mute small">Inga aktiva jobb just nu. Gå online på Radar för att hitta jobb som ska göras nu.</p>'}</div>
   ${waiting.length ? `<div class="sec"><h2>⏳ Väntar på kundens val</h2><div class="stack">${waiting.map(jobRow).join('')}</div></div>` : ''}
   <div class="sec"><h2>📆 Kalender</h2></div>
-  ${calHTML(dayGroups(items), 'Inget inbokat de närmaste två veckorna. Lägg in ditt skolschema under Inställningar.')}
+  ${calHTML(dayGroups(items), 'Inget inbokat de närmaste två veckorna. Gå online på Radar för att hitta jobb.')}
   ${plannedBtn()}
   ${savedS.length ? `<div class="sec"><h2>Sparade</h2><div class="stack">${savedS.map(jobRow).join('')}</div></div>` : ''}</div>`;
 }
