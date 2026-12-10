@@ -177,9 +177,9 @@
     return '<svg class="jx-mini" viewBox="0 0 130 230" height="96" width="54" aria-hidden="true" focusable="false">' + (c = char(k, o), k.defs() + c) + '</svg>';
   }
   // Banner överst på en sida: pratbubbla till vänster, paret till höger
-  function hero(key) {
-    var p = pair(key, true);
-    var pill = key === 'kund' ? '<a class="jx-search" href="#kund-new"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Sök tjänst<span class="jx-ex">, t.ex. snöskottning</span></a>' : '';
+  function hero(key, title) {
+    var p = pair(key, true); if (title) p.t = title;
+    var pill = key === 'kund' ? '<a class="jx-search" href="#kund-new"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Sök tjänst</a>' : '';
     return '<section class="jx-hero' + (pill ? ' has-pill' : '') + '"><div class="jx-hero-t">' + p.t + '</div><div class="jx-hero-art" aria-hidden="true">' + p.svg + '</div>' + pill + '</section>';
   }
   // Inloggning: två figurer som hjälper varandra, tätt ihop

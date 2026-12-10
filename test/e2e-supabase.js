@@ -106,7 +106,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
       const ph = w[0] && w[0].data.photo; if (!ph) return 'inget foto-id';
       if (!/^private:[0-9a-f-]+\/cv\//.test(w[0].data.cv || '')) return 'CV ligger inte privat: ' + w[0].data.cv; const r = await fetch('/fake/file/' + encodeURIComponent(ph), { method: 'POST' }); return r.ok ? 'ok' : 'filen saknas ' + ph; });
     if (up !== 'ok') throw new Error('uppladdning: ' + up);
-    await B.goto(BASE + 'joxare/profile'); await B.reload(); await B.waitForSelector('a.hint >> text=Visa nuvarande');
+    await B.goto(BASE + 'joxare/profile'); await B.reload(); await B.waitForSelector('details.editbox'); if (!(await B.$('details.editbox[open]'))) await B.click('details.editbox > summary'); await B.waitForSelector('a.hint >> text=Visa nuvarande');
     await B.waitForFunction(() => /signed=1/.test(document.querySelector('a.hint').getAttribute('href')), null, { timeout: 5000 });
   });
   await step('joxaren skickar in ID-bilder', async () => {
@@ -154,7 +154,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
   });
   await step('admin godkänner joxarens ID', async () => {
-    await B.goto(BASE + 'joxare/profile'); await B.waitForSelector('text=Identitet verifierad', { timeout: 30000 });
+    await B.goto(BASE + 'joxare/profile'); await B.waitForSelector('.pill.ok:text-matches("ID klart|Verifierad")', { timeout: 30000 });
   });
   await step('admin lägger till och tar bort testkonton', async () => {
     await C.click('[data-act=atab][data-v=cfg]'); await C.waitForSelector('#tst-h');
@@ -286,7 +286,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     if (!ok.some(x => x.ok && Math.abs(x.fee - 0.18) < 1e-9)) throw new Error('fel provision ' + JSON.stringify(ok));
   });
   if (process.env.SHOTS) for (const [P, tag, routes] of [[A, 'k', ['kund', 'kund-workers', 'kund-new', 'kund-schema', 'kund-settings']], [B, 'j', ['joxare', 'joxare-schema', 'joxare-wallet', 'joxare-profile', 'joxare-settings']]]) {
-    for (const r of routes) { try { await P.goto(BASE + r); await P.waitForTimeout(1200); await P.screenshot({ path: `/tmp/v-${tag}-${r}.png` }); await P.screenshot({ path: `/tmp/vf-${tag}-${r}.png`, fullPage: true }); if (r === 'joxare') { await P.click('.radar'); await P.waitForTimeout(1600); await P.screenshot({ path: '/tmp/v-j-radar2.png' }); await P.click('.radar'); await P.waitForTimeout(1600); } } catch (e) { console.log('shot', r, e.message.split('\n')[0]); } }
+    for (const r of routes) { try { await P.goto(BASE + r); await P.waitForTimeout(1200); await P.screenshot({ path: `/tmp/v-${tag}-${r}.png` }); await P.screenshot({ path: `/tmp/vf-${tag}-${r}.png`, fullPage: true }); if (process.env.WORDS) { const w = await P.evaluate(() => { const m = document.querySelector('.shell .page'); const t = m ? m.innerText : ''; return { words: t.split(/\s+/).filter(Boolean).length, cards: m ? m.querySelectorAll('.card,.lcard,.attn,.sec,.tm-card,.hero-wrap').length : 0, h: document.documentElement.scrollHeight }; }); require('fs').appendFileSync('/tmp/words.txt', `${tag}-${r} ${JSON.stringify(w)}\n`); } if (r === 'joxare') { await P.click('.radar'); await P.waitForTimeout(1600); await P.screenshot({ path: '/tmp/v-j-radar2.png' }); await P.click('.radar'); await P.waitForTimeout(1600); } } catch (e) { console.log('shot', r, e.message.split('\n')[0]); } }
   }
   await step('logga ut och in igen', async () => {
     const D = await mkCtx('ny'); await signup(D, 'ny@x.se', 'hemligt34');
