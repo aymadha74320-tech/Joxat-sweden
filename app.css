@@ -1663,3 +1663,17 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 }
 @keyframes tm-pulse{70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
 @keyframes tm-now{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--pri) 10%,transparent)}}
+/* Teams: verktyg */
+.tm-tools{display:flex;gap:8px}
+.tm-search{flex:1;display:flex;align-items:center;gap:8px;padding:0 14px;min-height:48px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
+.tm-search:focus-within{border-color:var(--pri)}
+.tm-search input{flex:1;border:0;background:none;outline:0;font-size:15px;min-height:44px;color:var(--ink)}
+.tm-sort{flex:none;width:auto!important;max-width:42%;min-height:48px;border-radius:14px;font-size:14px;padding:0 10px}
+.tm-card[hidden]{display:none}
+.tm-quick{flex-wrap:wrap;overflow:visible;margin-top:6px}
+.tm-quick button{min-height:34px;padding:0 12px;font-size:13px;font-weight:600}
+.tm-quick button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.tm-tabs{display:flex;width:100%}
+.tm-tabs button{flex:1}
+.tm-tabs b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;border-radius:99px;background:var(--pri);color:#fff;font-size:11px}
+.tm-tabs button[aria-pressed=true] b{background:#fff;color:var(--pri)}
