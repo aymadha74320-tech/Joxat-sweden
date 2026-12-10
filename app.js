@@ -43,7 +43,7 @@ async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new Text
 const codeHash = (lid, code) => sha('joxat:' + lid + ':' + code);
 const rand4 = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0');
 const fmtDur = (h) => { const m = Math.round((h || 1) * 60); const hh = Math.floor(m / 60), mm = m % 60; return (hh ? hh + ' h' : '') + (hh && mm ? ' ' : '') + (mm ? mm + ' min' : ''); };
-const stars = (a) => { const r = Math.round(a || 0); return r ? '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r) : '<span class="newbadge">Ny</span>'; };
+const stars = (a) => { const r = Math.round(a || 0); return r ? '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r) : ''; };
 const HOSTED = window.JOXAT_HOSTED || null; // set when running on the own website (Cloudflare) instead of inside Claude
 function dbErr(e) { if (HOSTED && e && e.message && typeof e.message === 'string') return e.message; const c = e && e.code; if (c === 'quota_exceeded') return 'Databasen är full – kontakta admin.'; if (c === 'invalid_argument') return 'Du saknar behörighet att spara här (be ägaren ge dig rollen Contributor).'; if (c === 'resource_exhausted') return 'För många anrop – vänta en stund.'; return 'Kunde inte spara – försök igen.'; }
 async function guard(fn) { if (S.busy) return; S.busy = true; try { await fn(); } catch (e) { console.error(e); toast(dbErr(e)); } finally { S.busy = false; render(true); } }
@@ -664,7 +664,7 @@ function kWorkers() {
   if (tab === 'team') return `<div class="stack"><h1>Team</h1>${seg}${kTeams()}</div>`;
   const ws = [...Object.entries(S.d.workers).filter(([id]) => !S.d.blocks[id]?.blocked), ...(showDemo() ? Object.entries(DEMO.w) : [])];
   return `<div class="stack"><h1>Joxare</h1>${seg}
-  ${ws.length ? ws.map(([id, w]) => { const r = workerRate(id); const v = vById(id); return `<button class="card tap" data-act="ov" data-type="worker" data-id="${esc(id)}"><div class="row">${avatar(w)}<div class="grow"><strong>${esc(pubName(w))}</strong>${id === S.uid ? ' <span class="pill">Det här är du</span>' : ''}<p class="mute small">${esc(w.school)}</p><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'på Joxat'}</p></div><div style="text-align:right"><strong>${r.rate} kr/h</strong></div></div></button>`; }).join('') : '<div class="empty">Inga joxare har registrerat sig ännu.</div>'}</div>`;
+  ${ws.length ? ws.map(([id, w]) => { const r = workerRate(id); const v = vById(id); return `<button class="card tap" data-act="ov" data-type="worker" data-id="${esc(id)}"><div class="row">${avatar(w)}<div class="grow"><strong>${esc(pubName(w))}</strong>${id === S.uid ? ' <span class="pill">Det här är du</span>' : ''}<p class="mute small">${esc(w.school)}</p><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''}</p></div><div style="text-align:right"><strong>${r.rate} kr/h</strong></div></div></button>`; }).join('') : '<div class="empty">Inga joxare har registrerat sig ännu.</div>'}</div>`;
 }
 function kNew() {
   const n = S.ui.nl || (S.ui.nl = { step: 1 }); const e = S.ui.err.nl;
@@ -913,7 +913,7 @@ function jobSwipe(x, back) {
    <div class="ja-tags">${x.when === 'now' ? '<span class="ja-now">Nu – så snart som möjligt</span>' : `<span class="ja-when">${fmtDT(x.startAt)}</span>`}${isFresh(x) ? '<span class="ja-new">Nytt</span>' : ''}</div><h2>${esc(x.tpl || c.name)}</h2>${x.customerId === S.uid ? '<span class="pill" style="align-self:flex-start">Din egen annons</span>' : ''}
    <p class="mute" style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">${esc(x.desc)}</p>
    <dl class="kv"><dt>När</dt><dd>${x.when === 'now' ? 'Så snart som möjligt' : fmtDT(x.startAt)}</dd><dt>Tid</dt><dd>ca ${fmtDur(x.dur)}</dd><dt>Plats</dt><dd>Växjö</dd><dt>Bilder</dt><dd>${esc(photoLabel(x.photoMode))}</dd></dl>
-   <div class="row" style="margin-top:auto">${avatar(cu)}<div><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'på Joxat'}</p></div></div></div>`;
+   <div class="row" style="margin-top:auto">${avatar(cu)}<div><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''}</p></div></div></div>`;
 }
 function wWallet() {
   const done = S.listings.filter(x => x.workerId === S.uid && x.status === 'done').sort((a, b) => b.doneAt - a.doneAt);
@@ -1090,7 +1090,7 @@ const OV = {
   worker(o) {
     const w = wById(o.id); if (!w) return sheet('Joxare', '<div class="empty">Profilen finns inte.</div>');
     const r = workerRate(o.id); const v = vById(o.id);
-    return sheet(pubName(w), `<div class="stack"><div class="row">${avatar(w, 0, 'lg')}<div><h2>${esc(pubName(w))}</h2><p class="mute">${esc(w.school)}${w.showProgram && w.program ? ' · ' + esc(w.program) : ''}</p><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'på Joxat'}</p></div></div>
+    return sheet(pubName(w), `<div class="stack"><div class="row">${avatar(w, 0, 'lg')}<div><h2>${esc(pubName(w))}</h2><p class="mute">${esc(w.school)}${w.showProgram && w.program ? ' · ' + esc(w.program) : ''}</p><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''}</p></div></div>
      <div class="row"><span class="pill">${r.rate} kr/h</span><span class="pill">${r.done} ${r.done === 1 ? 'klart jobb' : 'klara jobb'}</span><span class="pill ${v.idVerified ? 'ok' : 'warn'}">${v.idVerified ? 'ID verifierat' : 'ID ej verifierat'}</span><span class="pill ${v.schoolVerified ? 'ok' : 'warn'}">${v.schoolVerified ? 'Skola verifierad' : 'Skola ej verifierad'}</span></div>
      ${w.bio ? `<div class="card"><h3>Om mig</h3><p style="margin-top:4px">${esc(w.bio)}</p></div>` : ''}
      ${w.cv ? `<a class="btn" href="${blob(w.cv)}" target="_blank" rel="noopener">Öppna CV (PDF)</a>` : ''}
@@ -1098,7 +1098,7 @@ const OV = {
   },
   customer(o) {
     const c = S.d.customers[o.id]; const r = rating(o.id, 'joxare');
-    return sheet('Kundprofil', `<div class="stack"><div class="row">${avatar(c, 1, 'lg')}<div><h2>${esc(pubName(c))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : 'på Joxat'}</p><p class="mute small">Medlem sedan ${fmtD(c?.createdAt)}</p></div></div><h3>Omdömen från joxare</h3>${reviewList(r.list)}</div>`);
+    return sheet('Kundprofil', `<div class="stack"><div class="row">${avatar(c, 1, 'lg')}<div><h2>${esc(pubName(c))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''}</p><p class="mute small">Medlem sedan ${fmtD(c?.createdAt)}</p></div></div><h3>Omdömen från joxare</h3>${reviewList(r.list)}</div>`);
   },
   wjob(o) {
     const x = L(o.id); if (!x) return sheet('Jobb', '<div class="empty">Jobbet finns inte längre.</div>');
@@ -1109,7 +1109,7 @@ const OV = {
      <p>${esc(x.desc)}</p>
      <div class="jfacts"><div class="jprice"><small>Du får ca</small><strong>${kr(workerRate(S.uid).rate * x.dur * (1 - COMMISSION))}</strong></div>
       <div class="jchips"><span>${x.when === 'now' ? '⚡ Nu' : '📅 ' + fmtDT(x.startAt)}</span><span>⏱ ${fmtDur(x.dur)}</span><span>📍 Växjö</span><span>📷 Före & efter</span></div></div>
-     <button class="card tap" data-act="ov" data-type="customer" data-id="${esc(x.customerId)}"><div class="row">${avatar(cu)}<div class="grow"><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' · ' + r.n + (r.n === 1 ? ' omdöme' : ' omdömen') : 'på Joxat'}</p></div><span class="mute small">Visa profil</span></div></button>
+     <button class="card tap" data-act="ov" data-type="customer" data-id="${esc(x.customerId)}"><div class="row">${avatar(cu)}<div class="grow"><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' · ' + r.n + (r.n === 1 ? ' omdöme' : ' omdömen') : ''}</p></div><span class="mute small">Visa profil</span></div></button>
      ${x.status === 'open' && x.customerId !== S.uid ? '<p class="tline">📍 Adressen visas när du valts · 🔢 Du startar med kundens kod</p>' : ''}
      ${x.customerId === S.uid ? '<div class="note">Det här är din egen annons från kundappen.</div>' : ''}
      ${school ? '<div class="note warn">Tiden krockar med ditt skolschema.</div>' : ''}
@@ -1125,7 +1125,7 @@ const OV = {
     if (!pool.length) return sheet('Välj joxare', `<div class="empty">Ingen har visat intresse än. Den här vyn uppdateras direkt när någon gör det – du kan också stänga och välja senare via notisen.</div>${x.customerId === S.uid && x.status === 'open' ? `<button class="btn big" data-act="ledit" data-id="${x.id}">Redigera annonsen</button>` : ''}`);
     const [a, b] = pool; const card = (i, back) => { const w = S.d.workers[i.workerId]; const r = workerRate(i.workerId); return `<div class="swcard ${back ? 'back' : ''}" ${back ? '' : `data-swipe="pick" data-id="${esc(i.workerId)}" data-lid="${x.id}"`}><div class="ph">${w?.photo ? `<img src="${blob(w.photo)}" alt="">` : ''}</div>
       <span class="stamp yes">VÄLJ</span><span class="stamp no">NEJ</span><span class="stamp up">VÄNTELISTA</span>
-      <div class="info"><h2>${esc(pubName(w))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''} · <strong>${r.rate} kr/h</strong></p><p class="small" style="opacity:.85">${esc(w?.school || '')}${i.state === 'waitlist' ? ' · på väntelistan' : ''}</p>${(S.d.verifications[i.workerId] || {}).idVerified ? '<span class="vtag">✓ Verifierad</span>' : ''}</div></div>`; };
+      <div class="info"><h2>${esc(pubName(w))}</h2><p>${r.n ? `<span class="stars">${stars(r.avg)}</span> ${r.avg.toFixed(1)} (${r.n}) · ` : ''}<strong>${r.rate} kr/h</strong></p><p class="small" style="opacity:.85">${esc(w?.school || '')}${i.state === 'waitlist' ? ' · på väntelistan' : ''}</p>${(S.d.verifications[i.workerId] || {}).idVerified ? '<span class="vtag">✓ Verifierad</span>' : ''}</div></div>`; };
     return sheet('Välj joxare', `${needsInline('väljer joxare')}<p class="mute small">${pool.length} ${pool.length === 1 ? 'intresserad' : 'intresserade'} för ${esc(x.tpl || catOf(x.cat).name)}</p><div class="deck" id="deck">${b ? card(b, 1) : ''}${card(a)}</div>
      <div class="actions">${actBtn('no', 'pick', 'left', a.workerId, x.id, I.x, '← Svep vänster', 'Nej tack')}${actBtn('up', 'pick', 'up', a.workerId, x.id, I.up, '↑ Svep upp', 'Väntelista')}${actBtn('down', 'pick', 'down', a.workerId, x.id, I.down, '↓ Svep ner', 'Hela profilen')}${actBtn('yes', 'pick', 'right', a.workerId, x.id, I.check, '→ Svep höger', 'Välj')}</div>
      <p class="tline">🔒 Du betalar när jobbet är klart · 🔢 Startar med din kod</p>
@@ -2190,7 +2190,7 @@ const tChip = (name, v, label) => `<button type="button" data-act="tfill" data-n
 const tNeedsMe = x => (x.customerId === S.uid && x.status === 'offered') || (x.leader === S.uid && x.status === 'open');
 const tSearchTxt = t => [t.name, t.focus, catOf(t.cat).name, ...teamServices(t).map(v => v.name)].join(' ').toLowerCase();
 const avStack = (ids, n = 4) => `<span class="tm-avs">${ids.slice(0, n).map(id => avatar(wById(id), 0, 'xs')).join('')}${ids.length > n ? `<span class="avatar xs more">+${ids.length - n}</span>` : ''}</span>`;
-const memberRow = id => { const w = wById(id); if (!w) return ''; const r = workerRate(id); return `<button class="tm-mem" data-act="ov" data-type="worker" data-id="${esc(id)}">${avatar(w, 0, 'sm')}<span class="grow"><strong>${esc(pubName(w))}</strong><span class="mute small">${esc(w.school || '')}${w.showProgram && w.program ? ' · ' + esc(w.program) : ''}</span></span><span class="tm-mem-r">${r.n ? `<span class="tm-rate">★ ${r.avg.toFixed(1)}</span>` : '<span class="newbadge">Ny</span>'}<span class="mute small">${r.done} jobb</span></span></button>`; };
+const memberRow = id => { const w = wById(id); if (!w) return ''; const r = workerRate(id); return `<button class="tm-mem" data-act="ov" data-type="worker" data-id="${esc(id)}">${avatar(w, 0, 'sm')}<span class="grow"><strong>${esc(pubName(w))}</strong><span class="mute small">${esc(w.school || '')}${w.showProgram && w.program ? ' · ' + esc(w.program) : ''}</span></span><span class="tm-mem-r">${r.n ? `<span class="tm-rate">★ ${r.avg.toFixed(1)}</span>` : ''}<span class="mute small">${r.done} jobb</span></span></button>`; };
 function teamCard(t) {
   const c = catOf(t.cat); const st = teamStats(t); const [a, b] = tcol(t); const mem = teamMembers(t);
   return `<button class="tm-card" data-act="ov" data-type="team" data-id="${esc(t.id)}" data-q="${esc(tSearchTxt(t))}" style="--ta:${a};--tb:${b}">
