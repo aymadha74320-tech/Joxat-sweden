@@ -1013,10 +1013,45 @@ function sheet(title, body, opts = {}) {
   const head = opts.back ? `<button class="backbtn" data-act="${opts.back.act}" ${opts.back.attrs || ''}>${I.back} Tillbaka</button><h2>${esc(title)}</h2>` : `<h2>${esc(title)}</h2><button class="iconbtn" data-act="close" aria-label="Stäng">${I.x}</button>`;
   return `<div class="ov" data-act="ovbg"><div class="sheet${opts.full ? ' full' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-h">${head}</div>${body}</div></div>`;
 }
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function drawOv() {
   const o = S.ov; const root = $('#overlay-root');
-  if (!o) { setHTML(root, ''); document.documentElement.classList.remove('ovlock'); return; }
-  const f = OV[o.type]; setHTML(root, f ? f(o) : ''); document.documentElement.classList.add('ovlock');
+  if (!o) {
+    // mjuk stängning: rutan glider ner och bakgrunden tonar ut innan den tas bort
+    const ov = root.querySelector('.ov');
+    if (ov && !ov.classList.contains('closing') && !RM()) {
+      ov.classList.add('closing'); root.dataset.ovk = '';
+      clearTimeout(drawOv.t); drawOv.t = setTimeout(() => { if (!S.ov) { setHTML(root, ''); document.documentElement.classList.remove('ovlock'); } }, 230);
+      return;
+    }
+    if (!ov || RM()) { setHTML(root, ''); document.documentElement.classList.remove('ovlock'); }
+    return;
+  }
+  clearTimeout(drawOv.t);
+  const f = OV[o.type]; const html = f ? f(o) : '';
+  const key = o.type + ':' + (o.id || o.key || '');
+  const cur = root.querySelector('.ov:not(.closing) .sheet');
+  if (cur && html && root._html !== html) {
+    // samma ruta ritas om (ny data): byt bara innehållet – ingen ny inglidning, scroll och fokus behålls
+    const tpl = document.createElement('template'); tpl.innerHTML = html;
+    const nsh = tpl.content.querySelector('.sheet');
+    if (nsh) {
+      const same = root.dataset.ovk === key;
+      const ae = document.activeElement; const inSheet = ae && cur.contains(ae);
+      const fk = inSheet ? (ae.name ? `[name="${CSS.escape(ae.name)}"]` : ae.id ? '#' + CSS.escape(ae.id) : null) : null;
+      const sel = inSheet && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null; const val = inSheet && 'value' in ae ? ae.value : null;
+      const top = cur.scrollTop;
+      cur.className = nsh.className; cur.setAttribute('aria-label', nsh.getAttribute('aria-label') || '');
+      cur.innerHTML = nsh.innerHTML; root._html = html; root.dataset.ovk = key;
+      if (same) cur.scrollTop = top; else { cur.scrollTop = 0; if (!RM()) { cur.classList.remove('swap'); void cur.offsetWidth; cur.classList.add('swap'); } }
+      if (fk) { const n = cur.querySelector(fk); if (n) { n.focus({ preventScroll: true }); if (sel && n.value === val) try { n.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
+      try { initOsm(cur); } catch (e) {}
+      document.documentElement.classList.add('ovlock');
+      if (o.type === 'job') { const c = $('#chatlist'); if (c) c.scrollTop = c.scrollHeight; }
+      return;
+    }
+  }
+  setHTML(root, html); root.dataset.ovk = key; document.documentElement.classList.add('ovlock');
   if (o.type === 'job') { const c = $('#chatlist'); if (c) c.scrollTop = c.scrollHeight; }
 }
 const OV = {
