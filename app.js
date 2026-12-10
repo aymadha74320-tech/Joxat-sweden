@@ -559,7 +559,7 @@ const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
    ===================================================================== */
 function kundView(r) {
   if (r === 'kund-workers') return shell('kund', kWorkers(), r);
-  if (r === 'kund-new') return shell('kund', kundMissing().length && !S.ui.nl?.editId ? `<div class="stack">${needsCard()}</div>` : kNew(), r);
+  if (r === 'kund-new') return shell('kund', kNew(), r);
   if (r.startsWith('kund-svc/')) { const cid = decodeURIComponent(r.slice(9)); return shell('kund', kSvc(cid), 'kund', cid); }
   if (r === 'kund-bookings' || r === 'kund-schema') return shell('kund', kSchema(), 'kund-schema');
   if (r === 'kund-settings') return shell('kund', collapseCards(kSettings()), r);
@@ -587,7 +587,7 @@ function attnItems(app) {
   const out = []; const jobName = x => esc(x.tpl || catOf(x.cat).name);
   const open = (type, id) => `data-act="ov" data-type="${type}" data-id="${esc(id)}"`;
   if (app === 'kund') {
-    { const m = kundMissing(); if (m.length) out.push({ p: -1, ic: 'check', t: 'Gör klart din profil', s: `Lägg till ${m.map(k => NEED_LABEL[k].toLowerCase()).join(' och ')} innan du bokar.`, b: 'Fixa', a: 'data-act="ov" data-type="needs"' }); }
+    { const m = kundMissing(); if (m.length) out.push({ p: -1, ic: 'check', t: 'Gör klart din profil', s: `Lägg till ${m.map(k => NEED_LABEL[k].toLowerCase()).join(' och ')} innan du bokar.`, b: 'Fixa', a: 'data-act="needgo" data-acc="Profilbild"' }); }
     for (const x of myListings()) {
       if (x.status === 'awaiting') out.push({ p: 0, ic: 'check', t: 'Är jobbet klart?', s: `Joxaren har avslutat ${jobName(x)}. Svara JA eller NEJ.`, b: 'Svara nu', a: open('job', x.id) });
       else if (x.status === 'arrived') out.push({ p: 0, ic: 'key', t: 'Joxaren är framme', s: `Visa din fyrsiffriga kod för ${jobName(x)}.`, b: 'Visa koden', a: open('job', x.id) });
@@ -697,7 +697,7 @@ function kNew() {
   </div><div ${wz(4)}><p class="note small">Bilder tas före och efter jobbet.</p>
   ${e ? `<p class="err" role="alert">${esc(e)}</p>` : ''}
   ${n.editId ? `<button class="btn pri big" ${S.busy ? 'disabled' : ''}>Spara ändringar</button>
-  <button type="button" class="btn big" data-act="leditcancel">Avbryt</button></div>${wznav}</form>` : `<button class="btn pri big" ${S.busy ? 'disabled' : ''}>Publicera annonsen</button>
+  <button type="button" class="btn big" data-act="leditcancel">Avbryt</button></div>${wznav}</form>` : `${needsInline('publicerar')}<button class="btn pri big" ${S.busy || kundMissing().length ? 'disabled' : ''}>Publicera annonsen</button>
   <button type="button" class="btn big" data-act="draftsave" ${S.busy ? 'disabled' : ''}>Spara som utkast</button>
   <p class="mute small" style="text-align:center">Ett utkast syns bara för dig. Du hittar det under plusknappen.</p></div>${wznav}</form>`}`;
 }
@@ -759,15 +759,15 @@ function kundMissing() {
   const me = S.d.customers[S.uid]; if (!me) return [];
   const cp = S.cpriv; const m = [];
   if (!me.photo) m.push('photo');
-  if (cp !== undefined) { if (!cp || !String(cp.phone || '').trim()) m.push('phone'); if (!cp || !(String(cp.address || '').trim() || (cp.addresses || []).length)) m.push('address'); }
+  if (cp !== undefined && (!cp || !String(cp.phone || '').trim())) m.push('phone');
   return m;
 }
-function needsCard() {
-  const m = kundMissing(); const all = ['photo', 'phone', 'address'];
-  return `<div class="needs stack"><h2>Innan du kan boka</h2><p class="mute small">Fyll i det här så vet joxaren vem du är och vart de ska.</p>
-   <ul class="needlist">${all.map(k => `<li class="${m.includes(k) ? 'todo' : 'done'}"><span class="nd" aria-hidden="true">${m.includes(k) ? '' : '✓'}</span>${NEED_LABEL[k]}</li>`).join('')}</ul>
-   ${m.includes('photo') ? `<label class="btn pri big">Ladda upp profilbild<input type="file" accept="image/png,image/jpeg,image/webp" data-change="kphoto" hidden></label>` : ''}
-   ${m.includes('phone') || m.includes('address') ? `<button class="btn ${m.includes('photo') ? '' : 'pri big'}" data-act="needgo" data-acc="${m.includes('phone') ? 'Profil' : 'Adresser'}">Fyll i ${m.filter(k => k !== 'photo').map(k => NEED_LABEL[k].toLowerCase()).join(' och ')}</button>` : ''}</div>`;
+// Visas direkt där man ska boka (sista steget i annonsen, val av joxare, teamförfrågan) – fyll i på plats, ingen omväg
+function needsInline(what) {
+  const m = kundMissing(); if (!m.length) return '';
+  return `<div class="needs-in" role="status"><p class="nh">Lägg till innan du ${what}</p>
+   ${m.includes('photo') ? `<div class="needrow"><span class="nd" aria-hidden="true"></span><span class="nl">Profilbild</span><label class="btn sm pri">Ladda upp<input type="file" accept="image/png,image/jpeg,image/webp" data-change="kphoto" hidden></label></div>` : ''}
+   ${m.includes('phone') ? `<div class="needrow"><span class="nd" aria-hidden="true"></span><input class="i" id="needphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ditt telefonnummer" aria-label="Ditt telefonnummer"><button type="button" class="btn sm pri" data-act="needphone">Spara</button></div>` : ''}</div>`;
 }
 function kSettings() {
   const me = S.d.customers[S.uid]; const cp = S.cpriv || {}; const pm = modePref('kund');
@@ -1124,7 +1124,7 @@ const OV = {
     const [a, b] = pool; const card = (i, back) => { const w = S.d.workers[i.workerId]; const r = workerRate(i.workerId); return `<div class="swcard ${back ? 'back' : ''}" ${back ? '' : `data-swipe="pick" data-id="${esc(i.workerId)}" data-lid="${x.id}"`}><div class="ph">${w?.photo ? `<img src="${blob(w.photo)}" alt="">` : ''}</div>
       <span class="stamp yes">VÄLJ</span><span class="stamp no">NEJ</span><span class="stamp up">VÄNTELISTA</span>
       <div class="info"><h2>${esc(pubName(w))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''} · <strong>${r.rate} kr/h</strong></p><p class="small" style="opacity:.85">${esc(w?.school || '')}${i.state === 'waitlist' ? ' · på väntelistan' : ''}</p></div></div>`; };
-    return sheet('Välj joxare', `<p class="mute small">${pool.length} ${pool.length === 1 ? 'intresserad' : 'intresserade'} för ${esc(x.tpl || catOf(x.cat).name)}</p><div class="deck" id="deck">${b ? card(b, 1) : ''}${card(a)}</div>
+    return sheet('Välj joxare', `${needsInline('väljer joxare')}<p class="mute small">${pool.length} ${pool.length === 1 ? 'intresserad' : 'intresserade'} för ${esc(x.tpl || catOf(x.cat).name)}</p><div class="deck" id="deck">${b ? card(b, 1) : ''}${card(a)}</div>
      <div class="actions">${actBtn('no', 'pick', 'left', a.workerId, x.id, I.x, '← Svep vänster', 'Nej tack')}${actBtn('up', 'pick', 'up', a.workerId, x.id, I.up, '↑ Svep upp', 'Väntelista')}${actBtn('down', 'pick', 'down', a.workerId, x.id, I.down, '↓ Svep ner', 'Hela profilen')}${actBtn('yes', 'pick', 'right', a.workerId, x.id, I.check, '→ Svep höger', 'Välj')}</div>
      <button class="btn big" data-act="close" style="margin-top:12px">Välj senare</button>`);
   },
@@ -1604,7 +1604,6 @@ function bindSwipe() {
    ===================================================================== */
 let chatUnsub = null;
 function openOv(o, fromPop) {
-  if (o && ['svc', 'svcdesc', 'treqnew', 'choose'].includes(o.type) && appOf(route()) === 'kund' && kundMissing().length) o = { type: 'needs' };
   unsettle(); const prevOv = S.ov;
   if (o && !prevOv && o.type !== 'gate' && !o.gate && !ovPushed) { try { history.pushState({ jxov: 1 }, '', location.href); ovPushed = true; } catch (e) {} }
   else if (!o && prevOv && ovPushed && !fromPop) { ovPushed = false; if (history.state && history.state.jxov) { skipPop = true; history.back(); } }
@@ -1624,7 +1623,7 @@ async function wSwipe(lid, d) {
   if (d === 'left') { await privSet('skipped', { [lid]: true }); return render(true); }
 }
 async function pick(lid, wid, d) {
-  if (d !== 'down' && d !== 'left' && kundMissing().length) return openOv({ type: 'needs' });
+  if (d !== 'down' && d !== 'left' && kundMissing().length) return toast('Lägg till profilbild och telefon överst först.');
   if (d === 'down') return openOv({ type: 'worker', id: wid, back: { type: 'choose', id: lid } });
   const ref = doc(`interests/${lid}_${wid}`);
   if (d === 'left') return guard(async () => { await ref.update({ state: 'rejected' }); });
@@ -1662,6 +1661,7 @@ const act = {
   logout(d) { if (HOSTED) { if (confirm('Logga ut från Joxat på den här enheten?')) HOSTED.logout(); return; } setSess(d.app, false); S.ui.auth = { ...(S.ui.auth || {}), [d.app]: 'login' }; go(d.app + '-login'); toast('Du är utloggad'); render(true); },
   mode(d) { try { localStorage.setItem('jx-mode-' + d.app, d.v); } catch (e) {} render(true); },
   tojobs() { const j = document.getElementById('jx-jobs'); if (j) j.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  needphone() { const el = $('#needphone'); const v = (el?.value || '').trim(); if (v.replace(/\D/g, '').length < 7) { toast('Skriv ett giltigt telefonnummer.'); el?.focus(); return; } guard(async () => { await cprivSet({ phone: v }); toast('Telefonnumret är sparat'); }); },
   needgo(d) { S.ui.acc = { ...(S.ui.acc || {}), [d.acc]: true }; if (S.ov) S.ov = null; go('kund-settings'); },
   bigtext(d) { if (window.jxBigText) window.jxBigText(d.v === '1'); render(true); toast(d.v === '1' ? 'Större text är på' : 'Normal textstorlek'); },
   amode() { const v = mode('admin') === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('jx-mode-admin', v); } catch (e) {} render(true); },
@@ -1940,14 +1940,14 @@ const forms = {
     const title = other ? (v.title || '').trim() : f.dataset.tpl; if (other && title.length < 3) return err('Skriv kort vad du behöver hjälp med (minst 3 tecken).');
     if ((v.desc || '').trim().length < 5) return err('Beskriv vad som ska göras (minst 5 tecken).');
     const prev = S.ui.nl && S.ui.nl.cat === f.dataset.cat ? S.ui.nl : { when: 'now' };
-    S.ui.nl = { ...prev, step: 3, cat: f.dataset.cat, tpl: title.slice(0, 60), other, desc: v.desc.trim(), follow: (v.follow || '').trim() }; S.ui.err.nl = null; S.ov = null;
+    S.ui.nl = { ...prev, step: 3, sub: 1, cat: f.dataset.cat, tpl: title.slice(0, 60), other, desc: v.desc.trim(), follow: (v.follow || '').trim() }; S.ui.err.nl = null; S.ov = null;
     if (route() === 'kund-new') render(true); else go('kund-new'); },
   nl2(fd) { const c = catOf(S.ui.nl.cat); const v = Object.fromEntries(fd);
     if (c.tpl.length) { if (!S.ui.nl.tpl) { S.ui.err.nl = 'Välj ett snabbval.'; return render(true); } S.ui.nl.follow = (v.follow || '').trim(); }
     else { if (!(v.tpl || '').trim()) { S.ui.err.nl = 'Beskriv kort vad du behöver hjälp med.'; return render(true); } S.ui.nl.tpl = v.tpl.trim(); }
     S.ui.err.nl = null; S.ui.nl.step = 3; render(true); },
   async nl3(fd) {
-    if (!S.ui.nl?.editId && kundMissing().length) return openOv({ type: 'needs' });
+    if (!S.ui.nl?.editId && kundMissing().length) return toast('Lägg till profilbild och telefon ovanför knappen först.');
     saveNl(); const n = S.ui.nl; const err = m => { S.ui.err.nl = m; render(true); };
     if (!(n.desc || '').trim()) return err('Skriv en beskrivning.');
     if (!n.editId && myListings().some(mustPay)) return err('Du behöver swisha för ditt senaste jobb innan du kan lägga upp ett nytt.');
@@ -2244,7 +2244,6 @@ Object.assign(OV, {
      return `<section class="tm-box"><h3>Förfrågningar</h3><div class="seg tm-tabs" role="group" aria-label="Visa">${[['nya', 'Nya'], ['pag', 'Pågående'], ['klara', 'Klara']].map(([k, n]) => `<button data-act="ttab" data-v="${k}" aria-pressed="${tab === k}">${n}${G[k].length ? ` <b>${G[k].length}</b>` : ''}</button>`).join('')}</div><div class="tm-reqs">${shown.length ? '' : '<p class="mute small">Inget här just nu.</p>'}${shown.map(x => `<button class="tm-req" data-act="ov" data-type="treq" data-id="${esc(x.id)}"><span class="row">${avatar(S.d.customers[x.customerId], 1, 'sm')}<span class="grow"><strong>${esc(pubName(S.d.customers[x.customerId]))}</strong><span class="mute small">${esc((x.desc || '').slice(0, 70))}</span></span></span>${tStepper(x)}</button>`).join('')}</div></section>`; })() : '<p class="mute small">Inga förfrågningar än.</p>'}${teamAcctCard(t)}<button class="btn" data-act="ov" data-type="teamform" data-id="${esc(t.id)}">Redigera team</button>` : ''}
      ${canAsk ? `<div class="tm-cta"><span><small>${priceText(t).startsWith('Från') ? 'Från' : 'Pris'}</small><strong>${esc(priceText(t).replace(/^Från /, ''))}</strong></span><button class="btn pri big" data-act="treqnew" data-id="${esc(t.id)}">Skicka förfrågan</button></div>` : (!mine && ok && !S.d.customers[S.uid] ? '<div class="note">Skapa ett kundkonto för att skicka förfrågan till teamet.</div>' : '')}</div>`);
   },
-  needs() { return sheet('Innan du kan boka', needsCard().replace('<h2>Innan du kan boka</h2>', '')); },
   treqnew(o) {
     const t = teamById(o.id); if (!t) return sheet('Förfrågan', '<div class="empty">Teamet finns inte.</div>'); const [a, b] = tcol(t);
     return sheet('Ny förfrågan', `<form class="stack tm-new" data-form="treqNew" data-id="${esc(t.id)}" style="--ta:${a};--tb:${b}">
@@ -2254,7 +2253,7 @@ Object.assign(OV, {
      <div><label class="f">När passar det?<input class="i" name="wish" maxlength="120" placeholder="T.ex. lördag förmiddag"></label><div class="tm-chips tm-quick">${['Så snart som möjligt', 'I veckan', 'Nästa helg', 'Flexibelt'].map(v => tChip('wish', v)).join('')}</div></div>
      <label class="f">Budget <span class="hint">valfritt</span><input class="i" name="budget" type="number" min="0" step="50" inputmode="numeric" placeholder="kr"></label>
      <p class="tm-fine">Inget är bindande. Teamet svarar med ett prisförslag som du själv godkänner.</p>
-     <p class="err small" data-err></p><button class="btn pri big">Skicka förfrågan</button></form>`, { back: { act: 'close' } });
+     ${needsInline('skickar förfrågan')}<p class="err small" data-err></p><button class="btn pri big" ${kundMissing().length ? 'disabled' : ''}>Skicka förfrågan</button></form>`, { back: { act: 'close' } });
   },
   treq(o) {
     const x = S.treqs.find(r => r.id === o.id); if (!x) return sheet('Förfrågan', '<div class="empty">Förfrågan finns inte.</div>');
@@ -2321,6 +2320,7 @@ Object.assign(forms, {
   async treqNew(fd, f) {
     const err = m => { f.querySelector('[data-err]').textContent = m; }; const id = f.dataset.id; const t = teamById(id);
     if (!t) return err('Teamet finns inte.');
+    if (kundMissing().length) return err('Lägg till profilbild och telefon först.');
     if (isDemo(id) || !teamOk(id)) return err('Det här teamet tar inte emot förfrågningar just nu.');
     const desc = String(fd.get('desc') || '').trim(); if (desc.length < 5) return err('Beskriv jobbet med några ord.');
     const budget = Math.max(0, Math.round(+fd.get('budget') || 0));

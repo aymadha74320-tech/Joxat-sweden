@@ -2027,12 +2027,10 @@ button.howlink{width:100%;background:none;border:0;font:inherit;font-weight:650;
 .trust.mini li{align-items:center;gap:8px}
 .trust.mini .em{font-size:19px;line-height:1}
 .trust.mini strong{font-size:14px;font-weight:650;line-height:1.25}
-/* Innan du kan boka */
-.needs{background:var(--card,#fff);border:1px solid var(--line);border-radius:22px;padding:20px}
-.needs h2{margin:0}
-.needlist{list-style:none;margin:4px 0;padding:0;display:grid;gap:10px}
-.needlist li{display:flex;align-items:center;gap:12px;font-weight:650;font-size:16px}
-.needlist .nd{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;flex:none}
-.needlist li.todo .nd{border:2px solid var(--jx-pri,#C94F0A)}
-.needlist li.done{color:var(--mute)}
-.needlist li.done .nd{background:#1E9E5A;color:#fff}
+/* Krav direkt där man bokar: liten ruta med det som saknas, fylls i på plats */
+.needs-in{border:1.5px solid color-mix(in srgb,var(--jx-pri,#C94F0A) 35%,transparent);background:color-mix(in srgb,var(--jx-pri,#C94F0A) 6%,var(--card,#fff));border-radius:18px;padding:12px 14px;display:grid;gap:10px;margin-bottom:4px}
+.needs-in .nh{margin:0;font-weight:700;font-size:15px}
+.needrow{display:flex;align-items:center;gap:10px}
+.needrow .nl{flex:1;font-weight:600}
+.needrow input.i{flex:1;min-width:0;min-height:44px}
+.needrow .nd{width:20px;height:20px;border-radius:50%;border:2px solid var(--jx-pri,#C94F0A);flex:none}
