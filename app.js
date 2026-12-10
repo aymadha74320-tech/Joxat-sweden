@@ -559,7 +559,7 @@ const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
    ===================================================================== */
 function kundView(r) {
   if (r === 'kund-workers') return shell('kund', kWorkers(), r);
-  if (r === 'kund-new') return shell('kund', kNew(), r);
+  if (r === 'kund-new') return shell('kund', kundMissing().length && !S.ui.nl?.editId ? `<div class="stack">${needsCard()}</div>` : kNew(), r);
   if (r.startsWith('kund-svc/')) { const cid = decodeURIComponent(r.slice(9)); return shell('kund', kSvc(cid), 'kund', cid); }
   if (r === 'kund-bookings' || r === 'kund-schema') return shell('kund', kSchema(), 'kund-schema');
   if (r === 'kund-settings') return shell('kund', collapseCards(kSettings()), r);
@@ -587,6 +587,7 @@ function attnItems(app) {
   const out = []; const jobName = x => esc(x.tpl || catOf(x.cat).name);
   const open = (type, id) => `data-act="ov" data-type="${type}" data-id="${esc(id)}"`;
   if (app === 'kund') {
+    { const m = kundMissing(); if (m.length) out.push({ p: -1, ic: 'check', t: 'Gör klart din profil', s: `Lägg till ${m.map(k => NEED_LABEL[k].toLowerCase()).join(' och ')} innan du bokar.`, b: 'Fixa', a: 'data-act="ov" data-type="needs"' }); }
     for (const x of myListings()) {
       if (x.status === 'awaiting') out.push({ p: 0, ic: 'check', t: 'Är jobbet klart?', s: `Joxaren har avslutat ${jobName(x)}. Svara JA eller NEJ.`, b: 'Svara nu', a: open('job', x.id) });
       else if (x.status === 'arrived') out.push({ p: 0, ic: 'key', t: 'Joxaren är framme', s: `Visa din fyrsiffriga kod för ${jobName(x)}.`, b: 'Visa koden', a: open('job', x.id) });
@@ -752,6 +753,22 @@ function collapseCards(html) {
   return t.innerHTML;
 }
 document.addEventListener('toggle', e => { const d = e.target; if (d instanceof HTMLDetailsElement && d.dataset.acc) { S.ui.acc = { ...(S.ui.acc || {}), [d.dataset.acc]: d.open }; } }, true);
+// Kunden kan inte boka förrän profilen är komplett: profilbild, telefon och adress
+const NEED_LABEL = { photo: 'Profilbild', phone: 'Telefonnummer', address: 'Adress' };
+function kundMissing() {
+  const me = S.d.customers[S.uid]; if (!me) return [];
+  const cp = S.cpriv; const m = [];
+  if (!me.photo) m.push('photo');
+  if (cp !== undefined) { if (!cp || !String(cp.phone || '').trim()) m.push('phone'); if (!cp || !(String(cp.address || '').trim() || (cp.addresses || []).length)) m.push('address'); }
+  return m;
+}
+function needsCard() {
+  const m = kundMissing(); const all = ['photo', 'phone', 'address'];
+  return `<div class="needs stack"><h2>Innan du kan boka</h2><p class="mute small">Fyll i det här så vet joxaren vem du är och vart de ska.</p>
+   <ul class="needlist">${all.map(k => `<li class="${m.includes(k) ? 'todo' : 'done'}"><span class="nd" aria-hidden="true">${m.includes(k) ? '' : '✓'}</span>${NEED_LABEL[k]}</li>`).join('')}</ul>
+   ${m.includes('photo') ? `<label class="btn pri big">Ladda upp profilbild<input type="file" accept="image/png,image/jpeg,image/webp" data-change="kphoto" hidden></label>` : ''}
+   ${m.includes('phone') || m.includes('address') ? `<button class="btn ${m.includes('photo') ? '' : 'pri big'}" data-act="needgo" data-acc="${m.includes('phone') ? 'Profil' : 'Adresser'}">Fyll i ${m.filter(k => k !== 'photo').map(k => NEED_LABEL[k].toLowerCase()).join(' och ')}</button>` : ''}</div>`;
+}
 function kSettings() {
   const me = S.d.customers[S.uid]; const cp = S.cpriv || {}; const pm = modePref('kund');
   return `<div class="stack"><h1>Inställningar</h1>
@@ -1587,6 +1604,7 @@ function bindSwipe() {
    ===================================================================== */
 let chatUnsub = null;
 function openOv(o, fromPop) {
+  if (o && ['svc', 'svcdesc', 'treqnew', 'choose'].includes(o.type) && appOf(route()) === 'kund' && kundMissing().length) o = { type: 'needs' };
   unsettle(); const prevOv = S.ov;
   if (o && !prevOv && o.type !== 'gate' && !o.gate && !ovPushed) { try { history.pushState({ jxov: 1 }, '', location.href); ovPushed = true; } catch (e) {} }
   else if (!o && prevOv && ovPushed && !fromPop) { ovPushed = false; if (history.state && history.state.jxov) { skipPop = true; history.back(); } }
@@ -1606,6 +1624,7 @@ async function wSwipe(lid, d) {
   if (d === 'left') { await privSet('skipped', { [lid]: true }); return render(true); }
 }
 async function pick(lid, wid, d) {
+  if (d !== 'down' && d !== 'left' && kundMissing().length) return openOv({ type: 'needs' });
   if (d === 'down') return openOv({ type: 'worker', id: wid, back: { type: 'choose', id: lid } });
   const ref = doc(`interests/${lid}_${wid}`);
   if (d === 'left') return guard(async () => { await ref.update({ state: 'rejected' }); });
@@ -1643,6 +1662,7 @@ const act = {
   logout(d) { if (HOSTED) { if (confirm('Logga ut från Joxat på den här enheten?')) HOSTED.logout(); return; } setSess(d.app, false); S.ui.auth = { ...(S.ui.auth || {}), [d.app]: 'login' }; go(d.app + '-login'); toast('Du är utloggad'); render(true); },
   mode(d) { try { localStorage.setItem('jx-mode-' + d.app, d.v); } catch (e) {} render(true); },
   tojobs() { const j = document.getElementById('jx-jobs'); if (j) j.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  needgo(d) { S.ui.acc = { ...(S.ui.acc || {}), [d.acc]: true }; if (S.ov) S.ov = null; go('kund-settings'); },
   bigtext(d) { if (window.jxBigText) window.jxBigText(d.v === '1'); render(true); toast(d.v === '1' ? 'Större text är på' : 'Normal textstorlek'); },
   amode() { const v = mode('admin') === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('jx-mode-admin', v); } catch (e) {} render(true); },
   newcat(d) { openOv({ type: 'svc', id: d.cat }); },
@@ -1927,6 +1947,7 @@ const forms = {
     else { if (!(v.tpl || '').trim()) { S.ui.err.nl = 'Beskriv kort vad du behöver hjälp med.'; return render(true); } S.ui.nl.tpl = v.tpl.trim(); }
     S.ui.err.nl = null; S.ui.nl.step = 3; render(true); },
   async nl3(fd) {
+    if (!S.ui.nl?.editId && kundMissing().length) return openOv({ type: 'needs' });
     saveNl(); const n = S.ui.nl; const err = m => { S.ui.err.nl = m; render(true); };
     if (!(n.desc || '').trim()) return err('Skriv en beskrivning.');
     if (!n.editId && myListings().some(mustPay)) return err('Du behöver swisha för ditt senaste jobb innan du kan lägga upp ett nytt.');
@@ -2223,6 +2244,7 @@ Object.assign(OV, {
      return `<section class="tm-box"><h3>Förfrågningar</h3><div class="seg tm-tabs" role="group" aria-label="Visa">${[['nya', 'Nya'], ['pag', 'Pågående'], ['klara', 'Klara']].map(([k, n]) => `<button data-act="ttab" data-v="${k}" aria-pressed="${tab === k}">${n}${G[k].length ? ` <b>${G[k].length}</b>` : ''}</button>`).join('')}</div><div class="tm-reqs">${shown.length ? '' : '<p class="mute small">Inget här just nu.</p>'}${shown.map(x => `<button class="tm-req" data-act="ov" data-type="treq" data-id="${esc(x.id)}"><span class="row">${avatar(S.d.customers[x.customerId], 1, 'sm')}<span class="grow"><strong>${esc(pubName(S.d.customers[x.customerId]))}</strong><span class="mute small">${esc((x.desc || '').slice(0, 70))}</span></span></span>${tStepper(x)}</button>`).join('')}</div></section>`; })() : '<p class="mute small">Inga förfrågningar än.</p>'}${teamAcctCard(t)}<button class="btn" data-act="ov" data-type="teamform" data-id="${esc(t.id)}">Redigera team</button>` : ''}
      ${canAsk ? `<div class="tm-cta"><span><small>${priceText(t).startsWith('Från') ? 'Från' : 'Pris'}</small><strong>${esc(priceText(t).replace(/^Från /, ''))}</strong></span><button class="btn pri big" data-act="treqnew" data-id="${esc(t.id)}">Skicka förfrågan</button></div>` : (!mine && ok && !S.d.customers[S.uid] ? '<div class="note">Skapa ett kundkonto för att skicka förfrågan till teamet.</div>' : '')}</div>`);
   },
+  needs() { return sheet('Innan du kan boka', needsCard().replace('<h2>Innan du kan boka</h2>', '')); },
   treqnew(o) {
     const t = teamById(o.id); if (!t) return sheet('Förfrågan', '<div class="empty">Teamet finns inte.</div>'); const [a, b] = tcol(t);
     return sheet('Ny förfrågan', `<form class="stack tm-new" data-form="treqNew" data-id="${esc(t.id)}" style="--ta:${a};--tb:${b}">
