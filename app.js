@@ -348,17 +348,39 @@ function shell(app, body, active, key) {
 
 /* ---------- startsida: minimalistisk, två val ---------- */
 function startPage() {
-  return `<main class="start"><div class="start-top">${window.jxHero ? jxHero('start') : ''}</div>
-  <div class="start-sheet"><div class="start-in">
-   <div class="start-brand">${logo('lg')}<span>Joxat</span></div>
+  const P = (k, c) => window.jxPerson ? jxPerson(k, c) : '';
+  const slides = [
+    ['Hjälp i vardagen, nära dig', 'Trädgård, snöskottning, städning och mycket mer – från unga i Växjö.', ['tradgard', 'sno', 'djur']],
+    ['Tjäna pengar vid sidan av plugget', 'Gå online när det passar och välj jobb nära dig.', ['bara', 'joxare', 'teknik']],
+    ['Tryggt för alla', 'Alla har profilbild, och joxare kontrolleras med ID innan de får jobba.', ['kund', 'joxare-profile', 'admin']]
+  ];
+  return `<main class="st2"><div class="st2-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+  <header class="st2-top"><span class="st2-brand">${logo('lg')}<span>joxat</span></span><a class="st2-help" href="#faq">Vanliga frågor</a></header>
+  <section class="st2-stage" aria-roledescription="bildspel" aria-label="Om Joxat">
+   ${slides.map(([t, sub, figs], i) => `<div class="st2-slide${i ? '' : ' on'}" aria-hidden="${i ? 'true' : 'false'}">
+     <div class="st2-copy"><h2>${t}</h2><p>${sub}</p></div>
+     <div class="st2-crowd">${figs.map((f, j) => `<span class="st2-p p${j}">${P(f)}</span>`).join('')}</div></div>`).join('')}
+   <div class="st2-dots" role="tablist">${slides.map((s, i) => `<button type="button" role="tab" data-st2="${i}" aria-label="Bild ${i + 1} av ${slides.length}" aria-selected="${i ? 'false' : 'true'}"></button>`).join('')}</div>
+  </section>
+  <section class="st2-sheet">
    <h1>Vad för dig till Joxat?</h1>
-   <div class="start-choices">
-    <a class="start-choice j" href="#joxare"><span class="em fig-em" aria-hidden="true">${fig('joxare', 64)}</span><span class="t"><strong>Jag söker jobb</strong><span>Tjäna pengar på jobb nära dig, vid sidan av plugget.</span></span></a>
-    <a class="start-choice k" href="#kund"><span class="em fig-em" aria-hidden="true">${fig('kund', 64)}</span><span class="t"><strong>Jag söker hjälp</strong><span>Få hjälp med vardagen av unga i Växjö.</span></span></a>
-   </div>
-   <p class="start-foot">Du kan byta när du vill. <a href="#faq">Vanliga frågor</a></p>
-  </div></div></main>`;
+   <a class="st2-card j" href="#joxare"><span class="st2-ic">${P('joxare')}</span><span class="st2-t"><strong>Jag söker jobb</strong><span>Tjäna pengar på jobb nära dig, vid sidan av plugget.</span></span><span class="st2-go" aria-hidden="true">${I.back.replace('M15 18l-6-6 6-6', 'M9 6l6 6-6 6')}</span></a>
+   <a class="st2-card k" href="#kund"><span class="st2-ic">${P('kund')}</span><span class="st2-t"><strong>Jag söker hjälp</strong><span>Få hjälp med vardagen av unga i Växjö.</span></span><span class="st2-go" aria-hidden="true">${I.back.replace('M15 18l-6-6 6-6', 'M9 6l6 6-6 6')}</span></a>
+   <p class="st2-foot">Du kan byta när du vill · <a href="#villkor">Villkor</a> · <a href="#integritet">Integritet</a></p>
+  </section></main>`;
 }
+/* bildspelet på startsidan: byter bild själv, går att svepa och trycka på prickarna */
+(function st2() {
+  let i = 0, x0 = null, t = null; const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const show = n => { const st = document.querySelector('.st2-stage'); if (!st) return; const sl = st.querySelectorAll('.st2-slide'); i = (n + sl.length) % sl.length;
+    sl.forEach((s, j) => { s.classList.toggle('on', j === i); s.setAttribute('aria-hidden', j === i ? 'false' : 'true'); });
+    st.querySelectorAll('[data-st2]').forEach((d, j) => d.setAttribute('aria-selected', j === i ? 'true' : 'false')); };
+  const tick = () => { clearTimeout(t); t = setTimeout(() => { if (!document.hidden && !reduce.matches && document.querySelector('.st2-stage')) show(i + 1); tick(); }, 4800); };
+  document.addEventListener('click', e => { const d = e.target.closest('[data-st2]'); if (d) { show(+d.dataset.st2); tick(); } });
+  document.addEventListener('pointerdown', e => { if (e.target.closest('.st2-stage')) x0 = e.clientX; });
+  document.addEventListener('pointerup', e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) { show(i + (dx < 0 ? 1 : -1)); tick(); } });
+  tick();
+})();
 /* ---------- portal & info ---------- */
 function portal() {
   return `<div class="portal"><div class="hero">
@@ -412,13 +434,12 @@ function loginView(app, prof) {
   const pwFields = (auto) => HOSTED ? '' : `<div class="grid2"><label class="f">Lösenord<input class="i" name="pw" type="password" autocomplete="${auto}" required aria-describedby="pwhint"></label><label class="f">Bekräfta lösenord<input class="i" name="pw2" type="password" autocomplete="${auto}" required></label></div><p id="pwhint" class="mute small" style="margin-top:-4px">Minst 8 tecken med både bokstav och siffra.</p>`;
   let body;
   if (!S.uid) body = `<div class="note warn">${noDbMsg()}</div>`;
-  else if (mode === 'forgot') body = `<form class="card stack" data-form="setPw" data-app="${app}" novalidate>
-    <h2>${S.ui.needPw ? 'Välj ett lösenord' : 'Glömt lösenord'}</h2>
+  else if (mode === 'forgot') body = `<form class="jxa-form" data-form="setPw" data-app="${app}" novalidate>
+    ${S.ui.needPw ? '<h2>Välj ett lösenord</h2>' : ''}
     <p class="mute small">${prof ? `Du är redan identifierad via ditt claude.ai-konto, så du kan välja ett nytt lösenord för ditt ${role}konto direkt.` : `Det finns inget ${role}konto kopplat till ditt claude.ai-konto ännu.`}</p>
     ${prof ? `<label class="f">E-post<input class="i" name="email" type="email" autocomplete="email" value="${esc((k ? S.cpriv : S.idcheck)?.email || S.ui.lastEmail || '')}" required></label>${pwFields('new-password')}<p class="err" role="alert" data-err></p><button class="btn pri big">Spara lösenord och logga in</button>` : ''}
     <button type="button" class="btn" data-act="authmode" data-app="${app}" data-v="login">Tillbaka till inloggning</button></form>`;
-  else if (mode === 'register') body = (k ? `<form class="card stack" data-form="regKund" novalidate>
-    <h2>✨ Skapa kundkonto</h2>
+  else if (mode === 'register') body = (k ? `<form class="jxa-form" data-form="regKund" novalidate>
     <div class="grid2"><label class="f">Förnamn<input class="i" name="firstName" autocomplete="given-name" required></label><label class="f">Efternamn<input class="i" name="lastName" autocomplete="family-name" required></label></div>
     ${ortSelect('', 'Ort')}
     <label class="f">Gatuadress<input class="i" name="address" autocomplete="street-address" placeholder="Gatan 1" required></label>
@@ -429,8 +450,8 @@ function loginView(app, prof) {
     <label class="check"><input type="checkbox" name="terms"> <span>Jag godkänner <a href="#villkor">villkoren</a> och har läst <a href="#integritet">integritetsinformationen</a>.</span></label>
     <p class="err" role="alert" data-err></p>
     <button class="btn pri big">Skapa konto</button></form>`
-    : `<form class="card stack" data-form="regJoxare" novalidate>
-    <h2>✨ Bli joxare</h2><p class="mute small">Ett extrajobb vid sidan av plugget. Uppgifter markerade privata visas aldrig för andra användare.</p>
+    : `<form class="jxa-form" data-form="regJoxare" novalidate>
+    <p class="mute small">Ett extrajobb vid sidan av plugget. Uppgifter markerade privata visas aldrig för andra användare.</p>
     <div class="grid2"><label class="f">Förnamn<input class="i" name="firstName" required></label><label class="f">Efternamn<input class="i" name="lastName" required></label></div>
     <label class="f">Personnummer <span class="hint">Privat. ÅÅÅÅMMDD-XXXX</span><input class="i" name="pnr" inputmode="numeric" required></label>
     ${schoolSelect('')}
@@ -448,20 +469,21 @@ function loginView(app, prof) {
     <p class="err" role="alert" data-err></p>
     <button class="btn pri big">Skapa joxarkonto</button></form>`)
     + (HOSTED ? `<p class="switchline">Inloggad som ${esc(HOSTED.email)} · <button class="linkbtn" data-act="logout" data-app="${app}">Logga ut</button></p>` : `<p class="switchline">Har du redan ett konto? <button class="linkbtn" data-act="authmode" data-app="${app}" data-v="login">Logga in</button></p>`);
-  else body = `<form class="card stack" data-form="loginPw" data-app="${app}" novalidate>
-    <h2>✉️ Logga in med e-post</h2>
+  else body = `<form class="jxa-form" data-form="loginPw" data-app="${app}" novalidate>
     <label class="f">E-post<input class="i" name="email" type="email" autocomplete="email" required></label>
     <label class="f">Lösenord<input class="i" name="pw" type="password" autocomplete="current-password" required></label>
     <p class="err" role="alert" data-err></p>
     <button class="btn pri big">Logga in</button>
-    <button type="button" class="linkbtn" data-act="authmode" data-app="${app}" data-v="forgot" style="align-self:flex-start">Glömt lösenord?</button></form>
-    <div class="newacc"><span>👋 Är du ny?</span><button class="btn" data-act="authmode" data-app="${app}" data-v="register">Skapa konto</button></div>`;
-  const heading = mode === 'register' ? (k ? 'Skapa kundkonto' : 'Skapa joxarkonto') : (k ? 'Kund – logga in' : 'Joxare – logga in');
-  return `<div class="shell jx-login"><header class="topbar"><span class="brand">${logo()}Joxat <small>${k ? 'Kund' : 'Joxare'}</small></span></header>
-  <main class="page stack">${window.jxHelp ? jxHelp(role) : ''}<h1>${heading}</h1>
-  ${HOSTED ? `<p class="mute">Du är inloggad. Fyll i uppgifterna nedan för att börja använda Joxat som ${k ? 'kund' : 'joxare'}.</p>` : ''}${body}
+    <button type="button" class="linkbtn jxa-forgot" data-act="authmode" data-app="${app}" data-v="forgot">Glömt lösenord?</button></form>
+    <div class="newacc jxa-new"><span>Ny på Joxat?</span><button class="linkbtn" data-act="authmode" data-app="${app}" data-v="register">Skapa konto</button></div>`;
+  const heading = mode === 'register' ? (k ? 'Skapa kundkonto' : 'Skapa joxarkonto') : mode === 'forgot' ? 'Glömt lösenord' : (k ? 'Logga in som kund' : 'Logga in som joxare');
+  const sub = HOSTED ? `Du är inloggad. Fyll i uppgifterna nedan för att börja använda Joxat som ${k ? 'kund' : 'joxare'}.` : mode === 'register' ? 'Det tar en minut.' : mode === 'forgot' ? '' : (k ? 'Få hjälp med vardagen av unga i Växjö.' : 'Jobba extra vid sidan av plugget.');
+  return `<div class="shell jx-login jxa"><main class="page jxa-main">
+  <a class="jxa-back" href="#" aria-label="Tillbaka">${I.back}</a>
+  <div class="jxa-head"><h1>${heading}</h1>${sub ? `<p class="mute">${sub}</p>` : ''}</div>
+  ${body}
   <p class="switchline">${k ? 'Student och vill jobba extra? <a href="#joxare">Bli joxare</a>' : 'Söker du hjälp hemma? <a href="#kund">Gå till kundsidan</a>'}</p>
-  <p class="mute small">${HOSTED ? 'Kund- och joxarprofilen hör till samma Joxat-konto.' : 'Kund- och joxarkonto registreras och loggas in var för sig, även med samma e-post. Kontot är kopplat till ditt claude.ai-konto.'}</p></main></div>`;
+  <p class="mute small" style="text-align:center">${HOSTED ? 'Kund- och joxarprofilen hör till samma Joxat-konto.' : 'Kund- och joxarkonto registreras och loggas in var för sig, även med samma e-post. Kontot är kopplat till ditt claude.ai-konto.'}</p></main></div>`;
 }
 const validPw = p => p.length >= 8 && /[A-Za-zÅÄÖåäö]/.test(p) && /\d/.test(p);
 async function pwHash(pw, salt) {

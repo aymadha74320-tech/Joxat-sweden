@@ -196,6 +196,11 @@
     var inner = char(k, o);
     return '<svg class="jx-fig ' + (cls || '') + '" viewBox="0 0 120 230" aria-hidden="true" focusable="false">' + k.defs() + inner + '</svg>';
   }
+  // en hel figur för en roll, till startsidan
+  function person(key, cls) {
+    var k = kit(), r = ROLES[key] || ROLES.kund, o = {}; for (var x in r.m) o[x] = r.m[x];
+    return '<svg class="jx-person ' + (cls || '') + '" viewBox="0 0 120 232" aria-hidden="true" focusable="false">' + (function () { var c = char(k, o); return k.defs() + c; })() + '</svg>';
+  }
   function scene() { return bg('login', true); }
 
   // ---- Kugghjul ---------------------------------------------------------------
@@ -234,6 +239,7 @@
   }
 
   window.jxFigure = figure;
+  window.jxPerson = person;
   window.jxScene = scene;
   window.jxBg = bg;
   window.jxOne = one;

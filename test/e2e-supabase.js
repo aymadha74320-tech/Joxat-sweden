@@ -30,7 +30,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   const signup = async (P, email, pw) => {
     await P.goto(BASE); await P.waitForSelector('#jx-auth'); await P.click('#jx-switch');
     await P.fill('#jx-auth [name=email]', email); await P.fill('#jx-auth [name=pw]', pw); await P.fill('#jx-auth [name=pw2]', pw); await P.click('#jx-auth button.pri');
-    await P.waitForSelector('.start-choice.k'); await P.screenshot({ path: '/tmp/s-start.png' }); await P.click('.start-choice.k'); await P.waitForSelector('#app form[data-form=regKund]');
+    await P.waitForSelector('.st2-card.k'); await P.screenshot({ path: '/tmp/s-start.png' }); await P.click('.st2-card.k'); await P.waitForSelector('#app form[data-form=regKund]');
   };
 
   await step('inloggningssida med logga och Google-knapp', async () => {
@@ -284,7 +284,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     const D = await mkCtx('ny'); await signup(D, 'ny@x.se', 'hemligt34');
     await D.waitForSelector('text=Inloggad som ny@x.se'); D.on('dialog', d => d.accept()); await D.click('[data-act=logout]'); await D.waitForSelector('#jx-auth');
     await D.reload(); await D.waitForSelector('#jx-auth');   // utloggad även efter omladdning
-    await D.fill('#jx-auth [name=email]', 'ny@x.se'); await D.fill('#jx-auth [name=pw]', 'hemligt34'); await D.click('#jx-auth button.pri'); await D.waitForSelector('.start-choice.k');
+    await D.fill('#jx-auth [name=email]', 'ny@x.se'); await D.fill('#jx-auth [name=pw]', 'hemligt34'); await D.click('#jx-auth button.pri'); await D.waitForSelector('.st2-card.k');
   });
   await step('lösenordsbyte kräver rätt nuvarande lösenord', async () => {
     const t = (cur, nw) => A.evaluate(([c, n]) => window.JOXAT_HOSTED.changePassword(c, n).then(() => 'ok', e => e.message), [cur, nw]);
