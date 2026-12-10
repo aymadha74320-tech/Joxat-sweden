@@ -1943,3 +1943,61 @@ label.f .hint,div.f .hint{font-size:13.5px!important;color:#6B5E55}
 :is(#app,#overlay-root) :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #C94F0A!important;outline-offset:2px!important}
 #jx-offline{position:fixed;top:0;left:0;right:0;z-index:200;background:#B3261E;color:#fff;font:700 14.5px/1.35 "DM Sans",sans-serif;text-align:center;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;box-shadow:0 6px 18px rgb(0 0 0/.25)}
 @media (max-width:370px){.jx-search .jx-ex{display:none}}
+
+/* ================= Rörelse: mjuk och professionell =================
+   Kurvor: ut-glidning som iOS (snabb start, mjukt slut) och en lätt fjäder för små saker. */
+:root{--ease-out:cubic-bezier(.22,1,.36,1);--ease-ios:cubic-bezier(.32,.72,0,1);--ease-spring:cubic-bezier(.34,1.4,.64,1)}
+@media (prefers-reduced-motion:no-preference){
+  /* Rutor: glider upp med iOS-kurva, bakgrunden tonar in; stängs mjukt nedåt */
+  .ov{animation:jxOvIn .28s var(--ease-out) both}
+  .sheet{animation:jxSheetIn .42s var(--ease-ios) both;will-change:transform}
+  .ov.closing{animation:jxOvOut .23s ease-in both;pointer-events:none}
+  .ov.closing .sheet{animation:jxSheetOut .23s cubic-bezier(.4,0,1,1) both}
+  .sheet.swap>*{animation:jxSwap .26s var(--ease-out) both}
+  @media (min-width:700px){.sheet{animation-name:jxSheetInDesk}.ov.closing .sheet{animation-name:jxSheetOutDesk}}
+
+  /* Knappar och kort: kort, fjädrande tryckkänsla */
+  .btn,.iconbtn,.chip,.cat,.seg button,.tm-chips button,.segopt,.linkbtn,.attn-btn,.attn-row,.bottomnav a,.lcard,.wcard,.jobrow,.tcard,.card[data-act],a.card,.card.tap,.jobad,.tm-req,.tm-card,.tm-mine,.tm-mem{transition:transform .18s var(--ease-spring),background-color .2s ease,color .2s ease,box-shadow .25s var(--ease-out),border-color .2s ease,opacity .2s ease}
+  .btn:active,.iconbtn:active,.chip:active,.seg button:active,.tm-chips button:active,.segopt:active,.attn-btn:active{transform:scale(.96);transition-duration:.08s}
+  .cat:active,.attn-row:active,.lcard:active,.wcard:active,.jobrow:active,.tcard:active,.card[data-act]:active,a.card:active,.card.tap:active,.jobad:active,.tm-req:active,.tm-card:active,.tm-mine:active,.tm-mem:active{transform:scale(.985);transition-duration:.08s}
+  .btn:disabled,.btn[disabled]{transform:none!important}
+
+  /* Menyn: vald flik får en liten studs när man byter sida */
+  .bottomnav a[aria-current=page] svg{animation:jxTabPop .42s var(--ease-spring) both}
+
+  /* Sidbyte: innehållet kommer in i lugn följd uppifrån (spelas bara vid sidbyte, inte vid omritning) */
+  .shell .page>.hero-wrap{animation:jxRise .38s var(--ease-out) both!important}
+  .shell .page>.stack>*{animation:jxRise .38s var(--ease-out) both!important}
+  .shell .page>.stack>*:nth-child(2){animation-delay:.03s!important}
+  .shell .page>.stack>*:nth-child(3){animation-delay:.06s!important}
+  .shell .page>.stack>*:nth-child(4){animation-delay:.09s!important}
+  .shell .page>.stack>*:nth-child(5){animation-delay:.12s!important}
+  .shell .page>.stack>*:nth-child(n+6){animation-delay:.14s!important}
+  .attn{animation:jxRise .4s var(--ease-out) both}
+
+  /* Notis: glider ner med fjäder */
+  #toast{transition:transform .38s var(--ease-spring),opacity .25s ease!important}
+
+  /* Hopfällbara rutor öppnas mjukt (där webbläsaren stödjer det) */
+  :root{interpolate-size:allow-keywords}
+  details.morebox::details-content,details.editbox::details-content,details.idalt::details-content{block-size:0;overflow:hidden;opacity:0;transition:block-size .32s var(--ease-out),opacity .25s ease,content-visibility .32s allow-discrete}
+  details[open].morebox::details-content,details[open].editbox::details-content,details[open].idalt::details-content{block-size:auto;opacity:1}
+
+  /* Växlare och flikar: mjuk färgövergång */
+  .seg button,.tabs button,.tm-tabs button{transition:background-color .22s ease,color .22s ease,box-shadow .22s ease,transform .18s var(--ease-spring)}
+
+  /* Fokusring tonar in */
+  :is(a,button,input,select,textarea,summary):focus-visible{transition:outline-offset .15s ease}
+}
+/* omritning efter att sidan satt sig: ingen ny intoning */
+html.settled :is(.shell .page>.hero-wrap,.shell .page>.stack>*,.attn,.bottomnav a[aria-current=page] svg){animation:none!important}
+@keyframes jxOvIn{from{opacity:0}}
+@keyframes jxOvOut{to{opacity:0}}
+@keyframes jxSheetIn{from{transform:translateY(100%)}}
+@keyframes jxSheetOut{to{transform:translateY(100%)}}
+@keyframes jxSheetInDesk{from{transform:translateY(24px) scale(.98);opacity:0}}
+@keyframes jxSheetOutDesk{to{transform:translateY(16px) scale(.98);opacity:0}}
+@keyframes jxSwap{from{opacity:0;transform:translateY(8px)}}
+@keyframes jxRise{from{opacity:0;transform:translateY(10px)}}
+@keyframes jxTabPop{0%{transform:scale(.82)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
