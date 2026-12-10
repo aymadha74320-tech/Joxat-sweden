@@ -2020,3 +2020,10 @@ button.howlink{width:100%;background:none;border:0;font:inherit;font-weight:650;
 /* Luftigare: färre linjer och skuggor, mer avstånd mellan sektioner */
 .shell .page>.stack{gap:22px}
 .sec>h2{font-size:17px;margin-bottom:10px}
+/* Tryggt med Joxat – minimalistisk: fyra korta rader i två kolumner */
+.trust.mini{padding:14px 16px}
+.trust.mini h2{font-size:16px;margin:0 0 10px}
+.trust.mini ul{grid-template-columns:1fr 1fr;gap:10px 12px}
+.trust.mini li{align-items:center;gap:8px}
+.trust.mini .em{font-size:19px;line-height:1}
+.trust.mini strong{font-size:14px;font-weight:650;line-height:1.25}

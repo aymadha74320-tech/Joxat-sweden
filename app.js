@@ -570,6 +570,7 @@ function lateWarn(uid) { const n = events(uid, 'cancel'); return n >= 2 ? `<div 
 // Förslag efter säsong: vinter = snö först, sommar = trädgård först
 const POPULAR = () => { const m = new Date().getMonth(); const winter = m >= 10 || m <= 2; return (winter ? [['sno', 'Skotta snö']] : [['tradgard', 'Klippa gräs']]).concat([['arenden', 'Handla mat'], ['arenden', 'Hämta paket'], ['teknik', 'Hjälp med mobilen'], ['djur', 'Rasta hund'], ['bara', 'Bära möbler'], ['stad', 'Dammsuga & torka']]); };
 const HOW_STEPS = [['Lägg upp sysslan', 'Välj tjänst, tid och ungefär hur lång tid det tar.'], ['Joxare visar intresse', 'Granskade elever och studenter i Kronoberg som är online ser jobbet.'], ['Välj och chatta', 'Jämför profiler och betyg. Fast tid betalas som bokat, annars betalar du för verklig arbetstid (minst 1 timme).'], ['Koder vid dörren', 'Du visar din fyrsiffriga kod när joxaren kommer.'], ['Godkänn och betala', 'Godkänn jobbet, swisha till Joxat och lämna ett betyg.']];
+const TRUST_MINI = [['🪪', 'Granskade joxare'], ['🔢', 'Kod vid ankomst'], ['🔒', 'Rättvist pris'], ['⭐', 'Betyg åt båda håll']];
 const TRUST = [['🪪', 'Granskade joxare', 'Joxat kontrollerar ID, skola och CV innan en joxare får synas.'], ['🔢', 'Koder vid ankomst', 'Jobbet startar först när joxaren har matat in din kod.'], ['🔒', 'Rättvist pris', 'Bokad tid betalas som bokat. Annars betalar du bara för tiden jobbet faktiskt tar, minst 1 timme.'], ['⭐', 'Betyg åt båda håll', 'Kund och joxare betygsätter varandra efter varje jobb.']];
 /* ---------- "Att göra": det viktiga överst, så att det fångar blicken ---------- */
 const ATTN_IC = {
@@ -617,7 +618,8 @@ function kHome() {
   ${live.length ? `<div class="sec"><h2>Pågående</h2><div class="stack">${live.map(listingCard).join('')}</div></div>` : ''}
   ${lateWarn(S.uid)}
   <div class="sec"><h2>Tjänster</h2><div class="grid2">${CATS.map(c => `<button class="cat" data-act="newcat" data-cat="${c.id}"><span class="em fig-em" aria-hidden="true">${fig(c.id, 54)}</span>${c.name}</button>`).join('')}</div></div>
-  <div class="sec"><h2>Populärt</h2><div class="chips">${POPULAR().map(([c, t]) => `<button class="chip" data-act="svcpick" data-cat="${c}" data-tpl="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+  <div class="sec"><h2>Vanligt just nu</h2><div class="chips">${POPULAR().map(([c, t]) => `<button class="chip" data-act="svcpick" data-cat="${c}" data-tpl="${esc(t)}"><span aria-hidden="true">${tplEm(catOf(c), t)}</span>${esc(t)}</button>`).join('')}</div></div>
+  <div class="trust mini"><h2>Tryggt med Joxat</h2><ul>${TRUST_MINI.map(([e, h]) => `<li><span class="em" aria-hidden="true">${e}</span><strong>${h}</strong></li>`).join('')}</ul></div>
   <a class="howlink" href="#faq">Så funkar Joxat <span aria-hidden="true">›</span></a></div>`;
 }
 function dayGroups(items) {
