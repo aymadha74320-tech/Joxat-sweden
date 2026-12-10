@@ -1877,5 +1877,10 @@ a.hint,.linkbtn{display:inline-flex;align-items:center;min-height:40px}
 /* adminens teamtabell skrollar i sidled på mobil */
 .adm-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
 .adm-scroll table{min-width:640px}
-/* sidled-rader visar att de går att svepa */
-.cats-row,.pop-row,.hscroll{mask-image:linear-gradient(90deg,#000 85%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent)}
+/* svepbara rader: kategorier och snabbval går ut till skärmkanten så att nästa kort syns till hälften */
+.sec>.chips{margin-right:-16px;padding-right:16px}
+/* admin på mobil: ramen får inte bli bredare än skärmen, tabeller skrollar i sidled */
+.admframe{min-width:0;max-width:100%}
+@media (max-width:720px){.admframe{width:100%}.admframe .scroll,.admframe table{max-width:100%}.admframe .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}}
+@media (max-width:720px){.admrail{gap:2px!important;padding:5px!important}.admrail .admico{width:38px;height:38px}.admrail .admico.exit{margin-left:2px}}
+.safe-ic{display:inline-flex;vertical-align:-3px;color:#127A47;margin-right:2px}
