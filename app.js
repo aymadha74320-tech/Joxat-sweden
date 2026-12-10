@@ -1109,6 +1109,7 @@ const OV = {
      <p>${esc(x.desc)}</p>
      <dl class="kv"><dt>Datum/tid</dt><dd>${x.when === 'now' ? 'Så snart som möjligt' : fmtDT(x.startAt)}</dd><dt>Uppskattad tid</dt><dd>${fmtDur(x.dur)}</dd><dt>Plats</dt><dd>Växjö <span class="mute small">(exakt adress visas när kunden valt dig)</span></dd><dt>Krav</dt><dd>${esc(photoLabel(x.photoMode))}</dd><dt>Ditt pris</dt><dd>${workerRate(S.uid).rate} kr/h · ≈ ${kr(workerRate(S.uid).rate * x.dur * (1 - COMMISSION))} till dig efter ${Math.round(COMMISSION * 100)} % avgift</dd></dl>
      <button class="card tap" data-act="ov" data-type="customer" data-id="${esc(x.customerId)}"><div class="row">${avatar(cu)}<div class="grow"><strong>${esc(pubName(cu))}</strong><p class="small"><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' · ' + r.n + (r.n === 1 ? ' omdöme' : ' omdömen') : 'på Joxat'}</p></div><span class="mute small">Visa profil</span></div></button>
+     ${x.status === 'open' && x.customerId !== S.uid ? '<p class="tline">📍 Adressen visas när du valts · 🔢 Du startar med kundens kod</p>' : ''}
      ${x.customerId === S.uid ? '<div class="note">Det här är din egen annons från kundappen.</div>' : ''}
      ${school ? '<div class="note warn">Tiden krockar med ditt skolschema.</div>' : ''}
      ${x.status !== 'open' ? '<div class="note">Jobbet är inte längre öppet.</div>'
@@ -1123,9 +1124,10 @@ const OV = {
     if (!pool.length) return sheet('Välj joxare', `<div class="empty">Ingen har visat intresse än. Den här vyn uppdateras direkt när någon gör det – du kan också stänga och välja senare via notisen.</div>${x.customerId === S.uid && x.status === 'open' ? `<button class="btn big" data-act="ledit" data-id="${x.id}">Redigera annonsen</button>` : ''}`);
     const [a, b] = pool; const card = (i, back) => { const w = S.d.workers[i.workerId]; const r = workerRate(i.workerId); return `<div class="swcard ${back ? 'back' : ''}" ${back ? '' : `data-swipe="pick" data-id="${esc(i.workerId)}" data-lid="${x.id}"`}><div class="ph">${w?.photo ? `<img src="${blob(w.photo)}" alt="">` : ''}</div>
       <span class="stamp yes">VÄLJ</span><span class="stamp no">NEJ</span><span class="stamp up">VÄNTELISTA</span>
-      <div class="info"><h2>${esc(pubName(w))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''} · <strong>${r.rate} kr/h</strong></p><p class="small" style="opacity:.85">${esc(w?.school || '')}${i.state === 'waitlist' ? ' · på väntelistan' : ''}</p></div></div>`; };
+      <div class="info"><h2>${esc(pubName(w))}</h2><p><span class="stars">${stars(r.avg)}</span> ${r.n ? r.avg.toFixed(1) + ' (' + r.n + ')' : ''} · <strong>${r.rate} kr/h</strong></p><p class="small" style="opacity:.85">${esc(w?.school || '')}${i.state === 'waitlist' ? ' · på väntelistan' : ''}</p>${(S.d.verifications[i.workerId] || {}).idVerified ? '<span class="vtag">✓ Verifierad</span>' : ''}</div></div>`; };
     return sheet('Välj joxare', `${needsInline('väljer joxare')}<p class="mute small">${pool.length} ${pool.length === 1 ? 'intresserad' : 'intresserade'} för ${esc(x.tpl || catOf(x.cat).name)}</p><div class="deck" id="deck">${b ? card(b, 1) : ''}${card(a)}</div>
      <div class="actions">${actBtn('no', 'pick', 'left', a.workerId, x.id, I.x, '← Svep vänster', 'Nej tack')}${actBtn('up', 'pick', 'up', a.workerId, x.id, I.up, '↑ Svep upp', 'Väntelista')}${actBtn('down', 'pick', 'down', a.workerId, x.id, I.down, '↓ Svep ner', 'Hela profilen')}${actBtn('yes', 'pick', 'right', a.workerId, x.id, I.check, '→ Svep höger', 'Välj')}</div>
+     <p class="tline">🔒 Du betalar när jobbet är klart · 🔢 Startar med din kod</p>
      <button class="btn big" data-act="close" style="margin-top:12px">Välj senare</button>`);
   },
   svc(o) {
