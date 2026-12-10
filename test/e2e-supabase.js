@@ -216,7 +216,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await A.goto(BASE + 'kund-workers'); await A.click('[data-act=wtab][data-v=team]'); await A.waitForSelector('[data-type=team][data-id=t1]');
     await A.click('[data-type=team][data-id=t1]'); await A.waitForSelector('.sheet [data-act=treqnew]'); await A.click('.sheet [data-act=treqnew]');
     await A.fill('.sheet textarea[name=desc]', 'Städa en trea på 70 kvm'); await A.fill('.sheet input[name=wish]', 'lördag förmiddag');
-    await A.click('.sheet form[data-form=treqNew] button.pri'); await A.waitForSelector('.sheet >> text=Väntar på teamet');
+    await A.click('.sheet form[data-form=treqNew] button.pri'); await A.waitForSelector('.sheet .tm-steps li.now >> text=Förfrågan'); await A.waitForSelector('.sheet .tm-wait');
     await B.goto(BASE + 'joxare-settings'); await B.waitForSelector('[data-type=team][data-id=t1]'); await B.click('[data-type=team][data-id=t1]');
     await B.waitForSelector('.sheet [data-type=treq]'); await B.click('.sheet [data-type=treq]');
     await B.waitForSelector('.sheet form[data-form=treqOffer]'); await B.screenshot({ path: '/tmp/s-treq-leader.png' });
