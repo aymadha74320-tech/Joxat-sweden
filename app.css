@@ -1699,3 +1699,26 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
   .shell .page>.hero-wrap,.shell .page>.stack>*{animation:st2-up .4s cubic-bezier(.2,.8,.2,1) both}
   .shell .page>.stack>:nth-child(2){animation-delay:.03s}.shell .page>.stack>:nth-child(3){animation-delay:.06s}.shell .page>.stack>:nth-child(4){animation-delay:.09s}.shell .page>.stack>:nth-child(n+5){animation-delay:.12s}
 }
+
+/* ================= Färgförslag v1: lugnare bakgrund, starkare kontrast, orange bara för handling ================= */
+:root{--jx-bg:#FAF6F1;--jx-pri:#C94F0A;--jx-pri-h:#B4450A;--jx-line:rgb(70 45 25/.10)}
+body,.shell,[data-app=kund] .shell,[data-app=joxare] .shell,.shell.jxa{background:var(--jx-bg)!important}
+:where(#app,#overlay-root):is([data-app=portal],[data-app=kund],[data-app=joxare]){--bg:#FAF6F1;--pri:#C94F0A;--pri-soft:#FBE7DA;--line:rgb(70 45 25/.10)}
+:is(#app,#overlay-root)[data-app] :is(.btn.pri,.tm-cta .btn.pri),[data-mode=light]:is([data-app=joxare],[data-app=kund]) .btn.pri,[data-app=joxare] .btn.pri{background:var(--jx-pri)!important;background-image:none!important;color:#fff!important;box-shadow:0 6px 16px -10px rgb(150 60 10/.7)!important;border-color:transparent!important}
+:is(#app,#overlay-root)[data-app] .btn.pri:hover{background:var(--jx-pri-h)!important}
+:is(#app,#overlay-root)[data-app] .msg.me{background:var(--jx-pri)!important;background-image:none!important}
+.topbar{background:color-mix(in srgb,var(--jx-bg) 85%,transparent)!important}
+/* startbild på hemsidorna: mjuk persika i stället för laxrosa */
+.hero-wrap.home .jx-hero{background:linear-gradient(180deg,#FFEEE2,#FFDDC8)!important;border:1px solid rgb(201 79 10/.10)!important}
+.hero-wrap.home .jx-hero-t{color:#3A2418!important}
+/* plånbok: lugnt mörkt kort med orange detalj */
+.wallet,[data-app=joxare] .wallet{background:linear-gradient(150deg,#2B211C,#3E2C22)!important;color:#fff!important;box-shadow:0 18px 36px -22px rgb(40 25 15/.8)!important;border:0!important}
+.wallet .amt{color:#fff}
+/* Teams-intro: ljus ruta, inte helorange */
+.tm-intro{background:#FFF1E6!important;color:var(--ink)!important;box-shadow:none!important;border:1px solid rgb(201 79 10/.14)}
+.tm-intro li{background:#fff!important;color:#8A3A08}
+/* aktiv flik och plusknapp behåller starkt orange */
+.bottomnav a[aria-current=page]{color:var(--jx-pri)!important}
+.bottomnav .plus{background:var(--jx-pri)!important;background-image:none!important}
+.seg button[aria-pressed=true]{background:var(--jx-pri)!important;background-image:none!important;color:#fff!important}
+.tm-chips button[aria-pressed=true]{background:#2B211C!important;border-color:#2B211C!important}

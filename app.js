@@ -2026,7 +2026,7 @@ function teamLogo(t, cls = '') {
   const ini = String(t.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   return `<span class="tlogo ${cls}" style="background:linear-gradient(135deg,hsl(${h} 80% 62%),hsl(${(h + 30) % 360} 75% 42%));color:#fff" aria-hidden="true">${esc(ini)}</span>`;
 }
-const TCOL = { stad: ['#4F8EF7', '#2B5FD9'], bara: ['#F59E42', '#D9650F'], tradgard: ['#3FB37F', '#1E8A5A'], teknik: ['#8B6CF0', '#5B3FD1'], sno: ['#46B5E8', '#1F86C2'], djur: ['#E8A23F', '#B8741A'], arenden: ['#E2569B', '#B4307A'], annat: ['#F2706B', '#C94540'] };
+const TCOL = { stad: ['#9CBDF2', '#6F97DE'], bara: ['#F5B98A', '#E2915A'], tradgard: ['#93CFA8', '#62AE80'], teknik: ['#B6A4F0', '#8E78DA'], sno: ['#98D0EA', '#68AED2'], djur: ['#EBC48C', '#CF9F5E'], arenden: ['#EBA3C6', '#CF77A3'], annat: ['#F2A8A2', '#D97C75'] };
 const tcol = t => TCOL[t.cat] || TCOL.annat;
 const tStep = x => x.status === 'declined' ? -1 : S.d.paid[x.id] ? 3 : x.status === 'accepted' ? 2 : x.status === 'offered' ? 1 : 0;
 function tStepper(x) {
