@@ -492,7 +492,7 @@ function loginView(app, prof) {
     <label class="f">Gatuadress<input class="i" name="address" autocomplete="street-address" placeholder="Gatan 1" required></label>
     <div class="grid2"><label class="f">E-post<input class="i" name="email" type="email" autocomplete="email" required${HOSTED ? ` value="${esc(HOSTED.email)}" readonly` : ''}></label><label class="f">Telefon<input class="i" name="phone" type="tel" autocomplete="tel" placeholder="070-123 45 67" required></label></div>
     ${pwFields('new-password')}
-    <label class="f">Profilbild <span class="hint">Obligatorisk. JPG/PNG, max 10 MB</span><input class="i" name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
+    <label class="f">Profilbild <span class="hint">Joxaren ser vem du är och du ser vem som kommer. Tryggt för er båda.</span><input class="i" name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
     ${trustNote()}
     <label class="check"><input type="checkbox" name="terms"> <span>Jag godkänner <a href="#villkor">villkoren</a> och har läst <a href="#integritet">integritetsinformationen</a>.</span></label>
     <p class="err" role="alert" data-err></p>
@@ -505,7 +505,7 @@ function loginView(app, prof) {
     ${ortSelect('', 'Var bor du?')}
     <div class="grid2"><label class="f">E-post <span class="hint">Privat</span><input class="i" name="email" type="email" autocomplete="email" required${HOSTED ? ` value="${esc(HOSTED.email)}" readonly` : ''}></label><label class="f">Telefon <span class="hint">Privat</span><input class="i" name="phone" type="tel" required></label></div>
     ${pwFields('new-password')}
-    <label class="f">Profilbild <span class="hint">Obligatorisk. JPG/PNG, max 10 MB</span><input class="i" name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
+    <label class="f">Profilbild <span class="hint">Kunden ser vem som kommer och du ser vem du hjälper. Tryggt för er båda.</span><input class="i" name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
     ${trustNote()}
     <label class="f">CV <span class="hint">Obligatoriskt. PDF, max 10 MB</span><input class="i" name="cv" type="file" accept="application/pdf" required></label>
     <details class="morebox"><summary>Berätta mer om dig <span class="hint">Valfritt – kan fyllas i senare under Profil</span></summary><div class="stack" style="margin-top:10px">
@@ -587,7 +587,7 @@ function attnItems(app) {
   const out = []; const jobName = x => esc(x.tpl || catOf(x.cat).name);
   const open = (type, id) => `data-act="ov" data-type="${type}" data-id="${esc(id)}"`;
   if (app === 'kund') {
-    { const m = kundMissing(); if (m.length) out.push({ p: -1, ic: 'check', t: 'Gör klart din profil', s: `Lägg till ${m.map(k => NEED_LABEL[k].toLowerCase()).join(' och ')} innan du bokar.`, b: 'Fixa', a: 'data-act="needgo" data-acc="Profilbild"' }); }
+    { const m = kundMissing(); if (m.length) out.push({ p: -1, ic: 'check', t: 'Gör klart din profil', s: m.includes('photo') ? 'Lägg till en profilbild så känner ni er båda trygga när ni ses.' : `Lägg till ${m.map(k => NEED_LABEL[k].toLowerCase()).join(' och ')} innan du bokar.`, b: 'Fixa', a: 'data-act="needgo" data-acc="Profilbild"' }); }
     for (const x of myListings()) {
       if (x.status === 'awaiting') out.push({ p: 0, ic: 'check', t: 'Är jobbet klart?', s: `Joxaren har avslutat ${jobName(x)}. Svara JA eller NEJ.`, b: 'Svara nu', a: open('job', x.id) });
       else if (x.status === 'arrived') out.push({ p: 0, ic: 'key', t: 'Joxaren är framme', s: `Visa din fyrsiffriga kod för ${jobName(x)}.`, b: 'Visa koden', a: open('job', x.id) });
@@ -765,14 +765,14 @@ function kundMissing() {
 // Visas direkt där man ska boka (sista steget i annonsen, val av joxare, teamförfrågan) – fyll i på plats, ingen omväg
 function needsInline(what) {
   const m = kundMissing(); if (!m.length) return '';
-  return `<div class="needs-in" role="status"><p class="nh">Lägg till innan du ${what}</p>
+  return `<div class="needs-in" role="status"><p class="nh">Lägg till innan du ${what}</p>${m.includes('photo') ? '<p class="mute small" style="margin:-6px 0 0">Med profilbild ser joxaren vem du är och du ser vem som kommer. Tryggt för er båda.</p>' : ''}
    ${m.includes('photo') ? `<div class="needrow"><span class="nd" aria-hidden="true"></span><span class="nl">Profilbild</span><label class="btn sm pri">Ladda upp<input type="file" accept="image/png,image/jpeg,image/webp" data-change="kphoto" hidden></label></div>` : ''}
    ${m.includes('phone') ? `<div class="needrow"><span class="nd" aria-hidden="true"></span><input class="i" id="needphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ditt telefonnummer" aria-label="Ditt telefonnummer"><button type="button" class="btn sm pri" data-act="needphone">Spara</button></div>` : ''}</div>`;
 }
 function kSettings() {
   const me = S.d.customers[S.uid]; const cp = S.cpriv || {}; const pm = modePref('kund');
   return `<div class="stack"><h1>Inställningar</h1>
-  <div class="card stack"><h2>Profilbild</h2>${me.photo ? '' : '<div class="note warn small">Du saknar profilbild. Ladda upp en så att joxare och team vet vem de möter.</div>'}<div class="row">${avatar(me, 1, 'lg')}<label class="btn sm">${me.photo ? 'Byt profilbild' : 'Ladda upp profilbild'}<input type="file" accept="image/png,image/jpeg,image/webp" data-change="kphoto" hidden></label></div>${trustNote()}</div>
+  <div class="card stack"><h2>Profilbild</h2>${me.photo ? '' : '<div class="note warn small">Lägg till en profilbild. Joxaren ser vem du är och du ser vem som kommer. Tryggt för er båda.</div>'}<div class="row">${avatar(me, 1, 'lg')}<label class="btn sm">${me.photo ? 'Byt profilbild' : 'Ladda upp profilbild'}<input type="file" accept="image/png,image/jpeg,image/webp" data-change="kphoto" hidden></label></div>${trustNote()}</div>
   <form class="card stack" data-form="kProfile"><h2>Profil</h2><div class="grid2"><label class="f">Förnamn<input class="i" name="firstName" value="${esc(me.firstName)}" required></label><label class="f">Efternamn<input class="i" name="lastName" value="${esc(myLastName('kund'))}" required> <span class="hint">Andra ser bara första bokstaven</span></label></div>
    <label class="f">Telefon <span class="hint">Privat</span><input class="i" name="phone" type="tel" value="${esc(cp.phone || '')}"></label><button class="btn pri">Spara profil</button></form>
   <form class="card stack" data-form="kAddr"><h2>Adresser</h2>${(cp.addresses || []).map((a, i) => `<div class="row between"><span>${esc(a)}${a === cp.address ? ' <span class="pill">Standard</span>' : ''}</span><span class="row">${a !== cp.address ? `<button type="button" class="btn sm" data-act="addrdef" data-i="${i}">Gör standard</button>` : ''}<button type="button" class="btn sm bad" data-act="addrdel" data-i="${i}">Ta bort</button></span></div>`).join('') || '<p class="mute">Inga sparade adresser.</p>'}
@@ -1006,7 +1006,7 @@ function wProfile() {
   ${v.idVerified ? '' : idCard()}
   <div class="card row between"><div><p class="mute small">Ditt timpris</p><strong style="font-family:var(--dfont);font-size:26px">${r.rate} kr/h</strong></div><div style="text-align:right"><span class="stars">${stars(r.avg)}</span><p class="small mute">${r.n ? r.avg.toFixed(1) + ' · ' + r.n + (r.n === 1 ? ' omdöme' : ' omdömen') : 'Inga omdömen än'} · ${r.done} jobb</p></div></div>
   
-  ${!me.photo || !me.cv ? `<div class="note warn small">${!me.photo ? 'Profilbild saknas. ' : ''}${!me.cv ? 'CV saknas. ' : ''}Lägg till under Redigera profil.</div>` : ''}
+  ${!me.photo || !me.cv ? `<div class="note warn small">${!me.photo ? 'Lägg till en profilbild. Kunden ser vem som kommer och du ser vem du hjälper. ' : ''}${!me.cv ? 'CV saknas. ' : ''}Lägg till under Redigera profil.</div>` : ''}
   <details class="card editbox" ${S.ui.editOpen || !me.photo || !me.cv ? 'open' : ''}><summary><h2>Redigera profil</h2></summary><div class="stack" style="margin-top:12px"><div class="row"><label class="btn sm">${me.photo ? 'Byt profilbild' : 'Ladda upp profilbild'}<input type="file" accept="image/png,image/jpeg,image/webp" data-change="wphoto" hidden></label>
    <label class="btn sm">${me.cv ? 'Byt CV' : 'Ladda upp CV'}<input type="file" accept="application/pdf" data-change="wcv" hidden></label></div>${me.cv ? `<a class="hint" href="${blob(me.cv)}" target="_blank" rel="noopener">Visa nuvarande CV</a>` : ''}</div>
   <form class="stack" data-form="wProfile" style="margin-top:12px">
