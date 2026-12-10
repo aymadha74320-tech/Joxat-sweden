@@ -152,7 +152,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
   });
   await step('admin godkänner joxarens ID', async () => {
-    await B.goto(BASE + 'joxare/profile'); await B.waitForSelector('text=Din identitet är verifierad', { timeout: 30000 });
+    await B.goto(BASE + 'joxare/profile'); await B.waitForSelector('text=Identitet verifierad', { timeout: 30000 });
   });
   await step('admin lägger till och tar bort testkonton', async () => {
     await C.click('[data-act=atab][data-v=cfg]'); await C.waitForSelector('#tst-h');
@@ -283,6 +283,9 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     const ok = await C.evaluate(async () => { const t = (await fetch('/fake/select', { method: 'POST', body: JSON.stringify({ parent: 'teamok' }) }).then(r => r.json())); return t.map(x => x.data); });
     if (!ok.some(x => x.ok && Math.abs(x.fee - 0.18) < 1e-9)) throw new Error('fel provision ' + JSON.stringify(ok));
   });
+  if (process.env.SHOTS) for (const [P, tag, routes] of [[A, 'k', ['kund', 'kund-workers', 'kund-new', 'kund-schema', 'kund-settings']], [B, 'j', ['joxare', 'joxare-schema', 'joxare-wallet', 'joxare-profile', 'joxare-settings']]]) {
+    for (const r of routes) { try { await P.goto(BASE + r); await P.waitForTimeout(1200); await P.screenshot({ path: `/tmp/v-${tag}-${r}.png` }); await P.screenshot({ path: `/tmp/vf-${tag}-${r}.png`, fullPage: true }); if (r === 'joxare') { await P.click('.radar'); await P.waitForTimeout(1600); await P.screenshot({ path: '/tmp/v-j-radar2.png' }); await P.click('.radar'); await P.waitForTimeout(1600); } } catch (e) { console.log('shot', r, e.message.split('\n')[0]); } }
+  }
   await step('logga ut och in igen', async () => {
     const D = await mkCtx('ny'); await signup(D, 'ny@x.se', 'hemligt34');
     await D.waitForSelector('text=Inloggad som ny@x.se'); D.on('dialog', d => d.accept()); await D.click('[data-act=logout]'); await D.waitForSelector('#jx-auth');

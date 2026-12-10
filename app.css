@@ -1681,3 +1681,152 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 .lovlist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .lovlist li:last-child{border-bottom:0}
 .lovlist li.on strong{color:var(--ok)}
+
+/* ================= Design v3: lugnare sidor, kompakt sidhuvud ================= */
+.hero-wrap.mini .jx-hero{flex-direction:row!important;align-items:center!important;justify-content:space-between!important;min-height:0!important;height:92px;padding:0 0 0 18px!important;margin:0 0 4px!important;border-radius:20px!important;overflow:hidden!important;background:linear-gradient(105deg,var(--card) 40%,color-mix(in srgb,var(--pri) 18%,var(--card)))!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px rgb(0 0 0/.04)!important;gap:8px!important}
+.hero-wrap.mini .jx-hero-t{text-align:left!important;font:700 16px/1.3 var(--dfont)!important;padding:0!important;flex:1!important;color:var(--ink)!important}
+.hero-wrap.mini .jx-hero-art{margin:0!important;height:92px!important;width:126px!important;max-width:none!important;align-self:flex-end!important;overflow:hidden!important;display:flex!important;align-items:flex-start!important;justify-content:flex-end!important;flex:none!important}
+.hero-wrap.mini .jx-pair{height:150px!important;max-width:none!important;width:auto!important;margin-top:-22px!important;animation:none!important;filter:drop-shadow(0 3px 4px rgb(0 0 0/.12))!important}
+.shell .page>.stack>h1:first-child,.shell .page>h1:first-child{font-size:30px;letter-spacing:-.03em;margin:6px 0 0}
+.shell .page :is(h2){letter-spacing:-.015em}
+.shell .page .stack{gap:14px}
+:is(#app,#overlay-root)[data-app] .empty{border-radius:20px;padding:22px 18px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);background:color-mix(in srgb,var(--card) 70%,transparent)}
+.bottomnav a{font-weight:600;letter-spacing:.01em}
+.bottomnav a[aria-current=page]{font-weight:750}
+.topbar{border-bottom-color:transparent!important}
+.topbar.scrolled,.topbar{box-shadow:0 1px 0 color-mix(in srgb,var(--line) 70%,transparent)}
+@media (prefers-reduced-motion:no-preference){
+  .shell .page>.hero-wrap,.shell .page>.stack>*{animation:st2-up .4s cubic-bezier(.2,.8,.2,1) both}
+  .shell .page>.stack>:nth-child(2){animation-delay:.03s}.shell .page>.stack>:nth-child(3){animation-delay:.06s}.shell .page>.stack>:nth-child(4){animation-delay:.09s}.shell .page>.stack>:nth-child(n+5){animation-delay:.12s}
+}
+
+/* ================= Färgförslag v1: lugnare bakgrund, starkare kontrast, orange bara för handling ================= */
+:root{--jx-bg:#FAF6F1;--jx-pri:#C94F0A;--jx-pri-h:#B4450A;--jx-line:rgb(70 45 25/.10)}
+body,.shell,[data-app=kund] .shell,[data-app=joxare] .shell,.shell.jxa{background:var(--jx-bg)!important}
+:where(#app,#overlay-root):is([data-app=portal],[data-app=kund],[data-app=joxare]){--bg:#FAF6F1;--pri:#C94F0A;--pri-soft:#FBE7DA;--line:rgb(70 45 25/.10)}
+:is(#app,#overlay-root)[data-app] :is(.btn.pri,.tm-cta .btn.pri),[data-mode=light]:is([data-app=joxare],[data-app=kund]) .btn.pri,[data-app=joxare] .btn.pri{background:var(--jx-pri)!important;background-image:none!important;color:#fff!important;box-shadow:0 6px 16px -10px rgb(150 60 10/.7)!important;border-color:transparent!important}
+:is(#app,#overlay-root)[data-app] .btn.pri:hover{background:var(--jx-pri-h)!important}
+:is(#app,#overlay-root)[data-app] .msg.me{background:var(--jx-pri)!important;background-image:none!important}
+.topbar{background:color-mix(in srgb,var(--jx-bg) 85%,transparent)!important}
+/* startbild på hemsidorna: mjuk persika i stället för laxrosa */
+.hero-wrap.home .jx-hero{background:linear-gradient(180deg,#FFEEE2,#FFDDC8)!important;border:1px solid rgb(201 79 10/.10)!important}
+.hero-wrap.home .jx-hero-t{color:#3A2418!important}
+/* plånbok: lugnt mörkt kort med orange detalj */
+.wallet,[data-app=joxare] .wallet{background:linear-gradient(150deg,#2B211C,#3E2C22)!important;color:#fff!important;box-shadow:0 18px 36px -22px rgb(40 25 15/.8)!important;border:0!important}
+.wallet .amt{color:#fff}
+/* Teams-intro: ljus ruta, inte helorange */
+.tm-intro{background:#FFF1E6!important;color:var(--ink)!important;box-shadow:none!important;border:1px solid rgb(201 79 10/.14)}
+.tm-intro li{background:#fff!important;color:#8A3A08}
+/* aktiv flik och plusknapp behåller starkt orange */
+.bottomnav a[aria-current=page]{color:var(--jx-pri)!important}
+.bottomnav .plus{background:var(--jx-pri)!important;background-image:none!important}
+.seg button[aria-pressed=true]{background:var(--jx-pri)!important;background-image:none!important;color:#fff!important}
+.tm-chips button[aria-pressed=true]{background:#2B211C!important;border-color:#2B211C!important}
+
+/* ================= Radar v2: ljus, inget svart ================= */
+.radarbox .radar{--sz:min(66vw,240px)!important;background:radial-gradient(circle at 50% 45%,#fff 0 38%,#FFF4EC 60%,#FDE6D6 100%)!important;box-shadow:0 0 0 1px rgb(201 79 10/.12),0 20px 40px -26px rgb(150 60 10/.55)!important;overflow:visible!important}
+.radarbox .radar .cross{display:none!important}
+.radarbox .radar .rr{border:1.5px dashed rgb(201 79 10/.18)!important}
+.radarbox .radar .r3{border-style:solid!important;border-color:rgb(201 79 10/.14)!important}
+.radarbox .radar .sweep{opacity:0!important;animation:none!important}
+.radarbox .radar .core{width:50%!important;height:50%!important;background:#fff!important;color:var(--jx-pri,#C94F0A)!important;box-shadow:0 0 0 1px rgb(201 79 10/.18),0 10px 22px -12px rgb(150 60 10/.6)!important;gap:3px!important}
+.radarbox .radar .core b{font-size:clamp(16px,4.8vw,19px)!important;color:inherit}
+.radarbox .radar .core small{color:var(--mute)!important;opacity:1!important;font-size:11.5px!important}
+.radarbox .radar .core .dot{justify-self:center;width:10px;height:10px;border-radius:50%;background:#C9BFB6;margin-bottom:2px}
+.radarbox.on .radar{background:radial-gradient(circle at 50% 45%,#fff 0 30%,#FFE9DA 62%,#FFD6BD 100%)!important}
+.radarbox.on .radar .rr{border-color:rgb(201 79 10/.28)!important}
+.radarbox.on .radar .core{background:linear-gradient(160deg,#E2681C,var(--jx-pri,#C94F0A))!important;color:#fff!important;box-shadow:0 12px 26px -12px rgb(160 60 8/.9)!important}
+.radarbox.on .radar .core small{color:rgb(255 255 255/.88)!important}
+.radarbox.on .radar .core .dot{background:#7CF2A8;box-shadow:0 0 0 3px rgb(124 242 168/.3)}
+.radarbox .radar .blip{background:var(--jx-pri,#C94F0A)!important;border:2px solid #fff;width:12px!important;height:12px!important;margin:-6px 0 0 -6px!important;box-shadow:0 2px 6px rgb(150 60 10/.4)!important;opacity:1!important}
+.radarbox .radar .wave{position:absolute;inset:0;margin:auto;width:50%;height:50%;border-radius:50%;border:2px solid rgb(201 79 10/.45);opacity:0;pointer-events:none;z-index:1}
+.radarbox.locked .radar{filter:grayscale(.6)}
+@media (prefers-reduced-motion:no-preference){
+  .radarbox.on .radar .wave{animation:rwave 3s cubic-bezier(.2,.6,.3,1) infinite}
+  .radarbox.on .radar .w2{animation-delay:1s}.radarbox.on .radar .w3{animation-delay:2s}
+  .radarbox.on .radar .core .dot{animation:rdot 1.6s ease-in-out infinite}
+  .radarbox .radar .blip{animation:rblip 2.4s ease-in-out infinite!important}
+  .radarbox:not(.on):not(.locked) .radar .core{animation:rbreathe 2.8s ease-in-out infinite!important}
+}
+@keyframes rwave{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(2.05)}}
+@keyframes rdot{50%{box-shadow:0 0 0 6px rgb(124 242 168/0)}}
+@keyframes rblip{50%{transform:scale(1.25)}}
+@keyframes rbreathe{50%{transform:scale(1.04);box-shadow:0 0 0 6px rgb(201 79 10/.08),0 10px 22px -12px rgb(150 60 10/.6)}}
+/* inget svart: plånbok och aktiva chips i varma toner */
+.wallet,[data-app=joxare] .wallet{background:linear-gradient(150deg,#FFF3EA,#FFE2CF)!important;color:var(--ink)!important;border:1px solid rgb(201 79 10/.14)!important;box-shadow:0 16px 30px -24px rgb(150 60 10/.6)!important}
+.wallet .amt{color:var(--jx-pri,#C94F0A)!important}
+.wallet *{color:inherit}
+.tm-chips button[aria-pressed=true]{background:var(--jx-pri,#C94F0A)!important;border-color:var(--jx-pri,#C94F0A)!important;color:#fff!important}
+/* ID-kort: ren kortstil med ikon i stället för emoji */
+:is(#app,#overlay-root)[data-app] .idcard{align-items:center!important;gap:14px!important;padding:14px 16px!important;border-radius:18px!important;background:var(--card)!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px rgb(0 0 0/.04)!important}
+.idcard .ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--pri-soft);color:var(--jx-pri,#C94F0A)}
+.idcard.ok .ic{background:#E3F4EA;color:#127A47}
+.idcard.wait .ic{background:#FFF2D9;color:#9A6200}
+.idcard strong{font-size:15.5px}
+.idcard .pill{flex:none}
+
+/* ================= Att göra: det viktiga fångar blicken ================= */
+.attn{display:grid;gap:2px;border-radius:22px;overflow:hidden;background:#fff;border:1.5px solid rgb(201 79 10/.35);box-shadow:0 18px 36px -22px rgb(201 79 10/.55),0 0 0 4px rgb(201 79 10/.06)}
+.attn-main{display:flex;align-items:center;gap:14px;padding:16px;background:linear-gradient(120deg,#FFF1E6,#fff 70%)}
+.attn-ic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--jx-pri,#C94F0A);color:#fff;box-shadow:0 8px 16px -8px rgb(201 79 10/.8)}
+.attn-ic.sm{width:36px;height:36px;border-radius:11px;background:#FBE7DA;color:var(--jx-pri,#C94F0A);box-shadow:none}
+.attn-ic.sm svg{width:18px;height:18px}
+.attn .grow{display:flex;flex-direction:column;min-width:0;gap:1px}
+.attn-k{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--jx-pri,#C94F0A)}
+.attn-dot{width:8px;height:8px;border-radius:50%;background:var(--jx-pri,#C94F0A);box-shadow:0 0 0 0 rgb(201 79 10/.6)}
+.attn strong{font-family:var(--dfont);font-size:17px;line-height:1.2;color:var(--ink)}
+.attn-s{font-size:13.5px;color:var(--mute);line-height:1.35}
+.attn-btn{flex:none;min-height:44px!important;padding:0 16px!important;border-radius:999px!important;background:var(--jx-pri,#C94F0A)!important;color:#fff!important;border:0!important;font-weight:750!important;box-shadow:0 8px 18px -10px rgb(201 79 10/.9)!important}
+.attn-row{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line);background:#fff}
+.attn-row strong{font-size:15px}
+.attn-row:hover{background:#FFF8F2}
+.attn-go{font-size:22px;color:var(--mute)}
+.attn-row:focus-visible,.attn-btn:focus-visible{outline:3px solid var(--jx-pri,#C94F0A);outline-offset:-3px}
+[data-mode=dark] .attn,[data-mode=dark] .attn-row{background:var(--card)}
+[data-mode=dark] .attn-main{background:linear-gradient(120deg,rgb(201 79 10/.18),var(--card) 70%)}
+@media (prefers-reduced-motion:no-preference){
+  .attn{animation:attn-in .55s cubic-bezier(.2,1.2,.3,1) both}
+  .attn-dot{animation:attn-pulse 1.6s ease-out infinite}
+  .attn-ic:not(.sm){animation:attn-nudge 3.6s ease-in-out 1s infinite}
+}
+@keyframes attn-in{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@keyframes attn-pulse{70%{box-shadow:0 0 0 7px rgb(201 79 10/0)}100%{box-shadow:0 0 0 0 rgb(201 79 10/0)}}
+@keyframes attn-nudge{0%,88%,100%{transform:none}92%{transform:rotate(-8deg) scale(1.06)}96%{transform:rotate(6deg) scale(1.06)}}
+/* betalningsrutor och svar som väntar: samma tydliga ram */
+.tm-dec,.tm-wait{border-radius:18px}
+.tm-wait{border:1.5px solid rgb(201 79 10/.3);background:#FFF1E6}
+.attn{margin-bottom:14px}
+
+/* ================= Laddningssida v2 ================= */
+.shell:has(.ld2){background:var(--jx-bg,#FAF6F1)!important}
+.ld2{min-height:78dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 16px;text-align:center}
+.ld2-mark{position:relative;width:150px;height:150px;display:grid;place-items:center}
+.ld2-logo{position:relative;z-index:2;line-height:0;filter:drop-shadow(0 14px 22px rgb(185 70 12/.35))}
+.ld2-w{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:26px;border:2px solid rgb(201 79 10/.35);opacity:0}
+.ld2-name{font-family:var(--dfont,Poppins,sans-serif);font-weight:800;font-size:30px;letter-spacing:-.04em;color:#2B1A10;margin-top:-4px}
+.ld2-figs{display:flex;align-items:flex-end;justify-content:center;gap:0;height:130px;margin-top:2px}
+.ld2-f{display:block;height:130px}
+.ld2-f svg{height:100%;width:auto;display:block;filter:drop-shadow(0 6px 8px rgb(110 40 0/.18))}
+.ld2-bar{width:min(220px,62vw);height:6px;border-radius:99px;background:rgb(201 79 10/.12);overflow:hidden;margin-top:6px}
+.ld2-bar i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,#F5821F,#C94F0A)}
+.ld2-msgs{position:relative;height:1.5em;width:100%;font-weight:600;color:#5A4636;font-size:15px}
+.ld2-msgs span{position:absolute;left:0;right:0;opacity:0}
+.ld2-msg{margin:0;color:#5A4636;font-weight:600;max-width:32ch}
+@media (prefers-reduced-motion:no-preference){
+  .ld2-w{animation:ld2-wave 2.4s cubic-bezier(.2,.6,.3,1) infinite}.ld2-w:nth-child(2){animation-delay:.8s}.ld2-w:nth-child(3){animation-delay:1.6s}
+  .ld2-logo{animation:ld2-pop .7s cubic-bezier(.34,1.56,.64,1) both,ld2-float 3s ease-in-out .7s infinite}
+  .ld2-name{animation:st2-up .5s ease .15s both}
+  .ld2-f{animation:st2-up .6s cubic-bezier(.34,1.56,.64,1) both}.ld2-f.a{animation-delay:.25s}.ld2-f.b{animation-delay:.35s}
+  .ld2-f svg{animation:jx-bob 2.6s ease-in-out infinite;transform-origin:50% 100%}.ld2-f.b svg{animation-delay:.4s}
+  .ld2-bar i{animation:ld2-bar 1.3s ease-in-out infinite}
+  .ld2-msgs span{animation:ld-msg 6s infinite}.ld2-msgs span:nth-child(2){animation-delay:2s}.ld2-msgs span:nth-child(3){animation-delay:4s}
+}
+@media (prefers-reduced-motion:reduce){.ld2-msgs span:first-child{opacity:1}}
+@keyframes ld2-wave{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.95)}}
+@keyframes ld2-pop{from{opacity:0;transform:scale(.6)}}
+@keyframes ld2-float{50%{transform:translateY(-5px)}}
+@keyframes ld2-bar{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+/* första laddningen innan appen startat */
+.boot{min-height:90dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;color:#5A4636!important;font:600 15px/1.4 "DM Sans",system-ui,sans-serif;background:#FAF6F1}
+.boot img{width:76px;height:76px;border-radius:20px;box-shadow:0 14px 22px -8px rgb(185 70 12/.45)}
+@media (prefers-reduced-motion:no-preference){.boot img{animation:ld2-float 3s ease-in-out infinite}}
