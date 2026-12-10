@@ -103,7 +103,7 @@
     'kund-schema': { m: { who: 'girl', outfit: '#34B3A0', pants: '#2B3A5C', pose: 'hold', prop: 'calendar' }, t: 'Här ser du dina bokningar.' },
     'kund-settings': { m: { who: 'old', outfit: '#5A6B8C', pants: '#3D4350', hat: 'flat', pose: 'side', prop: 'cog' }, t: 'Ställ in det som passar dig.' },
     'joxare-schema': { m: { who: 'girl', outfit: '#34B3A0', pants: '#2B3A5C', pose: 'hold', prop: 'calendar' }, t: 'Dina kommande jobb.' },
-    'joxare-wallet': { m: { who: 'old', outfit: '#C9732F', pants: '#4A4F5C', pose: 'hold', prop: 'coins' }, t: 'Dina intjänade pengar.' },
+    'joxare-wallet': { m: { who: 'girl', outfit: '#C9732F', pants: '#2B3A5C', pose: 'hold', prop: 'coins' }, t: 'Dina intjänade pengar.' },
     'joxare-profile': { m: { who: 'girl', outfit: '#8E6CE0', pants: '#2B3A5C', pose: 'hold', prop: 'card' }, t: 'Så ser kunderna dig.' },
     'joxare-settings': { m: { who: 'old', outfit: '#5A6B8C', pants: '#3D4350', hat: 'flat', pose: 'side', prop: 'cog' }, t: 'Ställ in det som passar dig.' },
     admin: { m: { who: 'old', outfit: '#2F9E6E', pants: '#3D4350', pose: 'hold', prop: 'shield' }, t: 'Allt under kontroll.' },
@@ -244,4 +244,23 @@
   // Första bilden: ersätt texten i index.html direkt.
   var boot = document.querySelector('.boot');
   if (boot) boot.innerHTML = loading();
+})();
+
+/* Visa lösenord: varje lösenordsfält får en ögonknapp. Större text: sparas på enheten. */
+(function () {
+  var EYE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function wrap(inp) {
+    if (inp.dataset.eye) return; inp.dataset.eye = '1';
+    var box = document.createElement('span'); box.className = 'pwbox';
+    inp.parentNode.insertBefore(box, inp); box.appendChild(inp);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pweye'; b.setAttribute('aria-label', 'Visa lösenord'); b.innerHTML = EYE;
+    b.addEventListener('click', function (e) { e.preventDefault(); var show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; b.setAttribute('aria-label', show ? 'Dölj lösenord' : 'Visa lösenord'); inp.focus(); });
+    box.appendChild(b);
+  }
+  function scan() { var l = document.querySelectorAll('input[type=password]:not([data-eye])'); for (var i = 0; i < l.length; i++) wrap(l[i]); }
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', scan); scan();
+  try { if (localStorage.getItem('jx-bigtext') === '1') document.documentElement.classList.add('bigtext'); } catch (e) {}
+  window.jxBigText = function (on) { document.documentElement.classList.toggle('bigtext', !!on); try { localStorage.setItem('jx-bigtext', on ? '1' : '0'); } catch (e) {} };
 })();

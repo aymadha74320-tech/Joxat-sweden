@@ -1685,7 +1685,7 @@ html:has(#app[data-mode=dark]:not([data-app=joxare])) body{background:#0c111c!im
 /* ================= Design v3: lugnare sidor, kompakt sidhuvud ================= */
 .hero-wrap.mini .jx-hero{flex-direction:row!important;align-items:center!important;justify-content:space-between!important;min-height:0!important;height:92px;padding:0 0 0 18px!important;margin:0 0 4px!important;border-radius:20px!important;overflow:hidden!important;background:linear-gradient(105deg,var(--card) 40%,color-mix(in srgb,var(--pri) 18%,var(--card)))!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px rgb(0 0 0/.04)!important;gap:8px!important}
 .hero-wrap.mini .jx-hero-t{text-align:left!important;font:700 16px/1.3 var(--dfont)!important;padding:0!important;flex:1!important;color:var(--ink)!important}
-.hero-wrap.mini .jx-hero-art{margin:0!important;height:92px!important;width:126px!important;max-width:none!important;align-self:flex-end!important;overflow:hidden!important;display:flex!important;align-items:flex-start!important;justify-content:flex-end!important;flex:none!important}
+.hero-wrap.mini .jx-hero-art{margin:0!important;height:92px!important;width:126px!important;max-width:none!important;align-self:flex-end!important;overflow:hidden!important;display:flex!important;align-items:flex-start!important;justify-content:flex-start!important;flex:none!important}
 .hero-wrap.mini .jx-pair{height:150px!important;max-width:none!important;width:auto!important;margin-top:-22px!important;animation:none!important;filter:drop-shadow(0 3px 4px rgb(0 0 0/.12))!important}
 .shell .page>.stack>h1:first-child,.shell .page>h1:first-child{font-size:30px;letter-spacing:-.03em;margin:6px 0 0}
 .shell .page :is(h2){letter-spacing:-.015em}
@@ -1884,3 +1884,44 @@ a.hint,.linkbtn{display:inline-flex;align-items:center;min-height:40px}
 @media (max-width:720px){.admframe{width:100%}.admframe .scroll,.admframe table{max-width:100%}.admframe .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}}
 @media (max-width:720px){.admrail{gap:2px!important;padding:5px!important}.admrail .admico{width:38px;height:38px}.admrail .admico.exit{margin-left:2px}}
 .safe-ic{display:inline-flex;vertical-align:-3px;color:#127A47;margin-right:2px}
+/* Visa lösenord */
+.pwbox{position:relative;display:block}
+.pwbox>input{width:100%;padding-right:52px!important}
+.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;color:var(--mute,#6b5f57);cursor:pointer}
+.pweye:active{background:rgb(0 0 0/.05)}
+/* Större text (Inställningar) */
+html.bigtext{font-size:118%}
+html.bigtext body{font-size:18px}
+html.bigtext :is(.small,.hint,.mute.small,small,label.f>span:not(.fq),.calsum){font-size:15px!important}
+html.bigtext :is(p,li,label,.btn,input.i,select.i,textarea.i){font-size:max(1em,17px)}
+html.bigtext .bottomnav a{font-size:13px!important}
+.jxa-big{text-align:center;margin-top:10px}.jxa-big .linkbtn{color:var(--mute,#6b5f57);font-weight:600}
+.wzstep{margin:-4px 0 -6px;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--jx-pri,#C94F0A)}
+.swhow{margin:0 0 6px;font-weight:700}.swcard-pay .swrow .btn.sm{min-height:44px;padding:0 16px}
+/* Notiser högst upp så att de inte täcker knappar, kalendrar eller menyn */
+#toast{top:calc(12px + env(safe-area-inset-top))!important;bottom:auto!important;transform:translateX(-50%) translateY(-16px)!important;background:#2B211B!important;box-shadow:0 12px 30px -10px rgb(0 0 0/.45)!important;text-align:center}
+#toast.show{transform:translateX(-50%) translateY(0)!important}
+#toast.show{pointer-events:auto;cursor:pointer}
+/* När kunden fyller i en annons göms menyn så att man inte råkar trycka bort sig; Nästa ligger kvar längst ner */
+.shell.focus .bottomnav{display:none!important}
+.shell.focus .page{padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
+.shell.focus .wznav{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgb(250 246 241/0),var(--jx-bg,#FAF6F1) 30%)}
+.wc-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgb(255 255 255/.7);color:var(--jx-pri,#C94F0A);font-size:0}
+.morebox{border:1px solid rgb(0 0 0/.08);border-radius:16px;padding:12px 14px;background:rgb(255 255 255/.6)}
+.morebox>summary{cursor:pointer;font-weight:700;list-style:none;display:flex;flex-direction:column;gap:2px;min-height:40px;justify-content:center}
+.morebox>summary::-webkit-details-marker{display:none}
+.morebox>summary::after{content:"Visa ▾";position:absolute;right:28px;font-size:13px;color:var(--jx-pri,#C94F0A)}
+.morebox{position:relative}.morebox[open]>summary::after{content:"Dölj ▴"}
+.card:has(>details.idalt[open])>[data-act=diditgo]{display:none}
+.editbox>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;position:relative;min-height:44px;justify-content:center}
+.editbox>summary::-webkit-details-marker{display:none}
+.editbox>summary h2{margin:0}
+.editbox>summary::after{content:"Ändra ▾";position:absolute;right:0;top:50%;transform:translateY(-50%);font-weight:700;font-size:14px;color:var(--jx-pri,#C94F0A)}
+.editbox[open]>summary::after{content:"Stäng ▴"}
+.radarbox .radar .core small{font-size:13px!important;line-height:1.25!important}
+.radar-sub .tojobs{display:inline-flex;margin:8px auto 0;min-height:40px}
+.radar-sub{display:flex;flex-direction:column;align-items:center;gap:2px}
+/* Läsbarhet: ingen hjälptext under 13,5 px och tillräcklig kontrast */
+label.f .hint,div.f .hint{font-size:13.5px!important;color:#6B5E55}
+.pill{font-size:13px}
+.safe-ic{flex:none;width:18px;height:18px;margin-top:1px}.safe-ic svg{width:18px;height:18px}

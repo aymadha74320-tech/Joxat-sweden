@@ -88,7 +88,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   await step('kunden redigerar annonsen innan någon visat intresse', async () => {
     await A.goto(BASE + 'kund'); await A.waitForSelector('.lcard >> text=Klippa'); await A.click('.lcard >> text=Klippa');
     await A.click('[data-act=ledit]'); await A.waitForSelector('text=Du redigerar en publicerad annons'); await A.waitForTimeout(400); await A.screenshot({ path: '/tmp/s-edit.png', fullPage: true }); if (await A.locator('text=Byt tjänst').count()) throw new Error('Byt tjänst syns när man redigerar');
-    await A.click('.bottomnav a[data-act=plusnew]'); await A.waitForSelector('text=Vad behöver du hjälp med?'); if (await A.locator('text=Du redigerar').count()) throw new Error('plusknappen öppnade redigeringen i stället för en ny annons');
+    if (await A.locator('.bottomnav').isVisible()) throw new Error('menyn ska vara dold medan annonsen fylls i'); await A.click('[data-act=leditcancel]'); await A.waitForSelector('.sheet'); await A.click('.sheet [data-act=close]'); await A.waitForTimeout(300); await A.click('.bottomnav a[data-act=plusnew]'); await A.waitForSelector('text=Vad behöver du hjälp med?'); if (await A.locator('text=Du redigerar').count()) throw new Error('plusknappen öppnade redigeringen i stället för en ny annons');
     await A.goto(BASE + 'kund'); await A.waitForSelector('.lcard.pending'); await A.click('.lcard.pending'); await A.click('[data-act=ledit]'); await A.waitForSelector('text=Du redigerar en publicerad annons');
     await A.fill('form[data-form=nl3] [name=desc]', 'Gräsmattan behöver klippas, både fram och bak.'); for (let i = 0; i < 4; i++) await A.click(NEXT); await A.click(PUB);
     await A.waitForSelector('.sheet >> text=både fram och bak', { timeout: 10000 }); await A.click('.sheet [data-act=close], .sheet .x, .sheet button[aria-label=Stäng]').catch(() => A.keyboard.press('Escape'));
@@ -146,7 +146,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     const wrong = kcode === '0000' ? '1111' : '0000';
     await B.fill('input.code', wrong); await B.click('form[data-form=code] button'); await B.waitForSelector('#toast >> text=Fel kod');
     await B.fill('input.code', kcode); await B.click('form[data-form=code] button');
-    await A.waitForSelector('text=Välj bildregler', { timeout: 10000 }); await A.screenshot({ path: '/tmp/s-03-verified.png', fullPage: true }); await A.click('[data-act=setphoto][data-v=both]'); await A.waitForSelector('text=Välj bildregler', { state: 'hidden', timeout: 10000 });
+    await A.waitForSelector('text=Vem tar bilder på jobbet?', { timeout: 10000 }); await A.screenshot({ path: '/tmp/s-03-verified.png', fullPage: true }); await A.click('[data-act=setphoto][data-v=both]'); await A.waitForSelector('text=Välj bildregler', { state: 'hidden', timeout: 10000 });
   });
   await step('admin får adminpanelen', async () => {
     await C.goto(BASE + 'admin'); await C.waitForSelector('[data-act=atab][data-v=pay]');
