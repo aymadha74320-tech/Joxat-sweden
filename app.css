@@ -1764,3 +1764,35 @@ body,.shell,[data-app=kund] .shell,[data-app=joxare] .shell,.shell.jxa{backgroun
 .idcard.wait .ic{background:#FFF2D9;color:#9A6200}
 .idcard strong{font-size:15.5px}
 .idcard .pill{flex:none}
+
+/* ================= Att göra: det viktiga fångar blicken ================= */
+.attn{display:grid;gap:2px;border-radius:22px;overflow:hidden;background:#fff;border:1.5px solid rgb(201 79 10/.35);box-shadow:0 18px 36px -22px rgb(201 79 10/.55),0 0 0 4px rgb(201 79 10/.06)}
+.attn-main{display:flex;align-items:center;gap:14px;padding:16px;background:linear-gradient(120deg,#FFF1E6,#fff 70%)}
+.attn-ic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--jx-pri,#C94F0A);color:#fff;box-shadow:0 8px 16px -8px rgb(201 79 10/.8)}
+.attn-ic.sm{width:36px;height:36px;border-radius:11px;background:#FBE7DA;color:var(--jx-pri,#C94F0A);box-shadow:none}
+.attn-ic.sm svg{width:18px;height:18px}
+.attn .grow{display:flex;flex-direction:column;min-width:0;gap:1px}
+.attn-k{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--jx-pri,#C94F0A)}
+.attn-dot{width:8px;height:8px;border-radius:50%;background:var(--jx-pri,#C94F0A);box-shadow:0 0 0 0 rgb(201 79 10/.6)}
+.attn strong{font-family:var(--dfont);font-size:17px;line-height:1.2;color:var(--ink)}
+.attn-s{font-size:13.5px;color:var(--mute);line-height:1.35}
+.attn-btn{flex:none;min-height:44px!important;padding:0 16px!important;border-radius:999px!important;background:var(--jx-pri,#C94F0A)!important;color:#fff!important;border:0!important;font-weight:750!important;box-shadow:0 8px 18px -10px rgb(201 79 10/.9)!important}
+.attn-row{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line);background:#fff}
+.attn-row strong{font-size:15px}
+.attn-row:hover{background:#FFF8F2}
+.attn-go{font-size:22px;color:var(--mute)}
+.attn-row:focus-visible,.attn-btn:focus-visible{outline:3px solid var(--jx-pri,#C94F0A);outline-offset:-3px}
+[data-mode=dark] .attn,[data-mode=dark] .attn-row{background:var(--card)}
+[data-mode=dark] .attn-main{background:linear-gradient(120deg,rgb(201 79 10/.18),var(--card) 70%)}
+@media (prefers-reduced-motion:no-preference){
+  .attn{animation:attn-in .55s cubic-bezier(.2,1.2,.3,1) both}
+  .attn-dot{animation:attn-pulse 1.6s ease-out infinite}
+  .attn-ic:not(.sm){animation:attn-nudge 3.6s ease-in-out 1s infinite}
+}
+@keyframes attn-in{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@keyframes attn-pulse{70%{box-shadow:0 0 0 7px rgb(201 79 10/0)}100%{box-shadow:0 0 0 0 rgb(201 79 10/0)}}
+@keyframes attn-nudge{0%,88%,100%{transform:none}92%{transform:rotate(-8deg) scale(1.06)}96%{transform:rotate(6deg) scale(1.06)}}
+/* betalningsrutor och svar som väntar: samma tydliga ram */
+.tm-dec,.tm-wait{border-radius:18px}
+.tm-wait{border:1.5px solid rgb(201 79 10/.3);background:#FFF1E6}
+.attn{margin-bottom:14px}

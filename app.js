@@ -362,7 +362,7 @@ function shell(app, body, active, key) {
   return `<div class="shell">${window.jxStrip ? jxStrip() : ''}
   <header class="topbar"><a class="brand" href="#" style="text-decoration:none">${logo()}Joxat <small>${app === 'kund' ? 'Kund' : 'Joxare'}</small></a>
   <button class="iconbtn" data-act="ov" data-type="notifs" aria-label="Notiser${n ? ', ' + n + ' olästa' : ''}">${I.bell}${n ? `<span class="badge">${n}</span>` : ''}</button></header>
-  <main class="page">${window.jxHero ? `<div class="hero-wrap ${(key || active) === app ? 'home' : 'mini'}">${jxHero(key || active)}</div>` : ''}${body}</main>
+  <main class="page">${(key || active) === app && (app === 'kund' ? S.d.customers[S.uid] : S.d.workers[S.uid]) ? attnBox(app) : ''}${window.jxHero ? `<div class="hero-wrap ${(key || active) === app ? 'home' : 'mini'}">${jxHero(key || active)}</div>` : ''}${body}</main>
   <nav class="bottomnav" aria-label="Huvudmeny">${tabs.map(t => t[3]
     ? `<a href="#${t[0]}" data-act="plusnew" aria-label="Skapa annons"><span class="plus">${t[2]}</span></a>`
     : `<a href="#${t[0]}" ${active === t[0] ? 'aria-current="page"' : ''}>${t[2]}${t[1]}${t[0] === 'joxare-schema' && S.d.workers[S.uid] && myActive().length ? `<span class="badge nb" aria-label="${myActive().length} aktiva jobb">${myActive().length}</span>` : ''}</a>`).join('')}</nav></div>`;
@@ -549,6 +549,43 @@ function lateWarn(uid) { const n = events(uid, 'cancel'); return n >= 2 ? `<div 
 const POPULAR = () => { const m = new Date().getMonth(); const winter = m >= 10 || m <= 2; return (winter ? [['sno', 'Skotta snö']] : [['tradgard', 'Klippa gräs']]).concat([['arenden', 'Handla mat'], ['arenden', 'Hämta paket'], ['teknik', 'Hjälp med mobilen'], ['djur', 'Rasta hund'], ['bara', 'Bära möbler'], ['stad', 'Dammsuga & torka']]); };
 const HOW_STEPS = [['Lägg upp sysslan', 'Välj tjänst, tid och ungefär hur lång tid det tar.'], ['Joxare visar intresse', 'Granskade elever och studenter i Kronoberg som är online ser jobbet.'], ['Välj och chatta', 'Jämför profiler och betyg. Fast tid betalas som bokat, annars betalar du för verklig arbetstid (minst 1 timme).'], ['Koder vid dörren', 'Du visar din fyrsiffriga kod när joxaren kommer.'], ['Godkänn och betala', 'Godkänn jobbet, swisha till Joxat och lämna ett betyg.']];
 const TRUST = [['🪪', 'Granskade joxare', 'Joxat kontrollerar ID, skola och CV innan en joxare får synas.'], ['🔢', 'Koder vid ankomst', 'Jobbet startar först när joxaren har matat in din kod.'], ['🔒', 'Rättvist pris', 'Bokad tid betalas som bokat. Annars betalar du bara för tiden jobbet faktiskt tar, minst 1 timme.'], ['⭐', 'Betyg åt båda håll', 'Kund och joxare betygsätter varandra efter varje jobb.']];
+/* ---------- "Att göra": det viktiga överst, så att det fångar blicken ---------- */
+const ATTN_IC = {
+  pay: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/></svg>',
+  people: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.3.2 3.9 1.8 4.5 4.8"/></svg>',
+  bolt: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13h6l-1 8 8-10h-6l1-8z"/></svg>',
+  key: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  tag: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>'
+};
+function attnItems(app) {
+  if (window.__attnDemo) return window.__attnDemo;
+  const out = []; const jobName = x => esc(x.tpl || catOf(x.cat).name);
+  const open = (type, id) => `data-act="ov" data-type="${type}" data-id="${esc(id)}"`;
+  if (app === 'kund') {
+    for (const x of myListings()) {
+      if (x.status === 'awaiting') out.push({ p: 0, ic: 'check', t: 'Är jobbet klart?', s: `Joxaren har avslutat ${jobName(x)}. Svara JA eller NEJ.`, b: 'Svara nu', a: open('job', x.id) });
+      else if (x.status === 'arrived') out.push({ p: 0, ic: 'key', t: 'Joxaren är framme', s: `Visa din fyrsiffriga kod för ${jobName(x)}.`, b: 'Visa koden', a: open('job', x.id) });
+      else if (x.status === 'done' && x.pay && !paidOf(x.id) && !(S.myReports || {})[x.id]) out.push({ p: 1, ic: 'pay', t: `Betala ${kr(x.pay.price)}`, s: `${jobName(x)} är klart. Swisha till Joxat.`, b: 'Betala', a: open('job', x.id) });
+      else if (x.status === 'open' && activeInts(x).length) { const n = activeInts(x).length; out.push({ p: 2, ic: 'people', t: `${n} vill hjälpa dig`, s: `Välj vem som ska göra ${jobName(x)}.`, b: 'Välj joxare', a: open('job', x.id) }); }
+    }
+    for (const x of S.treqs.filter(r => r.customerId === S.uid)) {
+      const t = teamById(x.tid) || { name: 'Teamet' };
+      if (x.status === 'offered' && x.offer) out.push({ p: 2, ic: 'tag', t: `Prisförslag ${kr(x.offer.price)}`, s: `${esc(t.name)} har svarat på din förfrågan.`, b: 'Svara', a: open('treq', x.id) });
+      else if (x.status === 'accepted' && x.offer && !S.d.paid[x.id] && !(S.myReports || {})[x.id]) out.push({ p: 1, ic: 'pay', t: `Betala ${kr(x.offer.price)}`, s: `Överenskommet med ${esc(t.name)}. Swisha till Joxat.`, b: 'Betala', a: open('treq', x.id) });
+    }
+  } else {
+    const act = myActive(); if (act.length) out.push({ p: 0, ic: 'bolt', t: act.length === 1 ? 'Du har ett aktivt jobb' : `Du har ${act.length} aktiva jobb`, s: `${jobName(act[0])} · ${STATUS[act[0].status] || ''}`, b: 'Öppna', a: open('job', act[0].id) });
+    for (const x of S.treqs.filter(r => r.leader === S.uid && r.status === 'open')) { const cu = S.d.customers[x.customerId]; out.push({ p: 1, ic: 'tag', t: 'Ny teamförfrågan', s: `${esc(pubName(cu))} väntar på ert prisförslag.`, b: 'Svara', a: open('treq', x.id) }); }
+  }
+  return out.sort((a, b) => a.p - b.p);
+}
+function attnBox(app) {
+  const it = attnItems(app); if (!it.length) return '';
+  const [f, ...rest] = it;
+  return `<section class="attn" aria-label="Att göra"><div class="attn-main"><span class="attn-ic" aria-hidden="true">${ATTN_IC[f.ic]}</span><span class="grow"><span class="attn-k"><i class="attn-dot" aria-hidden="true"></i>Att göra${it.length > 1 ? ` · ${it.length}` : ''}</span><strong>${f.t}</strong><span class="attn-s">${f.s}</span></span><button class="btn attn-btn" ${f.a}>${f.b}</button></div>
+   ${rest.slice(0, 3).map(x => `<button class="attn-row" ${x.a}><span class="attn-ic sm" aria-hidden="true">${ATTN_IC[x.ic]}</span><span class="grow"><strong>${x.t}</strong><span class="attn-s">${x.s}</span></span><span class="attn-go" aria-hidden="true">›</span></button>`).join('')}</section>`;
+}
 function kHome() {
   const me = S.d.customers[S.uid]; const live = myListings().filter(isNowJob).sort((a, b) => (a.startAt || 0) - (b.startAt || 0));
   return `<div class="stack"><h1>Hej ${esc(me.firstName)}!</h1><p class="mute">Vad behöver du hjälp med? Välj en tjänst.</p>
@@ -754,7 +791,6 @@ function wRadar() {
   }
   if (!workerOk(S.uid)) return `<div class="stack"><h1>Hej ${esc(me.firstName)} 👋</h1>${verifyGate()}</div>`;
   return `<div class="stack"><h1>Hej ${esc(me.firstName)} 👋</h1>
-  ${myActive().length ? `<a class="note tap" href="#joxare-schema" style="text-decoration:none">🟢 Du har ${myActive().length === 1 ? 'ett aktivt jobb' : myActive().length + ' aktiva jobb'} – se det under <strong>Schema</strong> ›</a>` : ''}
   ${events(S.uid, 'cancel') >= 2 ? `<div class="note warn">Du har ${events(S.uid, 'cancel')} sena avbokningar. Fler kan leda till avstängning.</div>` : ''}
   ${radarHTML(on, school, jobs)}
   ${!on && jobs.length ? `<div class="note">${jobs.length} ${jobs.length === 1 ? 'ledigt jobb väntar' : 'lediga jobb väntar'} just nu – gå online för att se ${jobs.length === 1 ? 'det' : 'dem'}.</div>` : ''}${body}
