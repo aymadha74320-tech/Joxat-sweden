@@ -30,7 +30,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   const signup = async (P, email, pw) => {
     await P.goto(BASE); await P.waitForSelector('#jx-auth'); await P.click('#jx-switch');
     await P.fill('#jx-auth [name=email]', email); await P.fill('#jx-auth [name=pw]', pw); await P.fill('#jx-auth [name=pw2]', pw); await P.click('#jx-auth button.pri');
-    await P.waitForSelector('.start-choice.k'); await P.screenshot({ path: '/tmp/s-start.png' }); await P.click('.start-choice.k'); await P.waitForSelector('#app form[data-form=regKund]');
+    await P.waitForSelector('.st2-card.k'); await P.screenshot({ path: '/tmp/s-start.png' }); await P.click('.st2-card.k'); await P.waitForSelector('#app form[data-form=regKund]');
   };
 
   await step('inloggningssida med logga och Google-knapp', async () => {
@@ -51,8 +51,8 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     if (await P.evaluate(() => !!window.__reset)) throw new Error('länk skickades före bekräftelse');
     await P.click('#jx-no'); await P.waitForSelector('#jx-auth [name=email2]');
     await P.fill('#jx-auth [name=email]', 'a@x.se'); await P.fill('#jx-auth [name=email2]', 'a@x.se'); await P.click('#jx-auth button.pri'); await P.waitForSelector('#jx-confirm'); await P.screenshot({ path: '/tmp/s-forgot-confirm.png' });
-    await P.click('#jx-yes'); await P.waitForSelector('text=har vi skickat en länk');
-    await P.click('#jx-forgot'); await P.fill('#jx-auth [name=email]', 'a@x.se'); await P.fill('#jx-auth [name=email2]', 'a@x.se'); await P.click('#jx-auth button.pri'); await P.click('#jx-yes'); await P.waitForSelector('text=Vänta en minut');
+    await P.click('#jx-yes'); await P.waitForSelector('#jx-sent >> text=har vi skickat en länk'); await P.screenshot({ path: '/tmp/s-forgot-sent.png' });
+    await P.click('#jx-tologin'); await P.waitForSelector('#jx-auth'); await P.click('#jx-forgot'); await P.fill('#jx-auth [name=email]', 'a@x.se'); await P.fill('#jx-auth [name=email2]', 'a@x.se'); await P.click('#jx-auth button.pri'); await P.click('#jx-yes'); await P.waitForSelector('text=Vänta en minut');
   });
   await step('felaktig inloggning och för kort lösenord', async () => {
     await A.fill('#jx-auth [name=email]', 'nobody@x.se'); await A.fill('#jx-auth [name=pw]', 'fel12345'); await A.click('#jx-auth button.pri'); await A.waitForSelector('#jx-auth .err >> text=Fel e-post');
@@ -61,7 +61,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
   await step('kund skapar konto och registrerar sig', async () => {
     await signup(A, 'anna@x.se', 'hemligt12');
     if (!/\/kund$/.test(new URL(A.url()).pathname)) throw new Error('hamnade inte automatiskt på /kund: ' + A.url()); await A.waitForSelector('form[data-form=regKund]'); if (await A.locator('[name=pw]').count()) throw new Error('lösenordsfält visas');
-    await A.fill('[name=firstName]', 'Anna'); await A.fill('[name=lastName]', 'Berg'); await A.selectOption('[name=ort]', 'Växjö'); await A.fill('[name=address]', 'Storgatan 5, 352 31 Växjö'); await A.fill('[name=phone]', '070-123 45 67'); await A.check('[name=terms]');
+    await A.fill('[name=firstName]', 'Anna'); await A.fill('[name=lastName]', 'Berg'); await A.selectOption('[name=ort]', 'Växjö'); await A.fill('[name=address]', 'Storgatan 5, 352 31 Växjö'); await A.fill('[name=phone]', '070-123 45 67'); await A.setInputFiles('form[data-form=regKund] [name=photo]', '/tmp/p.png'); await A.check('[name=terms]');
     await A.click('form[data-form=regKund] button.pri'); await A.waitForSelector('text=Hej Anna!'); await A.screenshot({ path: '/tmp/s-02-khome.png', fullPage: true });
   });
   await step('kund lägger upp jobb (adress hamnar i privat dokument)', async () => {
@@ -170,7 +170,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await A.goto(BASE); await A.waitForFunction(() => location.pathname === '/kund', null, { timeout: 10000 });
     if (await A.locator('.door').count()) throw new Error('startsidan visas fortfarande');
     const F = await mkCtx('nav'); await signup(F, 'nav@x.se', 'hemligt56');
-    await F.fill('[name=firstName]', 'Nora'); await F.fill('[name=lastName]', 'Ek'); await F.selectOption('[name=ort]', 'Växjö'); await F.fill('[name=address]', 'Lillgatan 2, Växjö'); await F.fill('[name=phone]', '0702223344'); await F.check('[name=terms]');
+    await F.fill('[name=firstName]', 'Nora'); await F.fill('[name=lastName]', 'Ek'); await F.selectOption('[name=ort]', 'Växjö'); await F.fill('[name=address]', 'Lillgatan 2, Växjö'); await F.fill('[name=phone]', '0702223344'); await F.setInputFiles('form[data-form=regKund] [name=photo]', '/tmp/p.png'); await F.check('[name=terms]');
     await F.click('form[data-form=regKund] button.pri'); await F.waitForSelector('text=Hej Nora!');
     await F.goto(BASE + 'kund/settings'); await F.waitForSelector('h1 >> text=Inställningar');
     if (new URL(F.url()).pathname !== '/kund/settings') throw new Error('djuplänken ändrades: ' + F.url());
@@ -203,8 +203,11 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await A.goto(BASE + 'kund-workers'); await A.waitForSelector('[data-act=wtab]');
     await A.click('[data-act=wtab][data-v=joxare]'); await A.waitForSelector('text=Elin A.');
     await A.click('[data-act=wtab][data-v=team]'); await A.waitForSelector('text=Växjö Städteam'); await A.screenshot({ path: '/tmp/s-teams.png' });
+    await A.fill('[data-tsearch]', 'flytt'); const vis = await A.$$eval('.tm-card', cs => cs.filter(c => !c.hidden).map(c => c.dataset.id)); if (vis.join() !== 'demo-t1,demo-t2' && vis.join() !== 'demo-t2,demo-t1') throw new Error('sök fel: ' + vis);
+    await A.fill('[data-tsearch]', 'zzzz'); await A.waitForSelector('.tm-none:not([hidden])'); await A.fill('[data-tsearch]', '');
+    await A.selectOption('select[data-change=tsort]', 'price'); await A.waitForFunction(() => document.querySelector('.tm-card')?.dataset.id === 'demo-t5'); await A.selectOption('select[data-change=tsort]', 'rate');
     await A.click('[data-type=team][data-id=demo-t1]'); await A.waitForSelector('.sheet >> text=Så jobbar teamet'); await A.waitForSelector('.sheet >> text=900–1 400 kr'); await A.waitForSelector('.sheet >> text=Extra städtimme'); await A.waitForTimeout(900); await A.screenshot({ path: '/tmp/s-team.png' });
-    await A.click('.sheet [data-act=treqnew]'); await A.fill('.sheet textarea[name=desc]', 'Flyttstäd av en trea');
+    await A.click('.sheet [data-act=treqnew]'); await A.click('.sheet [data-act=tfill][data-v="Nästa helg"]'); if (await A.inputValue('.sheet [name=wish]') !== 'Nästa helg') throw new Error('snabbval tid'); await A.click('.sheet [data-act=tsvc]'); if (!(await A.inputValue('.sheet textarea[name=desc]')).startsWith('Hemstädning')) throw new Error('tjänsteval'); await A.fill('.sheet textarea[name=desc]', 'Flyttstäd av en trea');
     await A.click('.sheet form[data-form=treqNew] button.pri'); await A.waitForSelector('.sheet .err:visible:has-text("inte emot")');
   });
   await step('team: godkänt team → förfrågan → prisförslag → kunden godkänner', async () => {
@@ -216,10 +219,10 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await A.goto(BASE + 'kund-workers'); await A.click('[data-act=wtab][data-v=team]'); await A.waitForSelector('[data-type=team][data-id=t1]');
     await A.click('[data-type=team][data-id=t1]'); await A.waitForSelector('.sheet [data-act=treqnew]'); await A.click('.sheet [data-act=treqnew]');
     await A.fill('.sheet textarea[name=desc]', 'Städa en trea på 70 kvm'); await A.fill('.sheet input[name=wish]', 'lördag förmiddag');
-    await A.click('.sheet form[data-form=treqNew] button.pri'); await A.waitForSelector('.sheet >> text=Väntar på teamet');
+    await A.click('.sheet form[data-form=treqNew] button.pri'); await A.waitForSelector('.sheet .tm-steps li.now >> text=Förfrågan'); await A.waitForSelector('.sheet .tm-wait');
     await B.goto(BASE + 'joxare-settings'); await B.waitForSelector('[data-type=team][data-id=t1]'); await B.click('[data-type=team][data-id=t1]');
     await B.waitForSelector('.sheet [data-type=treq]'); await B.click('.sheet [data-type=treq]');
-    await B.waitForSelector('.sheet form[data-form=treqOffer]'); await B.screenshot({ path: '/tmp/s-treq-leader.png' });
+    await B.waitForSelector('.sheet form[data-form=treqOffer]'); await B.waitForTimeout(900); await B.evaluate(() => document.querySelector('.sheet form[data-form=treqOffer]').scrollIntoView()); await B.screenshot({ path: '/tmp/s-treq-leader.png' });
     await B.fill('.sheet input[name=price]', '900'); await B.fill('.sheet input[name=date]', '2026-12-20'); await B.fill('.sheet input[name=from]', '09:00'); await B.fill('.sheet input[name=to]', '12:00');
     await B.click('.sheet form[data-form=treqOffer] button.pri'); await B.waitForSelector('.sheet >> text=Joxat behåller 12 %');
     await A.waitForSelector('.sheet [data-act=treqacc]', { timeout: 15000 }); await A.screenshot({ path: '/tmp/s-treq-kund.png' });
@@ -284,7 +287,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     const D = await mkCtx('ny'); await signup(D, 'ny@x.se', 'hemligt34');
     await D.waitForSelector('text=Inloggad som ny@x.se'); D.on('dialog', d => d.accept()); await D.click('[data-act=logout]'); await D.waitForSelector('#jx-auth');
     await D.reload(); await D.waitForSelector('#jx-auth');   // utloggad även efter omladdning
-    await D.fill('#jx-auth [name=email]', 'ny@x.se'); await D.fill('#jx-auth [name=pw]', 'hemligt34'); await D.click('#jx-auth button.pri'); await D.waitForSelector('.start-choice.k');
+    await D.fill('#jx-auth [name=email]', 'ny@x.se'); await D.fill('#jx-auth [name=pw]', 'hemligt34'); await D.click('#jx-auth button.pri'); await D.waitForSelector('.st2-card.k');
   });
   await step('lösenordsbyte kräver rätt nuvarande lösenord', async () => {
     const t = (cur, nw) => A.evaluate(([c, n]) => window.JOXAT_HOSTED.changePassword(c, n).then(() => 'ok', e => e.message), [cur, nw]);

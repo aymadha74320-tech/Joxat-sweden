@@ -95,7 +95,7 @@
 
   // ---- Roller: vilken figur, vilken sak och en hälsning för varje del av appen ----
   var ROLES = {
-    start: { m: { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'wave' }, t: 'Hej! Vad vill du göra?' },
+    start: { m: { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'wave' }, t: 'Hej och välkommen!' },
     kund: { m: { who: 'old', outfit: '#6C8EBF', pants: '#4A4F5C', hat: 'flat', pose: 'wave' }, t: 'Hej! Vad behöver du hjälp med?' },
     joxare: { m: { who: 'girl', outfit: '#F5821F', pants: '#2B3A5C', pose: 'wave', prop: 'pack' }, t: 'Redo att hjälpa till?' },
     'kund-workers': { m: { who: 'old', outfit: '#8E6CE0', pants: '#4A4F5C', pose: 'side', prop: 'lens' }, t: 'Vem passar dig bäst?' },
@@ -126,8 +126,8 @@
     var r = ROLES[key] || ROLES.kund, k = kit();
     var m = r.m, h = HELP[m.who === 'old' ? 'girl' : 'old'];
     var svg = '<svg class="jx-pair" viewBox="0 0 250 ' + (half ? 148 : 232) + '" aria-hidden="true" focusable="false">DEFS' +
-      '<g transform="translate(118 8) scale(.96)">' + char(k, h) + '</g>' +
-      '<g transform="translate(6 0)">' + char(k, m) + '</g></svg>';
+      '<g transform="translate(118 8) scale(.96)"><g class="jx-lean jx-lean-r">' + char(k, h) + '</g></g>' +
+      '<g transform="translate(6 0)"><g class="jx-lean jx-lean-l">' + char(k, m) + '</g></g></svg>';
     return { svg: svg.replace('DEFS', k.defs()), t: r.t };
   }
 
@@ -196,6 +196,11 @@
     var inner = char(k, o);
     return '<svg class="jx-fig ' + (cls || '') + '" viewBox="0 0 120 230" aria-hidden="true" focusable="false">' + k.defs() + inner + '</svg>';
   }
+  // en hel figur för en roll, till startsidan
+  function person(key, cls) {
+    var k = kit(), r = ROLES[key] || ROLES.kund, o = {}; for (var x in r.m) o[x] = r.m[x];
+    return '<svg class="jx-person ' + (cls || '') + '" viewBox="0 0 120 232" aria-hidden="true" focusable="false">' + (function () { var c = char(k, o); return k.defs() + c; })() + '</svg>';
+  }
   function scene() { return bg('login', true); }
 
   // ---- Kugghjul ---------------------------------------------------------------
@@ -234,6 +239,7 @@
   }
 
   window.jxFigure = figure;
+  window.jxPerson = person;
   window.jxScene = scene;
   window.jxBg = bg;
   window.jxOne = one;
