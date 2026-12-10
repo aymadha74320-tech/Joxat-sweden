@@ -735,7 +735,8 @@ function radarHTML(on, school, jobs) {
    <button class="radar" data-act="radar" aria-pressed="${on}" ${school ? 'disabled' : ''} aria-label="${on ? 'Du är online. Tryck för att gå offline' : 'Du är offline. Tryck för att gå online'}">
     <span class="rr r1"></span><span class="rr r2"></span><span class="rr r3"></span><span class="cross"></span>
     <span class="sweep"></span><span class="shock"></span>${blips}
-    <span class="core"><b>${school ? 'Skoltid' : on ? 'Online' : 'Offline'}</b><small>${school ? '📚' : on ? 'Tryck för att stänga' : 'Tryck för att starta'}</small></span>
+    <span class="wave w1"></span><span class="wave w2"></span><span class="wave w3"></span>
+    <span class="core"><span class="dot" aria-hidden="true"></span><b>${school ? 'Skoltid' : on ? 'Online' : 'Gå online'}</b><small>${school ? '📚' : on ? 'Tryck för att gå offline' : 'Se jobb nära dig'}</small></span>
    </button>
    <p class="radar-sub">${sub}</p></div>`;
 }

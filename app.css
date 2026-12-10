@@ -1722,3 +1722,38 @@ body,.shell,[data-app=kund] .shell,[data-app=joxare] .shell,.shell.jxa{backgroun
 .bottomnav .plus{background:var(--jx-pri)!important;background-image:none!important}
 .seg button[aria-pressed=true]{background:var(--jx-pri)!important;background-image:none!important;color:#fff!important}
 .tm-chips button[aria-pressed=true]{background:#2B211C!important;border-color:#2B211C!important}
+
+/* ================= Radar v2: ljus, inget svart ================= */
+.radarbox .radar{--sz:min(66vw,240px)!important;background:radial-gradient(circle at 50% 45%,#fff 0 38%,#FFF4EC 60%,#FDE6D6 100%)!important;box-shadow:0 0 0 1px rgb(201 79 10/.12),0 20px 40px -26px rgb(150 60 10/.55)!important;overflow:visible!important}
+.radarbox .radar .cross{display:none!important}
+.radarbox .radar .rr{border:1.5px dashed rgb(201 79 10/.18)!important}
+.radarbox .radar .r3{border-style:solid!important;border-color:rgb(201 79 10/.14)!important}
+.radarbox .radar .sweep{opacity:0!important;animation:none!important}
+.radarbox .radar .core{width:50%!important;height:50%!important;background:#fff!important;color:var(--jx-pri,#C94F0A)!important;box-shadow:0 0 0 1px rgb(201 79 10/.18),0 10px 22px -12px rgb(150 60 10/.6)!important;gap:3px!important}
+.radarbox .radar .core b{font-size:clamp(16px,4.8vw,19px)!important;color:inherit}
+.radarbox .radar .core small{color:var(--mute)!important;opacity:1!important;font-size:11.5px!important}
+.radarbox .radar .core .dot{justify-self:center;width:10px;height:10px;border-radius:50%;background:#C9BFB6;margin-bottom:2px}
+.radarbox.on .radar{background:radial-gradient(circle at 50% 45%,#fff 0 30%,#FFE9DA 62%,#FFD6BD 100%)!important}
+.radarbox.on .radar .rr{border-color:rgb(201 79 10/.28)!important}
+.radarbox.on .radar .core{background:linear-gradient(160deg,#E2681C,var(--jx-pri,#C94F0A))!important;color:#fff!important;box-shadow:0 12px 26px -12px rgb(160 60 8/.9)!important}
+.radarbox.on .radar .core small{color:rgb(255 255 255/.88)!important}
+.radarbox.on .radar .core .dot{background:#7CF2A8;box-shadow:0 0 0 3px rgb(124 242 168/.3)}
+.radarbox .radar .blip{background:var(--jx-pri,#C94F0A)!important;border:2px solid #fff;width:12px!important;height:12px!important;margin:-6px 0 0 -6px!important;box-shadow:0 2px 6px rgb(150 60 10/.4)!important;opacity:1!important}
+.radarbox .radar .wave{position:absolute;inset:0;margin:auto;width:50%;height:50%;border-radius:50%;border:2px solid rgb(201 79 10/.45);opacity:0;pointer-events:none;z-index:1}
+.radarbox.locked .radar{filter:grayscale(.6)}
+@media (prefers-reduced-motion:no-preference){
+  .radarbox.on .radar .wave{animation:rwave 3s cubic-bezier(.2,.6,.3,1) infinite}
+  .radarbox.on .radar .w2{animation-delay:1s}.radarbox.on .radar .w3{animation-delay:2s}
+  .radarbox.on .radar .core .dot{animation:rdot 1.6s ease-in-out infinite}
+  .radarbox .radar .blip{animation:rblip 2.4s ease-in-out infinite!important}
+  .radarbox:not(.on):not(.locked) .radar .core{animation:rbreathe 2.8s ease-in-out infinite!important}
+}
+@keyframes rwave{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(2.05)}}
+@keyframes rdot{50%{box-shadow:0 0 0 6px rgb(124 242 168/0)}}
+@keyframes rblip{50%{transform:scale(1.25)}}
+@keyframes rbreathe{50%{transform:scale(1.04);box-shadow:0 0 0 6px rgb(201 79 10/.08),0 10px 22px -12px rgb(150 60 10/.6)}}
+/* inget svart: plånbok och aktiva chips i varma toner */
+.wallet,[data-app=joxare] .wallet{background:linear-gradient(150deg,#FFF3EA,#FFE2CF)!important;color:var(--ink)!important;border:1px solid rgb(201 79 10/.14)!important;box-shadow:0 16px 30px -24px rgb(150 60 10/.6)!important}
+.wallet .amt{color:var(--jx-pri,#C94F0A)!important}
+.wallet *{color:inherit}
+.tm-chips button[aria-pressed=true]{background:var(--jx-pri,#C94F0A)!important;border-color:var(--jx-pri,#C94F0A)!important;color:#fff!important}

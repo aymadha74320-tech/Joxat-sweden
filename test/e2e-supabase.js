@@ -284,7 +284,7 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     if (!ok.some(x => x.ok && Math.abs(x.fee - 0.18) < 1e-9)) throw new Error('fel provision ' + JSON.stringify(ok));
   });
   if (process.env.SHOTS) for (const [P, tag, routes] of [[A, 'k', ['kund', 'kund-workers', 'kund-new', 'kund-schema', 'kund-settings']], [B, 'j', ['joxare', 'joxare-schema', 'joxare-wallet', 'joxare-profile', 'joxare-settings']]]) {
-    for (const r of routes) { try { await P.goto(BASE + r); await P.waitForTimeout(1200); await P.screenshot({ path: `/tmp/v-${tag}-${r}.png` }); await P.screenshot({ path: `/tmp/vf-${tag}-${r}.png`, fullPage: true }); } catch (e) { console.log('shot', r, e.message.split('\n')[0]); } }
+    for (const r of routes) { try { await P.goto(BASE + r); await P.waitForTimeout(1200); await P.screenshot({ path: `/tmp/v-${tag}-${r}.png` }); await P.screenshot({ path: `/tmp/vf-${tag}-${r}.png`, fullPage: true }); if (r === 'joxare') { await P.click('.radar'); await P.waitForTimeout(1600); await P.screenshot({ path: '/tmp/v-j-radar2.png' }); await P.click('.radar'); await P.waitForTimeout(1600); } } catch (e) { console.log('shot', r, e.message.split('\n')[0]); } }
   }
   await step('logga ut och in igen', async () => {
     const D = await mkCtx('ny'); await signup(D, 'ny@x.se', 'hemligt34');
