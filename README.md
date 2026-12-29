@@ -2,6 +2,8 @@
 
 Marknadsplats i Växjö där kunder lägger upp vardagsjobb och studenter ("joxare") utför dem. Webbversionen körs som en statisk sajt med Supabase som backend.
 
+Små ändringar kan beställas via Jarvis och kommer alltid som en pull request.
+
 ## Filer
 
 | Fil | Vad |
