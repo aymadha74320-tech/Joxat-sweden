@@ -73,6 +73,8 @@ Alla fem är körda i Supabase-projektet Joxat (`nkdbfssulryhhuiihfff`).
    - Låt **Email** vara på och **Confirm email** vara påslaget.
 4. Under **Authentication → URL Configuration**: sätt **Site URL** till sajtens adress, till exempel `https://joxat.se`, och lägg till samma adress under **Redirect URLs**.
 
+5. **Robotskydd:** `config.js` har den publika Turnstile-nyckeln (Cloudflare → Turnstile → "Joxat inloggning"). Lägg den hemliga nyckeln i Supabase under **Authentication → Attack Protection** och slå på CAPTCHA där, men först när den här versionen ligger ute. Annars slutar inloggning med e-post att fungera.
+
 ## Testa lokalt
 
 ```bash

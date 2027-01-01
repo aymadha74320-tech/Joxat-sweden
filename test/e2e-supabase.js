@@ -12,10 +12,12 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
 (async () => {
   const b = await chromium.launch();
   const ctxOpts = { viewport: { width: 400, height: 860 }, permissions: ['geolocation'], geolocation: { latitude: 56.8777, longitude: 14.8091 } };
-  const mkCtx = async (name, google = true) => {
+  const mkCtx = async (name, google = true, noRobot = false) => {
     const c = await b.newContext(ctxOpts);
     await c.route('**/cdn.jsdelivr.net/npm/@supabase/**', r => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
     await c.route(SB + '/auth/v1/settings', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ external: { google, email: true } }) }));
+    if (!noRobot) await c.route('https://challenges.cloudflare.com/**', r => r.fulfill({ contentType: 'text/javascript', body: "let n=0;const o={};window.turnstile={render(b,x){o.x=x;const i=++n;o[i]=x;setTimeout(()=>x.callback('t'+Date.now()+Math.random()),150);return i},reset(i){setTimeout(()=>o[i].callback('t'+Date.now()+Math.random()),150)}}" }));
+    else await c.route('https://challenges.cloudflare.com/**', r => r.abort());
     await c.route('https://tile.openstreetmap.org/**', r => r.fulfill({ contentType: 'image/png', body: TILE }));
     await c.route('https://fonts.googleapis.com/**', r => r.fulfill({ contentType: 'text/css', body: '' }));
     const p = await c.newPage();
@@ -33,6 +35,11 @@ fs.writeFileSync('/tmp/cv.pdf', '%PDF-1.4 test');
     await P.waitForSelector('.st2-card.k'); await P.screenshot({ path: '/tmp/s-start.png' }); await P.click('.st2-card.k'); await P.waitForSelector('#app form[data-form=regKund]');
   };
 
+  await step('robotskydd: blockerad kontroll ger tydligt fel', async () => {
+    const P = await mkCtx('norobot', true, true); await P.goto(BASE); await P.waitForSelector('#jx-auth');
+    await P.fill('#jx-auth [name=email]', 'x@x.se'); await P.fill('#jx-auth [name=pw]', 'abc12345'); await P.click('#jx-auth button.pri');
+    await P.waitForSelector('#jx-auth .err >> text=Säkerhetskontrollen'); await P.context().close();
+  });
   await step('inloggningssida med logga och Google-knapp', async () => {
     await A.goto(BASE); await A.waitForSelector('#jx-auth'); await A.screenshot({ path: '/tmp/s-01-login.png' });
     if (await A.isDisabled('#jx-google')) throw new Error('Google-knappen är avstängd fast Google är aktiverat');

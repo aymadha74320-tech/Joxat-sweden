@@ -4,5 +4,7 @@
 window.JOXAT_CONFIG = {
   url: 'https://nkdbfssulryhhuiihfff.supabase.co',
   key: 'sb_publishable_52IhwWxw2exT5vmS01GCzA_IdMP3NBj',
-  bucket: 'uploads'
+  bucket: 'uploads',
+  // Robotskydd vid inloggning (Cloudflare Turnstile). Publik nyckel; den hemliga ligger bara i Supabase.
+  turnstile: '0x4AAAAAAHMYX6hKWDpvFenn'
 };
