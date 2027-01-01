@@ -28,6 +28,9 @@
   }
   const listeners = new Set();
   window.__oauth = null;
+  // Som Supabase med CAPTCHA påslaget: varje svar krävs och gäller bara en gång.
+  const used = new Set();
+  const robot = o => { const t = o && o.captchaToken; if (!t || used.has(t)) return { data: null, error: { message: 'captcha protection: request disallowed', code: 'captcha_failed' } }; used.add(t); return null; };
   window.supabase = {
     createClient() {
       const fire = (ev, s) => listeners.forEach(f => setTimeout(() => f(ev, s), 0));
@@ -44,11 +47,11 @@
         auth: {
           getSession: async () => ({ data: { session: getSess() }, error: null }),
           onAuthStateChange(f) { listeners.add(f); return { data: { subscription: { unsubscribe: () => listeners.delete(f) } } }; },
-          async signUp({ email, password }) { const r = await call('signup', { email, password }); return r.error ? { data: null, error: r.error } : login(r.data); },
-          async signInWithPassword({ email, password }) { const r = await call('login', { email, password }); return r.error ? { data: null, error: r.error } : login(r.data); },
+          async signUp({ email, password, options }) { const no = robot(options); if (no) return no; const r = await call('signup', { email, password }); return r.error ? { data: null, error: r.error } : login(r.data); },
+          async signInWithPassword({ email, password, options }) { const no = robot(options); if (no) return no; const r = await call('login', { email, password }); return r.error ? { data: null, error: r.error } : login(r.data); },
           async signOut() { localStorage.removeItem(KEY); fire('SIGNED_OUT', null); return { error: null }; },
           async signInWithOAuth(o) { window.__oauth = o; return { data: {}, error: null }; },
-          async resetPasswordForEmail() { return { data: {}, error: null }; },
+          async resetPasswordForEmail(m, o) { const no = robot(o); if (no) return no; return { data: {}, error: null }; },
           async updateUser() { return { data: {}, error: null }; }
         },
         channel() {

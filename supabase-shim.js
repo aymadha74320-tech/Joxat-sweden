@@ -173,6 +173,31 @@
     return 'Inloggningen avbröts eller misslyckades. Försök igen.';
   }
 
+  /* Skydd mot robotar (Cloudflare Turnstile). Syns bara när Cloudflare är osäker. Utan CFG.turnstile är allt som förut.
+     Supabase kontrollerar svaret när CAPTCHA är påslaget under Authentication → Attack Protection. */
+  let tsLoad = null;
+  const loadTs = () => tsLoad || (tsLoad = new Promise((ok, no) => {
+    if (window.turnstile) return ok(window.turnstile);
+    const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
+    s.onload = () => ok(window.turnstile); s.onerror = () => { tsLoad = null; s.remove(); no(new Error('turnstile')); }; document.head.append(s);
+  }));
+  // Lägger kontrollen före knappen. token() ger ett nytt svar för varje försök, eftersom ett svar bara gäller en gång.
+  function robotCheck(before) {
+    if (!CFG.turnstile || !before) return { token: async () => undefined };
+    const box = document.createElement('div'); box.className = 'jxa-ts'; before.before(box);
+    let id = null, val = '', wait = [], bad = false;
+    const done = v => { val = v; bad = !v; wait.splice(0).forEach(f => f()); };
+    const start = loadTs().then(t => { if (!box.isConnected) return; id = t.render(box, { sitekey: CFG.turnstile, language: 'sv', size: 'flexible', appearance: 'interaction-only', callback: done, 'expired-callback': () => { val = ''; t.reset(id); }, 'error-callback': () => { done(''); return true; } }); }).catch(() => done(''));
+    return { async token() {
+      await start;
+      if (id === null) return undefined;   // gick inte att ladda: Supabase avgör om kontrollen krävs
+      if (bad) { bad = false; window.turnstile.reset(id); }
+      if (!val) await new Promise(f => { wait.push(f); setTimeout(f, 60000); });
+      if (!val) return undefined;
+      const v = val; val = ''; window.turnstile.reset(id); return v;
+    } };
+  }
+
   let forgotEmail = '', sentEmail = '';
   function screen(mode = 'login', msg = '', info = '') {
     const r = root(); r.dataset.app = 'portal';
@@ -201,13 +226,14 @@
         <button class="btn jxa-alt" id="jx-no" type="button">Nej, tillbaka</button></section></main></div>`;
       document.getElementById('jx-back').onclick = () => screen('forgot');
       document.getElementById('jx-no').onclick = () => screen('forgot');
+      const robot = robotCheck(document.getElementById('jx-yes'));
       document.getElementById('jx-yes').onclick = async e => {
         const er = r.querySelector('[data-err]'); er.textContent = '';
         let last = 0; try { last = +localStorage.getItem('jx_fg') || 0; } catch (x) {}
         if (Date.now() - last < 60000) { er.textContent = 'Vänta en minut innan du begär en ny länk.'; return; }
         e.target.disabled = true;
-        try { must(await sb.auth.resetPasswordForEmail(forgotEmail, { redirectTo: BASE })); try { localStorage.setItem('jx_fg', String(Date.now())); } catch (x) {} }
-        catch (x) { e.target.disabled = false; er.textContent = toErr(x).message || x.message; return; }
+        try { must(await sb.auth.resetPasswordForEmail(forgotEmail, { redirectTo: BASE, captchaToken: await robot.token() })); try { localStorage.setItem('jx_fg', String(Date.now())); } catch (x) {} }
+        catch (x) { e.target.disabled = false; er.textContent = /captcha/i.test(x.message) ? 'Säkerhetskontrollen gick inte igenom. Ladda om sidan, stäng av annonsblockerare och försök igen.' : toErr(x).message || x.message; return; }
         sentEmail = forgotEmail; forgotEmail = '';
         screen('sent');
       };
@@ -246,6 +272,7 @@
     const sw = document.getElementById('jx-switch'); if (sw) sw.onclick = () => screen(reg || forgot ? 'login' : 'register');
     const fg = document.getElementById('jx-forgot'); if (fg) fg.onclick = () => screen('forgot');
     const f = document.getElementById('jx-auth'); (f.email || f.pw).focus();
+    const robot = robotCheck(forgot || reset ? null : f.querySelector('button.pri'));
     f.onsubmit = async e => {
       e.preventDefault(); const er = f.querySelector('[data-err]'); er.textContent = '';
       const email = f.email ? f.email.value.trim() : '', pw = f.pw ? f.pw.value : '';
@@ -256,7 +283,7 @@
       const b = f.querySelector('button.pri'); b.disabled = true;
       try {
         if (reg) {
-          const d = must(await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: BASE } }));
+          const d = must(await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: BASE, captchaToken: await robot.token() } }));
           // Supabase svarar "ok" men skickar inget mejl om adressen redan har ett konto (identities blir tom)
           if (d.user && Array.isArray(d.user.identities) && d.user.identities.length === 0)
             return screen('login', 'Det finns redan ett konto med ' + email + '. Logga in – med Google om du skapade kontot så – eller välj "Glömt lösenord?" för att sätta ett lösenord.');
@@ -268,13 +295,14 @@
           must(await sb.auth.updateUser({ password: pw }));
           try { await sb.auth.signOut({ scope: 'others' }); } catch (x) {}   // andra enheter loggas ut
         } else {
-          must(await sb.auth.signInWithPassword({ email, password: pw }));
+          must(await sb.auth.signInWithPassword({ email, password: pw, options: { captchaToken: await robot.token() } }));
         }
         // inloggningen fortsätter i onAuthStateChange
       } catch (x) {
         let m = x.message;
         if (/Invalid login credentials/i.test(m)) m = 'Fel e-post eller lösenord.';
         if (/Email not confirmed/i.test(m)) m = 'Bekräfta din e-post först – kolla inkorgen.';
+        if (/captcha/i.test(m)) m = 'Säkerhetskontrollen gick inte igenom. Ladda om sidan, stäng av annonsblockerare och försök igen.';
         if (/already registered/i.test(m)) m = 'Det finns redan ett konto med den e-posten. Logga in i stället.';
         er.textContent = m; b.disabled = false;
       }
@@ -343,8 +371,10 @@
         const provs = (u.app_metadata && u.app_metadata.providers) || ['email'];
         if (!provs.includes('email')) throw new Error('Du loggar in med Google. Logga ut och välj "Glömt lösenord?" för att sätta ett lösenord.');
         if (!oldPw) throw new Error('Skriv ditt nuvarande lösenord.');
-        const chk = await sb.auth.signInWithPassword({ email: me.email, password: oldPw });   // bekräfta att det är rätt person
-        if (chk.error) throw new Error('Nuvarande lösenord stämmer inte.');
+        // bekräfta att det är rätt person; kontrollen mot robotar läggs tillfälligt längst ner på skärmen
+        const spot = document.createElement('div'), mark = document.createElement('i'); spot.style.cssText = 'position:fixed;left:0;right:0;bottom:90px;z-index:9999;display:grid;justify-content:center'; spot.append(mark); document.body.append(spot);
+        let chk; try { chk = await sb.auth.signInWithPassword({ email: me.email, password: oldPw, options: { captchaToken: await robotCheck(mark).token() } }); } finally { spot.remove(); }
+        if (chk.error) throw new Error(/captcha/i.test(chk.error.message) ? 'Säkerhetskontrollen gick inte igenom. Ladda om sidan och försök igen.' : 'Nuvarande lösenord stämmer inte.');
         if (oldPw === newPw) throw new Error('Det nya lösenordet måste skilja sig från det nuvarande.');
         must(await sb.auth.updateUser({ password: newPw }));
         try { await sb.auth.signOut({ scope: 'others' }); } catch (e) {}   // andra enheter loggas ut
